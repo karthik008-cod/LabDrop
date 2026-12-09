@@ -1,0 +1,11 @@
+{
+  "available": true,
+  "version": "1.3.0",
+  "versionCode": 18,
+  "minSupportedVersionCode": 1,
+  "releaseNotes": "Native APK update checker via version.json, full Update Screen with live download progress & SHA-256 checksum verification, and persistent Update badge.",
+  "sizeBytes": 5628252,
+  "sha256": "b8761ad0da07b61021cdcdabc99adcc7d5031087ac6d117cc3f0c3ac12483d5e",
+  "downloadUrl": "/download/LabDrop.apk",
+  "apkUrl": "https://labdrop.online/download/LabDrop.apk"
+}

@@ -9803,9 +9803,43 @@ html:not(.is-android-app) .app-only-prompt {
   }
 }
 
-/* ===== ANDROID IN-APP APK AUTO-UPDATE BANNER ===== */
-html:not(.is-android-app) .lab-app-update-banner {
+/* ===== ANDROID IN-APP APK AUTO-UPDATE BANNER & BADGE ===== */
+html:not(.is-android-app) .lab-app-update-banner,
+html:not(.is-android-app) .lab-app-update-badge,
+html:not(.is-android-app) .lab-app-drawer-update {
   display: none !important;
+}
+
+.lab-app-update-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #D97706;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FFD166 100%);
+  color: #78350F;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
+}
+
+.lab-app-drawer-update-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F3EFE4;
+  color: #4B5563;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.lab-app-drawer-update-pill.is-update-ready {
+  background: #D97706;
+  color: #FFFFFF;
 }
 
 .lab-app-update-banner {

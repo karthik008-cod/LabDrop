@@ -480,37 +480,52 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.2.9',
-  versionCode: 17,
+  version: '1.3.0',
+  versionCode: 18,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Fixes Android 16/17 Local Network offline transfers, adds offline code discovery across Wi-Fi/Hotspot, and fixes direct peer downloads.'
+  releaseNotes: 'Native APK update checker via version.json, full Update Screen with live download progress & SHA-256 checksum verification, and persistent Update badge.'
 };
 
-app.get('/api/app-info', (req, res) => {
-  res.setHeader('Cache-Control', 'no-cache');
+function buildAppReleasePayload(req) {
   const apkPath = path.join(__dirname, 'public', 'download', 'LabDrop.apk');
+  if (!fs.existsSync(apkPath)) {
+    cachedApkMeta = null;
+    return null;
+  }
+  const stat = fs.statSync(apkPath);
+  const cacheKey = `${stat.size}:${stat.mtimeMs}`;
+  let hash = cachedApkMeta && cachedApkMeta.key === cacheKey ? cachedApkMeta.sha256 : null;
+  if (!hash) {
+    hash = crypto.createHash('sha256').update(fs.readFileSync(apkPath)).digest('hex');
+    cachedApkMeta = { key: cacheKey, sha256: hash };
+  }
+  const reqHost = req && typeof req.get === 'function' ? String(req.get('host') || '') : '';
+  const isLocalHostReq = /^(127\.0\.0\.1|localhost|10\.0\.2\.2|192\.168\.|10\.|172\.)/i.test(reqHost);
+  const publicOrigin = (isLocalHostReq && !process.env.RENDER)
+    ? `${req.protocol || 'http'}://${reqHost}`
+    : (process.env.PUBLIC_URL || 'https://labdrop.online').replace(/\/+$/, '');
+  return {
+    available: true,
+    version: APP_RELEASE.version,
+    versionCode: APP_RELEASE.versionCode,
+    minSupportedVersionCode: APP_RELEASE.minSupportedVersionCode,
+    releaseNotes: APP_RELEASE.releaseNotes,
+    sizeBytes: stat.size,
+    sha256: hash,
+    downloadUrl: '/download/LabDrop.apk',
+    apkUrl: `${publicOrigin}/download/LabDrop.apk`
+  };
+}
+
+app.get(['/version.json', '/api/app-info'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('Pragma', 'no-cache');
   try {
-    if (!fs.existsSync(apkPath)) {
-      cachedApkMeta = null;
+    const payload = buildAppReleasePayload(req);
+    if (!payload) {
       return res.status(404).json({ available: false });
     }
-    const stat = fs.statSync(apkPath);
-    const cacheKey = `${stat.size}:${stat.mtimeMs}`;
-    let hash = cachedApkMeta && cachedApkMeta.key === cacheKey ? cachedApkMeta.sha256 : null;
-    if (!hash) {
-      hash = crypto.createHash('sha256').update(fs.readFileSync(apkPath)).digest('hex');
-      cachedApkMeta = { key: cacheKey, sha256: hash };
-    }
-    res.json({
-      available: true,
-      version: APP_RELEASE.version,
-      versionCode: APP_RELEASE.versionCode,
-      minSupportedVersionCode: APP_RELEASE.minSupportedVersionCode,
-      releaseNotes: APP_RELEASE.releaseNotes,
-      sizeBytes: stat.size,
-      sha256: hash,
-      downloadUrl: '/download/LabDrop.apk'
-    });
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ available: false, error: 'Could not read APK metadata.' });
   }

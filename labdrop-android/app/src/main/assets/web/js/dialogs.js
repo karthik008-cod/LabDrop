@@ -1543,11 +1543,13 @@ window.LabNotify = (function() {
 window.LabAppUpdater = (function() {
     const DISMISS_KEY = 'labdrop_dismissed_apk_update';
     const CACHE_KEY = 'labdrop_app_update_cache';
-    const CACHE_TTL_MS = 5 * 60 * 1000;
+    const CACHE_TTL_MS = 2 * 60 * 1000;
     const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
     let latestRelease = null;
     let checkInFlight = false;
     let bannerState = 'idle';
+    let drawerHooked = false;
+    let focusBound = false;
 
     function isAndroidApp() {
         return Boolean(
@@ -1768,6 +1770,126 @@ window.LabAppUpdater = (function() {
         document.body.appendChild(banner);
     }
 
+    function hasNativeUpdateDialog() {
+        return Boolean(window.AndroidBridge && typeof window.AndroidBridge.checkForAppUpdates === 'function');
+    }
+
+    function ensureDrawerUpdateMenuItem(info) {
+        if (!isAndroidApp() || typeof document.getElementById !== 'function') return;
+        const drawerNav = document.getElementById('drawerNav');
+        if (!drawerNav) return;
+
+        let item = document.getElementById('labAppCheckUpdateItem');
+        const installed = getInstalledVersion();
+        const verStr = (installed && installed.versionName) ? `v${installed.versionName}` : '';
+        if (!item) {
+            item = document.createElement('button');
+            item.type = 'button';
+            item.id = 'labAppCheckUpdateItem';
+            item.className = 'drawer-nav-item lab-app-drawer-update app-only-prompt';
+            item.style.cssText = 'width:100%;background:transparent;border:none;text-align:left;cursor:pointer;font-family:inherit;';
+            item.innerHTML = `
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span class="lab-app-drawer-update-label">Check App Updates</span>
+              <span class="lab-app-drawer-update-pill">${verStr || 'Latest'}</span>
+            `;
+            item.addEventListener('click', () => {
+                const closeBtn = document.getElementById('mobileDrawerCloseBtn');
+                if (closeBtn) closeBtn.click();
+                if (hasNativeUpdateDialog()) {
+                    window.AndroidBridge.checkForAppUpdates(true);
+                } else {
+                    try { localStorage.removeItem(DISMISS_KEY); } catch (_) {}
+                    checkNow(true);
+                }
+            });
+            const whatsNew = drawerNav.querySelector('.drawer-nav-item--whats-new');
+            if (whatsNew && whatsNew.nextSibling) {
+                drawerNav.insertBefore(item, whatsNew.nextSibling);
+            } else {
+                drawerNav.appendChild(item);
+            }
+        }
+
+        const pill = item.querySelector('.lab-app-drawer-update-pill');
+        const label = item.querySelector('.lab-app-drawer-update-label');
+        if (info && isNewerRelease(installed, info)) {
+            if (label) label.textContent = `Update to v${info.version}`;
+            if (pill) {
+                pill.textContent = 'Update';
+                pill.classList.add('is-update-ready');
+            }
+        } else {
+            if (label) label.textContent = 'Check App Updates';
+            if (pill) {
+                pill.textContent = verStr || 'Check';
+                pill.classList.remove('is-update-ready');
+            }
+        }
+        drawerHooked = true;
+    }
+
+    function renderHeaderUpdateBadge(info) {
+        if (!isAndroidApp() || !info || typeof document.querySelector !== 'function') return;
+        document.documentElement.classList.add('is-android-app');
+        ensureDrawerUpdateMenuItem(info);
+
+        const mobActions = document.querySelector('.mobile-header-actions');
+        const mobVisible = Boolean(
+            mobActions &&
+            typeof window.getComputedStyle === 'function' &&
+            window.getComputedStyle(mobActions).display !== 'none'
+        );
+        const headerContainer = document.querySelector('.header__container');
+        const targetHost = mobVisible
+            ? mobActions
+            : (headerContainer || mobActions);
+        if (!targetHost) return;
+
+        let badge = document.getElementById('labAppUpdateBadge');
+        if (!badge) {
+            badge = document.createElement('button');
+            badge.type = 'button';
+            badge.id = 'labAppUpdateBadge';
+            badge.className = 'lab-app-update-badge app-only-prompt';
+            badge.setAttribute('aria-label', 'Update LabDrop App');
+            badge.innerHTML = `
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span class="lab-app-update-badge-text"></span>
+            `;
+            badge.addEventListener('click', () => {
+                if (hasNativeUpdateDialog()) {
+                    window.AndroidBridge.checkForAppUpdates(true);
+                } else {
+                    renderUpdateBanner(latestRelease || info);
+                }
+            });
+        }
+        const menuBtn = targetHost.querySelector('#mobileMenuBtn');
+        if (menuBtn && menuBtn.parentNode === targetHost) {
+            if (badge.parentNode !== targetHost || badge.nextSibling !== menuBtn) {
+                targetHost.insertBefore(badge, menuBtn);
+            }
+        } else if (mobActions && mobActions.parentNode === targetHost) {
+            if (badge.parentNode !== targetHost) targetHost.insertBefore(badge, mobActions);
+        } else if (badge.parentNode !== targetHost) {
+            targetHost.appendChild(badge);
+        }
+        const txt = badge.querySelector('.lab-app-update-badge-text');
+        if (txt) txt.textContent = info.version ? `v${info.version}` : 'Update';
+    }
+
+    window.__onNativeAppUpdateInfo = function(rawInfo) {
+        try {
+            const parsed = typeof rawInfo === 'string' ? JSON.parse(rawInfo) : rawInfo;
+            if (!parsed || !parsed.available) return;
+            const installed = getInstalledVersion();
+            if (!isNewerRelease(installed, parsed)) return;
+            latestRelease = parsed;
+            renderHeaderUpdateBadge(parsed);
+        } catch (_) {}
+    };
+
     async function fetchAppInfo(force = false) {
         if (!force) {
             try {
@@ -1778,9 +1900,20 @@ window.LabAppUpdater = (function() {
             } catch (_) {}
         }
         const apiBase = resolveApiBase();
-        const res = await fetch(`${apiBase}/api/app-info`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        const data = await res.json().catch(() => null);
+        const bust = `t=${Date.now()}`;
+        const endpoints = [`${apiBase}/version.json?${bust}`, `${apiBase}/api/app-info?${bust}`];
+        let data = null;
+        for (const ep of endpoints) {
+            try {
+                const res = await fetch(ep, { cache: 'no-store' });
+                if (!res.ok) continue;
+                const json = await res.json().catch(() => null);
+                if (json && json.available) {
+                    data = json;
+                    break;
+                }
+            } catch (_) {}
+        }
         if (data && data.available) {
             try {
                 sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
@@ -1798,18 +1931,25 @@ window.LabAppUpdater = (function() {
         if (checkInFlight) return { available: false, reason: 'in_flight' };
         checkInFlight = true;
         try {
+            if (!drawerHooked) ensureDrawerUpdateMenuItem(latestRelease);
             const info = await fetchAppInfo(force);
             if (!info || !info.available) return { available: false, reason: 'unavailable' };
             latestRelease = info;
             if (!isNewerRelease(installed, info)) {
+                ensureDrawerUpdateMenuItem(null);
                 return { available: false, reason: 'up_to_date', installed, latest: info };
+            }
+            renderHeaderUpdateBadge(info);
+            // If native v1.3.0+ Update Screen handles the modal prompt, don't duplicate a second web modal
+            if (hasNativeUpdateDialog()) {
+                return { available: true, shown: false, badgeShown: true, nativeDialog: true, installed, latest: info };
             }
             const tag = getReleaseTag(info);
             if (!force && isDismissed(tag)) {
-                return { available: true, shown: false, reason: 'dismissed', installed, latest: info };
+                return { available: true, shown: false, badgeShown: true, reason: 'dismissed', installed, latest: info };
             }
             renderUpdateBanner(info);
-            return { available: true, shown: true, installed, latest: info };
+            return { available: true, shown: true, badgeShown: true, installed, latest: info };
         } catch (err) {
             return { available: false, reason: 'network_error', error: err && err.message };
         } finally {
@@ -1820,7 +1960,23 @@ window.LabAppUpdater = (function() {
     function initUpdater() {
         if (!isAndroidApp()) return;
         document.documentElement.classList.add('is-android-app');
-        setTimeout(() => { checkNow(false); }, 1400);
+        ensureDrawerUpdateMenuItem(null);
+        if (window.AndroidBridge && typeof window.AndroidBridge.getAvailableAppUpdate === 'function') {
+            try {
+                const rawNative = window.AndroidBridge.getAvailableAppUpdate();
+                if (rawNative) window.__onNativeAppUpdateInfo(rawNative);
+            } catch (_) {}
+        }
+        setTimeout(() => { checkNow(false); }, 1100);
+        if (!focusBound && typeof window.addEventListener === 'function') {
+            focusBound = true;
+            window.addEventListener('focus', () => { checkNow(false); });
+            if (typeof document.addEventListener === 'function') {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') checkNow(false);
+                });
+            }
+        }
     }
 
     if (document.readyState === 'loading') {

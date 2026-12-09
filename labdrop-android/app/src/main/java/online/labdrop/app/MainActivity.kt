@@ -58,7 +58,6 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -82,6 +81,7 @@ class MainActivity : AppCompatActivity() {
     private var splashAnimatedDrawable: Drawable? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val backgroundExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var appUpdateManager: AppUpdateManager
     @Volatile
     private var splashDismissed = false
     @Volatile
@@ -120,37 +120,11 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var pendingSaveRequest: PendingSaveRequest? = null
 
-    @Volatile
-    private var pendingUpdateApkPath: String? = null
-
-    @Volatile
-    private var appUpdateDownloadInFlight = false
-
     private val unknownSourcesLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        val cachedPath = pendingUpdateApkPath
-        if (cachedPath.isNullOrBlank()) return@registerForActivityResult
-        val apkFile = File(cachedPath)
-        if (!apkFile.exists()) {
-            pendingUpdateApkPath = null
-            notifyWebAppUpdateState("error", 0, "Update package expired; tap Update Now to retry.")
-            return@registerForActivityResult
-        }
-        val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
-        if (canInstall) {
-            pendingUpdateApkPath = null
-            launchApkInstallerIntent(apkFile)
-        } else {
-            notifyWebAppUpdateState(
-                "permission_denied",
-                100,
-                "Allow 'Install unknown apps' for LabDrop to apply the update."
-            )
+        if (::appUpdateManager.isInitialized) {
+            appUpdateManager.handleUnknownSourcesSettingsReturn()
         }
     }
 
@@ -358,10 +332,44 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
 
+        appUpdateManager = AppUpdateManager(
+            activity = this,
+            mainHandler = mainHandler,
+            canShowDialogNow = { splashDismissed },
+            onAvailableForWeb = { infoJson ->
+                if (webViewInitialized && !isDestroyed) {
+                    val safeJson = JSONObject.quote(infoJson)
+                    try {
+                        webView.evaluateJavascript(
+                            "window.__onNativeAppUpdateInfo && window.__onNativeAppUpdateInfo($safeJson);",
+                            null
+                        )
+                    } catch (_: Exception) {}
+                }
+            },
+            onStateForWeb = { status, percent, message ->
+                if (webViewInitialized && !isDestroyed) {
+                    val stJson = JSONObject.quote(status)
+                    val msgJson = JSONObject.quote(message)
+                    try {
+                        webView.evaluateJavascript(
+                            "window.__onAndroidAppUpdateState && window.__onAndroidAppUpdateState($stJson,$percent,$msgJson);",
+                            null
+                        )
+                    } catch (_: Exception) {}
+                }
+            },
+            launchUnknownSourcesSettings = { settingsIntent ->
+                unknownSourcesLauncher.launch(settingsIntent)
+            }
+        )
+        appUpdateManager.configureQaOverridesFromIntent(intent)
+
         initViews()
         // Launch server, asset preloading, share-intent handling, and WebP splash decode in parallel
         startBackgroundInitialization(intent)
         setupSplashAnimation()
+        appUpdateManager.checkForUpdates(force = false, showFeedbackIfCurrent = false)
 
         // Cap launch animation gate so splash never holds past ~2.4s
         mainHandler.postDelayed({
@@ -388,11 +396,17 @@ class MainActivity : AppCompatActivity() {
             HubNotificationHelper.registerStoredFcmTokenWithServer(applicationContext)
             HubNotificationHelper.pollAndDispatch(applicationContext)
         }
+        if (::appUpdateManager.isInitialized) {
+            appUpdateManager.onResumeCheck()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (::appUpdateManager.isInitialized) {
+            appUpdateManager.configureQaOverridesFromIntent(intent)
+        }
         val openPath = intent.getStringExtra(EXTRA_OPEN_PATH)?.trim()?.takeIf { it.startsWith("/") }
         backgroundExecutor.execute {
             if (!LabDropServer.isServerAlive()) {
@@ -472,10 +486,12 @@ class MainActivity : AppCompatActivity() {
                     .withEndAction {
                         splashOverlay.visibility = View.GONE
                         releaseSplashAnimation()
+                        if (::appUpdateManager.isInitialized) appUpdateManager.onSplashSettled()
                     }
                     .start()
             } else {
                 releaseSplashAnimation()
+                if (::appUpdateManager.isInitialized) appUpdateManager.onSplashSettled()
             }
         }
     }
@@ -1391,53 +1407,27 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAppUpdateInstall(apkUrl: String?, expectedSha256: String?) {
-            val url = apkUrl?.trim().orEmpty().ifEmpty { "/download/LabDrop.apk" }
-            activity.downloadAndInstallAppUpdate(url, expectedSha256?.trim().orEmpty())
+            activity.appUpdateManager.startDownloadAndInstallFromBridge(apkUrl, expectedSha256)
         }
 
         @JavascriptInterface
         fun retryPendingAppUpdateInstall(): Boolean {
-            val path = activity.pendingUpdateApkPath ?: return false
-            val file = File(path)
-            if (!file.exists()) {
-                activity.pendingUpdateApkPath = null
-                return false
-            }
-            val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                activity.packageManager.canRequestPackageInstalls()
-            } else {
-                true
-            }
-            if (canInstall) {
-                activity.pendingUpdateApkPath = null
-                activity.mainHandler.post { activity.launchApkInstallerIntent(file) }
-                return true
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                activity.mainHandler.post {
-                    try {
-                        activity.unknownSourcesLauncher.launch(
-                            Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:${activity.packageName}")
-                            )
-                        )
-                    } catch (_: Exception) {}
-                }
-            }
-            return false
+            return activity.appUpdateManager.retryPendingInstall()
         }
 
         @JavascriptInterface
         fun openAppDownloadPage() {
-            val onlineBase = HubNotificationHelper.getOnlineBase(activity.applicationContext).trimEnd('/')
-            activity.mainHandler.post {
-                try {
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$onlineBase/app.html")))
-                } catch (e: Exception) {
-                    Toast.makeText(activity, "Could not open browser: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
+            activity.appUpdateManager.openDownloadPageInBrowser()
+        }
+
+        @JavascriptInterface
+        fun checkForAppUpdates(force: Boolean) {
+            activity.appUpdateManager.checkForUpdates(force = force, showFeedbackIfCurrent = force)
+        }
+
+        @JavascriptInterface
+        fun getAvailableAppUpdate(): String {
+            return activity.appUpdateManager.getAvailableUpdateJson()
         }
 
         @JavascriptInterface
@@ -1548,132 +1538,6 @@ class MainActivity : AppCompatActivity() {
                 )
             } catch (_: Exception) {}
         }
-    }
-
-    private fun notifyWebAppUpdateState(status: String, percent: Int, message: String) {
-        val stJson = JSONObject.quote(status)
-        val msgJson = JSONObject.quote(message)
-        mainHandler.post {
-            if (!webViewInitialized || isDestroyed) return@post
-            try {
-                webView.evaluateJavascript(
-                    "window.__onAndroidAppUpdateState && window.__onAndroidAppUpdateState($stJson,$percent,$msgJson);",
-                    null
-                )
-            } catch (_: Exception) {}
-        }
-    }
-
-    private fun launchApkInstallerIntent(apkFile: File) {
-        try {
-            val apkUri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", apkFile)
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(apkUri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            notifyWebAppUpdateState("installing", 100, "Opening Android package installer...")
-            startActivity(installIntent)
-        } catch (e: Exception) {
-            Log.e("LabDropUpdate", "Failed to start APK installer", e)
-            notifyWebAppUpdateState("error", 0, e.message ?: "Could not open installer")
-        }
-    }
-
-    private fun downloadAndInstallAppUpdate(rawUrl: String, expectedSha256: String) {
-        if (appUpdateDownloadInFlight) return
-        appUpdateDownloadInFlight = true
-        val onlineBase = HubNotificationHelper.getOnlineBase(this).trimEnd('/')
-        val trimmed = rawUrl.trim()
-        val resolvedUrl = when {
-            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
-            trimmed.startsWith("/online-proxy/") -> "$onlineBase/" + trimmed.removePrefix("/online-proxy/")
-            trimmed.startsWith("/") -> "$onlineBase$trimmed"
-            else -> "$onlineBase/download/LabDrop.apk"
-        }
-        Thread {
-            var conn: HttpURLConnection? = null
-            val updatesDir = File(cacheDir, "apk_updates").apply { mkdirs() }
-            val tmpFile = File(updatesDir, "LabDrop-update.tmp")
-            val apkFile = File(updatesDir, "LabDrop-update.apk")
-            try {
-                notifyWebAppUpdateState("downloading", 0, "Connecting to LabDrop...")
-                conn = openHttpDownloadConnection(resolvedUrl)
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    throw RuntimeException("Server returned HTTP $code")
-                }
-                val totalLen = conn.contentLengthLong
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-                var lastPct = -1
-                var lastEmitAt = 0L
-                if (tmpFile.exists()) tmpFile.delete()
-                conn.inputStream.use { input ->
-                    FileOutputStream(tmpFile).use { output ->
-                        val buf = ByteArray(16384)
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n <= 0) break
-                            output.write(buf, 0, n)
-                            digest.update(buf, 0, n)
-                            downloaded += n
-                            val pct = if (totalLen > 0) ((downloaded * 100L) / totalLen).toInt().coerceIn(0, 99) else 0
-                            val now = System.currentTimeMillis()
-                            if (pct != lastPct && (pct - lastPct >= 4 || now - lastEmitAt >= 250L)) {
-                                lastPct = pct
-                                lastEmitAt = now
-                                val label = if (totalLen > 0) "Downloading update... $pct%" else "Downloading update..."
-                                notifyWebAppUpdateState("downloading", pct, label)
-                            }
-                        }
-                        output.flush()
-                    }
-                }
-                if (downloaded < 100_000L) {
-                    throw RuntimeException("Downloaded update package is incomplete")
-                }
-                val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
-                if (expectedSha256.isNotEmpty() && !actualHash.equals(expectedSha256, ignoreCase = true)) {
-                    throw RuntimeException("Checksum mismatch — download may be corrupt")
-                }
-                if (apkFile.exists()) apkFile.delete()
-                if (!tmpFile.renameTo(apkFile)) {
-                    tmpFile.copyTo(apkFile, overwrite = true)
-                    tmpFile.delete()
-                }
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                        pendingUpdateApkPath = apkFile.absolutePath
-                        notifyWebAppUpdateState(
-                            "permission_needed",
-                            100,
-                            "Enable 'Allow from this source' once to install update."
-                        )
-                        try {
-                            unknownSourcesLauncher.launch(
-                                Intent(
-                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:$packageName")
-                                )
-                            )
-                        } catch (e: Exception) {
-                            notifyWebAppUpdateState("error", 0, e.message ?: "Could not open install settings")
-                        }
-                    } else {
-                        launchApkInstallerIntent(apkFile)
-                    }
-                }
-            } catch (e: Exception) {
-                try { if (tmpFile.exists()) tmpFile.delete() } catch (_: Exception) {}
-                Log.e("LabDropUpdate", "APK update download failed", e)
-                notifyWebAppUpdateState("error", 0, e.message ?: "Update download failed")
-            } finally {
-                appUpdateDownloadInFlight = false
-                try { conn?.disconnect() } catch (_: Exception) {}
-            }
-        }.start()
     }
 
     private fun launchSaveLocationPicker(
@@ -1900,6 +1764,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::appUpdateManager.isInitialized) appUpdateManager.destroy()
         releaseSplashAnimation()
         backgroundExecutor.shutdownNow()
         if (!isChangingConfigurations && activeActivityCount.decrementAndGet() <= 0 && isFinishing) {
