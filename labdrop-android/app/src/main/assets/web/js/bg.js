@@ -4,7 +4,11 @@
 // non-overlapping, beautifully scattered distribution.
 // ============================================================
 
-function distributeBackgroundDecorations() {
+function distributeBackgroundDecorations(force) {
+  const container = document.querySelector('.decorations');
+  if (force !== true && container && container.classList.contains('decorations--ready')) {
+    return;
+  }
   const items = document.querySelectorAll('.dec-item');
   if (!items.length) return;
 
@@ -64,7 +68,13 @@ function distributeBackgroundDecorations() {
     item.style.right = 'auto';
     item.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
   });
+
+  if (container) {
+    container.classList.add('decorations--ready');
+  }
 }
+
+window.distributeBackgroundDecorations = distributeBackgroundDecorations;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', distributeBackgroundDecorations);
@@ -75,7 +85,7 @@ if (document.readyState === 'loading') {
 let bgResizeTimeout = null;
 window.addEventListener('resize', () => {
   clearTimeout(bgResizeTimeout);
-  bgResizeTimeout = setTimeout(distributeBackgroundDecorations, 250);
+  bgResizeTimeout = setTimeout(() => distributeBackgroundDecorations(true), 250);
 });
 
 // Handle Auth UI for non-index pages
@@ -87,23 +97,58 @@ const authLoggedIn = document.getElementById('authLoggedIn');
 const navUserEmail = document.getElementById('navUserEmail');
 
 if (window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
-  const token = sessionStorage.getItem('labdrop_token');
+  const token = window.LabAuthStorage
+    ? window.LabAuthStorage.getToken()
+    : (sessionStorage.getItem('labdrop_token') || (localStorage.getItem('labdrop_remember_device') === '1' ? localStorage.getItem('labdrop_token') : null));
+  const cachedEmail = window.LabAuthStorage ? window.LabAuthStorage.getEmail() : '';
+  const isAndroidBg = Boolean(
+    window.AndroidBridge ||
+    (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) ||
+    ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080')
+  );
+  const isLocalApkOrigin = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080';
+  const bgApiBase = isAndroidBg
+    ? ((isLocalApkOrigin && window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online')
+    : '';
   
   if (token && authLoggedOut && authLoggedIn) {
     authLoggedOut.style.display = 'none';
     authLoggedIn.style.display = 'flex';
+    if (cachedEmail) {
+      if (navUserEmail) navUserEmail.textContent = cachedEmail;
+      const dropdownUserEmail = document.getElementById('dropdownUserEmail');
+      if (dropdownUserEmail) dropdownUserEmail.textContent = cachedEmail;
+    }
     
-    fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } })
-      .then(res => res.ok ? res.json() : Promise.reject())
+    fetch(`${bgApiBase}/api/me`, { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(res => {
+        if (res.status === 401 || res.status === 403) {
+          const err = new Error('Unauthorized');
+          err.isAuthError = true;
+          throw err;
+        }
+        if (!res.ok) throw new Error('Server error');
+        return res.json();
+      })
       .then(data => {
+        if (window.LabAuthStorage && data.user && data.user.email) {
+          window.LabAuthStorage.setSession(token, data.user.email);
+        }
         if (navUserEmail) navUserEmail.textContent = data.user.email;
         const dropdownUserEmail = document.getElementById('dropdownUserEmail');
         if (dropdownUserEmail) dropdownUserEmail.textContent = data.user.email;
       })
-      .catch(() => {
-        sessionStorage.removeItem('labdrop_token');
-        authLoggedOut.style.display = 'flex';
-        authLoggedIn.style.display = 'none';
+      .catch((err) => {
+        if (err && err.isAuthError) {
+          document.documentElement.classList.remove('has-cached-auth');
+          if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+          else {
+            try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+            try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+          }
+          authLoggedOut.style.display = 'flex';
+          authLoggedIn.style.display = 'none';
+        }
       });
   }
 
@@ -125,7 +170,12 @@ if (window.location.pathname !== '/' && window.location.pathname !== '/index.htm
   if (navLogoutBtn) {
     navLogoutBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      sessionStorage.removeItem('labdrop_token');
+      document.documentElement.classList.remove('has-cached-auth');
+      if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+      else {
+        try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+        try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+      }
       window.location.reload();
     });
   }

@@ -13,6 +13,34 @@
 
   // ---- DOM elements ----
   const $ = (sel) => document.querySelector(sel);
+  const IS_ANDROID_APP = Boolean(
+    window.AndroidBridge ||
+    (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) ||
+    ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080')
+  );
+  const IS_OFFLINE_CAPABLE = IS_ANDROID_APP;
+  const ONLINE_PUBLIC_ORIGIN = (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online';
+  const IS_LOCAL_APK_ORIGIN = (
+    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+    window.location.port === '8080'
+  );
+  const ONLINE_API_BASE = IS_LOCAL_APK_ORIGIN
+    ? ((window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || '/online-proxy')
+    : ONLINE_PUBLIC_ORIGIN;
+  function getApiBase(forOffline = false) {
+    if (forOffline) return '';
+    return IS_ANDROID_APP ? ONLINE_API_BASE : '';
+  }
+  function getCurrentTransferApiBase() {
+    if (currentTransfer && typeof currentTransfer._apiBase === 'string') {
+      return currentTransfer._apiBase;
+    }
+    const isOffline = Boolean(
+      currentTransfer &&
+      (currentTransfer.isOffline || currentTransfer._isOffline || (currentTransfer.transfer && currentTransfer.transfer.isOffline))
+    );
+    return getApiBase(isOffline);
+  }
   const alertArea = $('#alertArea');
   const selectSection = $('#selectSection');
   const uploadSection = $('#uploadSection');
@@ -62,9 +90,17 @@
   const wizardTypeQuickBtn = $('#wizardTypeQuickBtn');
   const wizardTypeSaveBtn = $('#wizardTypeSaveBtn');
   const wizardTypeOfflineBtn = $('#wizardTypeOfflineBtn');
-  const wizardProximityLock = $('#wizardProximityLock');
+  const wizardOfflineAppBanner = $('#wizardOfflineAppBanner');
+
+  if (wizardTypeOfflineBtn) {
+    wizardTypeOfflineBtn.style.display = IS_OFFLINE_CAPABLE ? '' : 'none';
+  }
+  if (wizardOfflineAppBanner) {
+    wizardOfflineAppBanner.style.display = IS_OFFLINE_CAPABLE ? 'none' : 'block';
+  }
   const wizardAuthEmail = $('#wizardAuthEmail');
   const wizardAuthPassword = $('#wizardAuthPassword');
+  const toggleWizardPasswordBtn = $('#toggleWizardPasswordBtn');
   const wizardAuthSubmitBtn = $('#wizardAuthSubmitBtn');
   const wizardAuthError = $('#wizardAuthError');
   const wizardAuthToggleLink = $('#wizardAuthToggleLink');
@@ -191,6 +227,8 @@
   const authModal = $('#authModal');
   const authModalClose = $('#authModalClose');
   const authModalTitle = $('#authModalTitle');
+  const authModalWelcomeSubtitle = $('#authModalWelcomeSubtitle');
+  const authSkipWelcomeBtn = $('#authSkipWelcomeBtn');
   const authForm = $('#authForm');
   const authEmail = $('#authEmail');
   const authPassword = $('#authPassword');
@@ -200,14 +238,28 @@
   const authToggleText = $('#authToggleText');
   const authToggleLink = $('#authToggleLink');
 
-  // ---- Password Toggle ----
-  if (togglePasswordBtn && authPassword) {
-    togglePasswordBtn.addEventListener('click', () => {
-      const isPassword = authPassword.type === 'password';
-      authPassword.type = isPassword ? 'text' : 'password';
-      togglePasswordBtn.innerHTML = isPassword ? `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const EYE_SHOW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const EYE_HIDE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
+
+  function setPasswordVisibility(inputEl, btnEl, visible) {
+    if (!inputEl || !btnEl) return;
+    inputEl.type = visible ? 'text' : 'password';
+    btnEl.innerHTML = visible ? EYE_HIDE_SVG : EYE_SHOW_SVG;
+    btnEl.title = visible ? 'Hide password' : 'Show password';
+    btnEl.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    btnEl.setAttribute('aria-pressed', visible ? 'true' : 'false');
+  }
+
+  function bindPasswordToggle(inputEl, btnEl) {
+    if (!inputEl || !btnEl) return;
+    btnEl.addEventListener('click', () => {
+      setPasswordVisibility(inputEl, btnEl, inputEl.type === 'password');
     });
   }
+
+  // ---- Password Toggle ----
+  bindPasswordToggle(authPassword, togglePasswordBtn);
+  bindPasswordToggle(wizardAuthPassword, toggleWizardPasswordBtn);
 
   const modeQuick = $('#modeQuick');
   const modeSave = $('#modeSave');
@@ -254,6 +306,18 @@
     if (mobileDrawerCloseBtn) {
       mobileDrawerCloseBtn.addEventListener('click', closeMobileSidebar);
     }
+
+    document.querySelectorAll('.drawer-nav a.drawer-nav-item').forEach((link) => {
+      link.addEventListener('click', () => {
+        closeMobileSidebar();
+      });
+    });
+
+    window.addEventListener('pageshow', () => {
+      if (sidebar.classList.contains('sidebar--open')) {
+        closeMobileSidebar();
+      }
+    });
   }
 
   // Drawer Auth elements
@@ -292,9 +356,12 @@
   let currentTransferPin = null;
   let isPinVisible = false;
   let timerInterval = null;
-  let authToken = sessionStorage.getItem('labdrop_token');
+  let authToken = window.LabAuthStorage
+    ? window.LabAuthStorage.getToken()
+    : (sessionStorage.getItem('labdrop_token') || (localStorage.getItem('labdrop_remember_device') === '1' ? localStorage.getItem('labdrop_token') : null));
   let authUser = null;
   let authMode = 'login';
+  let isWelcomeAuthModal = false;
   let transferMode = 'quick';
   let screenshotCounter = 0;
 
@@ -423,8 +490,9 @@
 
     const transferId = currentTransfer ? (currentTransfer.transferId || currentTransfer.id) : null;
     const pinQs = currentTransferPin ? `?pin=${currentTransferPin}` : '';
-    const downloadUrl = transferId ? `/download/${transferId}/${fileOrMeta.id}${pinQs}` : '#';
-    const inlineUrl = transferId ? `/download/${transferId}/${fileOrMeta.id}?inline=1${currentTransferPin ? '&pin=' + currentTransferPin : ''}` : '#';
+    const previewApiBase = getCurrentTransferApiBase();
+    const downloadUrl = transferId ? `${previewApiBase}/download/${transferId}/${fileOrMeta.id}${pinQs}` : '#';
+    const inlineUrl = transferId ? `${previewApiBase}/download/${transferId}/${fileOrMeta.id}?inline=1${currentTransferPin ? '&pin=' + currentTransferPin : ''}` : '#';
 
     if (previewDownloadBtn) {
       if (isLocalFile || !currentTransfer) {
@@ -529,7 +597,7 @@
         if (isLocalFile || !currentTransfer) {
           previewOfficeOnlineBtn.style.display = 'none';
         } else {
-          const publicUrl = window.location.origin + inlineUrl;
+          const publicUrl = /^https?:\/\//i.test(inlineUrl) ? inlineUrl : (window.location.origin + inlineUrl);
           previewOfficeOnlineBtn.href = `https://docs.google.com/viewer?url=${encodeURIComponent(publicUrl)}&embedded=true`;
           previewOfficeOnlineBtn.style.display = 'inline-flex';
         }
@@ -671,27 +739,43 @@
   // ---- Auth Logic ----
   async function checkAuth() {
     if (!authToken) {
+      authUser = null;
       updateAuthUI();
       return;
     }
+
+    const cachedEmail = window.LabAuthStorage ? window.LabAuthStorage.getEmail() : '';
+    if (cachedEmail) {
+      authUser = { email: cachedEmail };
+      updateAuthUI();
+    }
+
     try {
-      const res = await fetch('/api/me', { headers: { 'Authorization': `Bearer ${authToken}` }});
+      const res = await fetch(`${getApiBase(false)}/api/me`, { headers: { 'Authorization': `Bearer ${authToken}` }});
       if (res.ok) {
         const data = await res.json();
         authUser = data.user;
-      } else {
+        if (window.LabAuthStorage && data.user && data.user.email) {
+          window.LabAuthStorage.setSession(authToken, data.user.email);
+        }
+      } else if (res.status === 401 || res.status === 403) {
         authToken = null;
         authUser = null;
-        sessionStorage.removeItem('labdrop_token');
+        if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+        else {
+          try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+          try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+        }
       }
     } catch (e) {
-      // network error, ignore for now
+      // Offline / transient network error: keep persisted user logged in optimistically
     }
     updateAuthUI();
   }
 
   function updateAuthUI() {
     if (authUser) {
+      document.documentElement.classList.add('has-cached-auth');
       authLoggedOut.style.display = 'none';
       authLoggedIn.style.display = 'flex';
       if (navUserEmail) navUserEmail.textContent = authUser.email;
@@ -705,6 +789,7 @@
         if (drawerUserEmail) drawerUserEmail.textContent = authUser.email;
       }
     } else {
+      document.documentElement.classList.remove('has-cached-auth');
       authLoggedOut.style.display = 'flex';
       authLoggedIn.style.display = 'none';
       const drawerSavedTransfersLink = $('#drawerSavedTransfersLink');
@@ -723,20 +808,96 @@
         setTransferMode('quick');
       }
     }
+    refreshHomeMyClassesCount();
   }
 
-  function openAuthModal(mode) {
+  let _lastClassesCountToken = null;
+  async function refreshHomeMyClassesCount() {
+    const chip = document.getElementById('homeMyClassesChip');
+    const drawerChip = document.getElementById('drawerMyClassesChip');
+    if (!chip && !drawerChip) return;
+    const targetRef = chip || drawerChip;
+    if (!authToken) {
+      _lastClassesCountToken = null;
+      if (chip) chip.style.display = 'none';
+      if (drawerChip) drawerChip.style.display = 'none';
+      return;
+    }
+    if (_lastClassesCountToken === authToken && targetRef.dataset.loaded === '1') return;
+    try {
+      const res = await fetch(`${getApiBase(false)}/api/hub/overview`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      _lastClassesCountToken = authToken;
+      if (chip) chip.dataset.loaded = '1';
+      if (drawerChip) drawerChip.dataset.loaded = '1';
+      const cnt = typeof d.myClassesCount === 'number' ? d.myClassesCount : 0;
+      [chip, drawerChip].forEach(el => {
+        if (!el) return;
+        if (cnt > 0) {
+          el.textContent = String(cnt);
+          el.style.display = 'inline-flex';
+        } else {
+          el.style.display = 'none';
+        }
+      });
+    } catch (_) {}
+  }
+
+  function applyAuthSession(token, user, rememberDevice) {
+    authToken = token;
+    authUser = user;
+    const shouldPersist = IS_ANDROID_APP || Boolean(rememberDevice);
+    if (window.LabAuthStorage) {
+      window.LabAuthStorage.setSession(authToken, user && user.email, shouldPersist);
+    } else {
+      try { sessionStorage.setItem('labdrop_token', authToken); } catch (_) {}
+      if (shouldPersist) {
+        try { localStorage.setItem('labdrop_remember_device', '1'); } catch (_) {}
+        try { localStorage.setItem('labdrop_token', authToken); } catch (_) {}
+      } else {
+        try { localStorage.removeItem('labdrop_remember_device'); } catch (_) {}
+        try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+      }
+    }
+    updateAuthUI();
+  }
+
+  function openAuthModal(mode, options = {}) {
     authMode = mode;
+    if (typeof options.isFirstLaunchWelcome === 'boolean') {
+      isWelcomeAuthModal = options.isFirstLaunchWelcome;
+    } else if (!authModal.classList.contains('active')) {
+      isWelcomeAuthModal = false;
+    }
     authError.style.display = 'none';
     authForm.reset();
+    const rememberChk = document.getElementById('authRememberCheck');
+    if (rememberChk) rememberChk.checked = false;
+    setPasswordVisibility(authPassword, togglePasswordBtn, false);
+    if (authPassword) {
+      authPassword.setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+    }
+    const authForgotRow = document.getElementById('authForgotRow');
+    if (authForgotRow) {
+      authForgotRow.style.display = mode === 'login' ? 'flex' : 'none';
+    }
+    if (authModalWelcomeSubtitle) {
+      authModalWelcomeSubtitle.style.display = isWelcomeAuthModal ? 'block' : 'none';
+    }
+    if (authSkipWelcomeBtn) {
+      authSkipWelcomeBtn.style.display = isWelcomeAuthModal ? 'block' : 'none';
+    }
     
     if (mode === 'login') {
-      authModalTitle.textContent = 'Login';
+      authModalTitle.textContent = isWelcomeAuthModal ? 'Welcome to LabDrop' : 'Login';
       authSubmitBtn.textContent = 'Login';
       authToggleText.textContent = "Don't have an account?";
       authToggleLink.textContent = 'Sign Up';
     } else {
-      authModalTitle.textContent = 'Sign Up';
+      authModalTitle.textContent = isWelcomeAuthModal ? 'Create LabDrop Account' : 'Sign Up';
       authSubmitBtn.textContent = 'Sign Up';
       authToggleText.textContent = "Already have an account?";
       authToggleLink.textContent = 'Login';
@@ -745,8 +906,41 @@
     authModal.classList.add('active');
   }
 
+  const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+  if (forgotPasswordBtn) {
+    forgotPasswordBtn.addEventListener('click', () => {
+      if (!window.LabForgotPassword) return;
+      const prefillEmail = authEmail ? authEmail.value.trim() : '';
+      window.LabForgotPassword.open({
+        apiBase: getApiBase(false),
+        initialEmail: prefillEmail,
+        onSuccess: (data) => {
+          const rememberChk = document.getElementById('authRememberCheck');
+          const rememberDevice = IS_ANDROID_APP || Boolean(rememberChk && rememberChk.checked);
+          applyAuthSession(data.token, data.user, rememberDevice);
+          closeAuthModal();
+          showAlert('Password reset! Logged in successfully.', 'success');
+          if (transferMode === 'save') {
+            setTransferMode('save');
+          }
+        }
+      });
+    });
+  }
+
   function closeAuthModal() {
+    if (isWelcomeAuthModal && window.LabAuthStorage) {
+      window.LabAuthStorage.markFirstLaunchDone();
+    }
+    isWelcomeAuthModal = false;
     authModal.classList.remove('active');
+  }
+
+  if (authSkipWelcomeBtn) {
+    authSkipWelcomeBtn.addEventListener('click', () => {
+      if (window.LabAuthStorage) window.LabAuthStorage.markFirstLaunchDone();
+      closeAuthModal();
+    });
   }
 
   authToggleLink.addEventListener('click', (e) => {
@@ -762,7 +956,11 @@
     e.preventDefault();
     authToken = null;
     authUser = null;
-    sessionStorage.removeItem('labdrop_token');
+    if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+    else {
+      try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+      try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+    }
     updateAuthUI();
     showAlert('Logged out successfully.', 'info');
   });
@@ -770,22 +968,22 @@
   authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
+    const apiBase = getApiBase(false);
+    const rememberChk = document.getElementById('authRememberCheck');
+    const rememberDevice = IS_ANDROID_APP || Boolean(rememberChk && rememberChk.checked);
     authSubmitBtn.disabled = true;
     authError.style.display = 'none';
 
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${apiBase}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: authEmail.value, password: authPassword.value })
+        body: JSON.stringify({ email: authEmail.value, password: authPassword.value, rememberDevice })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       
-      if (res.ok) {
-        authToken = data.token;
-        authUser = data.user;
-        sessionStorage.setItem('labdrop_token', authToken);
-        updateAuthUI();
+      if (res.ok && data.token) {
+        applyAuthSession(data.token, data.user, rememberDevice);
         closeAuthModal();
         showAlert(authMode === 'login' ? 'Logged in successfully.' : 'Registered successfully.', 'success');
         
@@ -794,11 +992,13 @@
            setTransferMode('save');
         }
       } else {
-        authError.textContent = data.error || 'Authentication failed.';
+        authError.textContent = data.error || `Authentication failed (${res.status}).`;
         authError.style.display = 'block';
       }
     } catch (err) {
-      authError.textContent = 'Network error.';
+      authError.textContent = IS_ANDROID_APP
+        ? 'Could not connect to labdrop.online. Please check your internet connection.'
+        : 'Network error.';
       authError.style.display = 'block';
     } finally {
       authSubmitBtn.disabled = false;
@@ -1131,6 +1331,13 @@
     saveWorkbenchDraft();
   }
 
+  window.addEventListener('labdrop:add-sample-lab', () => {
+    const sampleCode = '// Sample LabDrop Program — Binary Search (C)\n#include <stdio.h>\n\nint binarySearch(const int arr[], int n, int target) {\n  int low = 0, high = n - 1;\n  while (low <= high) {\n    int mid = low + (high - low) / 2;\n    if (arr[mid] == target) return mid;\n    if (arr[mid] < target) low = mid + 1;\n    else high = mid - 1;\n  }\n  return -1;\n}\n\nint main(void) {\n  int nums[] = {2, 5, 8, 12, 16, 23};\n  printf("Index: %d\\n", binarySearch(nums, 6, 16));\n  return 0;\n}\n';
+    const sampleFile = new File([sampleCode], 'sample_binary_search.c', { type: 'text/plain' });
+    addFiles([sampleFile]);
+    if (typeof showToast === 'function') showToast('Sample C lab added — try Create Transfer or AI Record!');
+  });
+
   // ---- Clipboard Paste (Ctrl+V) ----
   document.addEventListener('paste', (e) => {
     // Only handle paste when we're on the select section
@@ -1415,30 +1622,24 @@
 
   function updateSelectedModeChip() {
     if (!wizardSelectedModeChip) return;
-    const wizardProximityContainer = document.getElementById('wizardProximityContainer');
     if (transferMode === 'offline') {
       wizardSelectedModeChip.innerHTML = `
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
         <span>Offline LAN</span>
       `;
       wizardSelectedModeChip.className = 'wizard-mode-pill-tag wizard-mode-pill-tag--offline';
-      if (wizardProximityContainer) wizardProximityContainer.style.display = 'block';
     } else if (transferMode === 'save') {
       wizardSelectedModeChip.innerHTML = `
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg>
         <span>7-Day Saved</span>
       `;
       wizardSelectedModeChip.className = 'wizard-mode-pill-tag wizard-mode-pill-tag--save';
-      if (wizardProximityContainer) wizardProximityContainer.style.display = 'none';
-      if (wizardProximityLock) wizardProximityLock.checked = false;
     } else {
       wizardSelectedModeChip.innerHTML = `
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
         <span>30-Min Quick</span>
       `;
       wizardSelectedModeChip.className = 'wizard-mode-pill-tag wizard-mode-pill-tag--quick';
-      if (wizardProximityContainer) wizardProximityContainer.style.display = 'none';
-      if (wizardProximityLock) wizardProximityLock.checked = false;
     }
   }
 
@@ -1590,9 +1791,11 @@
     }
 
     checkCodeDebounceTimer = setTimeout(async () => {
+      const isOfflineChoice = (transferMode === 'offline');
+      const apiBase = getApiBase(isOfflineChoice);
       try {
-        const res = await fetch(`/api/transfer/check-code/${encodeURIComponent(val)}`);
-        const data = await res.json();
+        const res = await fetch(`${apiBase}/api/transfer/check-code/${encodeURIComponent(val)}`);
+        const data = await res.json().catch(() => ({}));
         
         if (modalCustomCodeInput && modalCustomCodeInput.value.trim() !== val) return;
 
@@ -1635,6 +1838,9 @@
         if (modalCustomCodeInput && modalCustomCodeInput.value.trim() !== val) return;
         currentCodeCheckState = { code: val, available: false, checking: false };
         if (modalCodeStatus) {
+          const netMsg = (!isOfflineChoice && IS_ANDROID_APP)
+            ? 'Could not reach labdrop.online to check code. Check internet or use Offline Direct Transfer.'
+            : 'Network error checking code. Try another code or auto-generate.';
           modalCodeStatus.innerHTML = `
             <div class="code-status-error">
               <svg class="code-status-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1642,7 +1848,7 @@
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
-              <span class="code-status-text">Network error checking code. Try another code or auto-generate.</span>
+              <span class="code-status-text">${escapeHtml(netMsg)}</span>
             </div>
           `;
         }
@@ -1687,6 +1893,9 @@
     wizardTypeQuickBtn.addEventListener('click', () => {
       setTransferMode('quick');
       updateSelectedModeChip();
+      if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
+        updateModalCodeUI(modalCustomCodeInput.value.trim());
+      }
       goToWizardSlide(2);
     });
   }
@@ -1696,8 +1905,12 @@
       if (authUser) {
         setTransferMode('save');
         updateSelectedModeChip();
+        if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
+          updateModalCodeUI(modalCustomCodeInput.value.trim());
+        }
         goToWizardSlide(2);
       } else {
+        setPasswordVisibility(wizardAuthPassword, toggleWizardPasswordBtn, false);
         goToWizardSlide(1); // Prompt login in-modal
       }
     });
@@ -1705,9 +1918,12 @@
 
   if (wizardTypeOfflineBtn) {
     wizardTypeOfflineBtn.addEventListener('click', () => {
+      if (!IS_OFFLINE_CAPABLE) return;
       setTransferMode('offline');
       updateSelectedModeChip();
-      if (wizardProximityLock) wizardProximityLock.checked = true;
+      if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
+        updateModalCodeUI(modalCustomCodeInput.value.trim());
+      }
       goToWizardSlide(2);
     });
   }
@@ -1727,7 +1943,39 @@
         wizardAuthToggleText.textContent = (wizardAuthMode === 'login') ? "Don't have an account?" : 'Already have an account?';
       }
       wizardAuthToggleLink.textContent = (wizardAuthMode === 'login') ? 'Sign Up' : 'Log In';
+      setPasswordVisibility(wizardAuthPassword, toggleWizardPasswordBtn, false);
+      if (wizardAuthPassword) {
+        wizardAuthPassword.setAttribute('autocomplete', wizardAuthMode === 'login' ? 'current-password' : 'new-password');
+      }
+      const wizardAuthForgotRow = document.getElementById('wizardAuthForgotRow');
+      if (wizardAuthForgotRow) {
+        wizardAuthForgotRow.style.display = wizardAuthMode === 'login' ? 'flex' : 'none';
+      }
       if (wizardAuthError) wizardAuthError.style.display = 'none';
+    });
+  }
+
+  const wizardForgotPasswordBtn = document.getElementById('wizardForgotPasswordBtn');
+  if (wizardForgotPasswordBtn) {
+    wizardForgotPasswordBtn.addEventListener('click', () => {
+      if (!window.LabForgotPassword) return;
+      const prefillEmail = wizardAuthEmail ? wizardAuthEmail.value.trim() : '';
+      window.LabForgotPassword.open({
+        apiBase: getApiBase(false),
+        initialEmail: prefillEmail,
+        onSuccess: (data) => {
+          const rememberChk = document.getElementById('wizardRememberCheck');
+          const rememberDevice = IS_ANDROID_APP || Boolean(rememberChk && rememberChk.checked);
+          applyAuthSession(data.token, data.user, rememberDevice);
+          setTransferMode('save');
+          updateSelectedModeChip();
+          if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
+            updateModalCodeUI(modalCustomCodeInput.value.trim());
+          }
+          showAlert('Password reset! Logged in successfully.', 'success');
+          goToWizardSlide(2);
+        }
+      });
     });
   }
 
@@ -1749,20 +1997,24 @@
       if (wizardAuthError) wizardAuthError.style.display = 'none';
 
       try {
-        const endpoint = wizardAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-        const res = await fetch(endpoint, {
+        const endpoint = wizardAuthMode === 'register' ? '/api/register' : '/api/login';
+        const apiBase = getApiBase(false);
+        const rememberChk = document.getElementById('wizardRememberCheck');
+        const rememberDevice = IS_ANDROID_APP || Boolean(rememberChk && rememberChk.checked);
+        const res = await fetch(`${apiBase}${endpoint}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ email, password, rememberDevice })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (res.ok && data.token) {
-          setAuthToken(data.token);
-          setAuthUser(data.user);
-          updateAuthUI(data.user);
+          applyAuthSession(data.token, data.user, rememberDevice);
           setTransferMode('save');
           updateSelectedModeChip();
+          if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
+            updateModalCodeUI(modalCustomCodeInput.value.trim());
+          }
           goToWizardSlide(2);
         } else {
           if (wizardAuthError) {
@@ -1772,7 +2024,9 @@
         }
       } catch (err) {
         if (wizardAuthError) {
-          wizardAuthError.textContent = 'Network error. Please try again.';
+          wizardAuthError.textContent = IS_ANDROID_APP
+            ? 'Could not connect to labdrop.online. Please check your internet connection.'
+            : 'Network error. Please try again.';
           wizardAuthError.style.display = 'block';
         }
       } finally {
@@ -1878,62 +2132,6 @@
     });
   }
 
-  // What's New & How to Use In-Page Modals
-  const whatsNewModal = document.getElementById('whatsNewModal');
-  const howToUseModal = document.getElementById('howToUseModal');
-  const whatsNewModalClose = document.getElementById('whatsNewModalClose');
-  const whatsNewModalOkBtn = document.getElementById('whatsNewModalOkBtn');
-  const howToUseModalClose = document.getElementById('howToUseModalClose');
-  const howToUseModalOkBtn = document.getElementById('howToUseModalOkBtn');
-
-  function openWhatsNewModal() {
-    if (whatsNewModal) whatsNewModal.classList.add('active');
-    if (drawerNav && drawerNav.classList.contains('active')) {
-      drawerNav.classList.remove('active');
-    }
-  }
-  function closeWhatsNewModal() {
-    if (whatsNewModal) whatsNewModal.classList.remove('active');
-  }
-
-  function openHowToUseModal() {
-    if (howToUseModal) howToUseModal.classList.add('active');
-    if (drawerNav && drawerNav.classList.contains('active')) {
-      drawerNav.classList.remove('active');
-    }
-  }
-  function closeHowToUseModal() {
-    if (howToUseModal) howToUseModal.classList.remove('active');
-  }
-
-  document.querySelectorAll('.open-whats-new-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openWhatsNewModal();
-    });
-  });
-  document.querySelectorAll('.open-how-to-use-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openHowToUseModal();
-    });
-  });
-
-  if (whatsNewModalClose) whatsNewModalClose.addEventListener('click', closeWhatsNewModal);
-  if (whatsNewModalOkBtn) whatsNewModalOkBtn.addEventListener('click', closeWhatsNewModal);
-  if (whatsNewModal) {
-    whatsNewModal.addEventListener('click', (e) => {
-      if (e.target === whatsNewModal) closeWhatsNewModal();
-    });
-  }
-
-  if (howToUseModalClose) howToUseModalClose.addEventListener('click', closeHowToUseModal);
-  if (howToUseModalOkBtn) howToUseModalOkBtn.addEventListener('click', closeHowToUseModal);
-  if (howToUseModal) {
-    howToUseModal.addEventListener('click', (e) => {
-      if (e.target === howToUseModal) closeHowToUseModal();
-    });
-  }
   if (modalClearCustomCodeBtn) {
     modalClearCustomCodeBtn.addEventListener('click', () => {
       if (modalCustomCodeInput) {
@@ -2078,19 +2276,16 @@
       if (progressText) progressText.textContent = `Uploading… ${pct}%`;
     }
 
+    const isOfflineChoice = (transferMode === 'offline');
+    const isAndroidApp = IS_ANDROID_APP;
+    const apiBase = getApiBase(isOfflineChoice);
+
     try {
       let response = null;
 
       const resolvedName = (modalTransferName && modalTransferName.value.trim()) || (transferNameInput && transferNameInput.value.trim()) || undefined;
       const resolvedRequirePin = modalRequirePin ? modalRequirePin.checked : (requirePinCheck ? requirePinCheck.checked : false);
       const resolvedPinVal = (modalCustomPin && modalCustomPin.value.trim()) || (customPinInput && customPinInput.value.trim()) || '';
-
-      const isOfflineChoice = (transferMode === 'offline');
-      const isAndroidApp = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-      const apiBase = isOfflineChoice 
-        ? '' 
-        : (isAndroidApp ? 'https://labdrop.online' : '');
-      const isProximityLocked = (isOfflineChoice && wizardProximityLock) ? wizardProximityLock.checked : false;
 
       // ---- Method 1: High-Capacity Direct-to-S3 Presigned Upload ----
       try {
@@ -2099,19 +2294,6 @@
           size: f.size,
           type: f.type || 'application/octet-stream'
         }));
-
-        let senderCoords = null;
-        if (isProximityLocked && typeof navigator !== 'undefined' && navigator.geolocation) {
-          try {
-            senderCoords = await new Promise((resolve) => {
-              navigator.geolocation.getCurrentPosition(
-                pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-                () => resolve(null),
-                { timeout: 2500, enableHighAccuracy: true }
-              );
-            });
-          } catch (_) {}
-        }
 
         const initPayload = {
           files: filesMeta,
@@ -2122,9 +2304,9 @@
           requirePin: resolvedRequirePin,
           saveForLater: transferMode === 'save',
           isOffline: isOfflineChoice,
-          proximityLock: isProximityLocked,
-          senderLat: senderCoords ? senderCoords.lat : null,
-          senderLon: senderCoords ? senderCoords.lon : null
+          proximityLock: false,
+          senderLat: null,
+          senderLon: null
         };
 
         if (resolvedRequirePin && resolvedPinVal.length === 6 && /^\d+$/.test(resolvedPinVal)) {
@@ -2140,14 +2322,27 @@
           body: JSON.stringify(initPayload)
         }).catch(err => {
           if (!isOfflineChoice && isAndroidApp) {
-            throw new Error('Could not connect to labdrop.online. Please check your internet connection, or choose "Offline LAN" to share without internet.');
+            const netErr = new Error('Could not connect to labdrop.online. Please check your internet connection, or choose "Offline Direct Transfer" to share without internet.');
+            netErr.noFallback = true;
+            throw netErr;
           }
           throw err;
         });
 
         if (!initRes.ok) {
           const errData = await initRes.json().catch(() => ({}));
-          throw new Error(errData.error || `Upload initiate failed (${initRes.status}).`);
+          if (initRes.status === 503 && !isOfflineChoice && isAndroidApp) {
+            const offlineErr = new Error(
+              'Could not connect to labdrop.online. Please check your internet connection, or choose "Offline Direct Transfer" to share without internet.'
+            );
+            offlineErr.noFallback = true;
+            throw offlineErr;
+          }
+          const httpErr = new Error(errData.error || `Upload initiate failed (${initRes.status}).`);
+          if (initRes.status >= 400 && initRes.status < 500) {
+            httpErr.noFallback = true;
+          }
+          throw httpErr;
         }
 
         const initData = await initRes.json();
@@ -2223,6 +2418,9 @@
           response = await compRes.json();
         }
       } catch (directErr) {
+        if (directErr && directErr.noFallback) {
+          throw directErr;
+        }
         console.warn('[Direct S3 Upload] Falling back to server-relayed upload:', directErr.message);
 
         // ---- Method 2: Fallback to Server-Relayed Upload ----
@@ -2270,22 +2468,24 @@
               } catch {
                 reject(new Error('Invalid server response.'));
               }
-            } else {
-              try {
-                const err = JSON.parse(xhr.responseText);
-                reject(new Error(err.error || 'Upload failed.'));
-              } catch {
-                reject(new Error('Upload failed (HTTP ' + xhr.status + ').'));
+              } else if (xhr.status === 503 && !isOfflineChoice && isAndroidApp) {
+                reject(new Error('Could not connect to labdrop.online. Please check your internet connection, or choose "Offline Direct Transfer" to share without internet.'));
+              } else {
+                try {
+                  const err = JSON.parse(xhr.responseText);
+                  reject(new Error(err.error || 'Upload failed.'));
+                } catch {
+                  reject(new Error('Upload failed (HTTP ' + xhr.status + ').'));
+                }
               }
-            }
-          };
-          xhr.onerror = () => {
-            if (!isOfflineChoice && isAndroidApp) {
-              reject(new Error('Could not connect to LabDrop online. Please check your internet connection, or choose "Offline LAN" to share without internet.'));
-            } else {
-              reject(new Error('Network error. Make sure the server is running.'));
-            }
-          };
+            };
+            xhr.onerror = () => {
+              if (!isOfflineChoice && isAndroidApp) {
+                reject(new Error('Could not connect to LabDrop online. Please check your internet connection, or choose "Offline LAN" to share without internet.'));
+              } else {
+                reject(new Error('Network error. Make sure the server is running.'));
+              }
+            };
           xhr.open('POST', `${apiBase}/api/upload`);
           if (authToken) {
             xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
@@ -2294,6 +2494,10 @@
         });
       }
 
+      if (response) {
+        response._isOffline = isOfflineChoice;
+        response._apiBase = apiBase;
+      }
       currentTransfer = response;
       showTransferView(response);
     } catch (err) {
@@ -2307,9 +2511,9 @@
     const isOffline = transfer.isOffline || (transfer.transfer && transfer.transfer.isOffline) || (transferMode === 'offline');
     const code = transfer.shortCode || transfer.code || (transfer.transfer && (transfer.transfer.shortCode || transfer.transfer.code));
 
-    // 1. For 30-Min Quick or 7-Day Saved transfers: ALWAYS use https://labdrop.online/?code=****
+    // 1. For 30-Min Quick or 7-Day Saved transfers: use active online Hub origin (labdrop.online or local server)
     if (!isOffline && code) {
-      return `https://labdrop.online/?code=${code}`;
+      return `${ONLINE_PUBLIC_ORIGIN}/?code=${code}`;
     }
 
     // 2. For Offline LAN transfers: Prioritize real LAN IP (Wi-Fi / Hotspot IP)
@@ -2331,6 +2535,15 @@
     const isOffline = data.isOffline || (data.transfer && data.transfer.isOffline) || (transferMode === 'offline');
     const resolvedUrl = getShareableTransferUrl(data);
     let resolvedQr = data.qrCode || (data.transfer && data.transfer.qrCode) || '';
+
+    const offlineGuideBox = document.getElementById('offlineHowToReceiveBox');
+    const offlineGuideDetails = document.getElementById('offlineHowToReceiveDetails');
+    const offlineGuideDirectUrl = document.getElementById('offlineGuideDirectUrl');
+    if (offlineGuideBox) {
+      offlineGuideBox.style.display = isOffline ? 'block' : 'none';
+      if (offlineGuideDetails) offlineGuideDetails.open = false;
+      if (offlineGuideDirectUrl && resolvedUrl) offlineGuideDirectUrl.textContent = resolvedUrl;
+    }
 
     showSection(qrSection);
     clearWorkbenchDraft();
@@ -2572,7 +2785,7 @@
     if (!currentTransfer) return;
     extendTimerBtn.disabled = true;
     try {
-      const res = await fetch(`/api/transfer/${currentTransfer.transferId || currentTransfer.id}/extend`, { method: 'POST' });
+      const res = await fetch(`${getCurrentTransferApiBase()}/api/transfer/${currentTransfer.transferId || currentTransfer.id}/extend`, { method: 'POST' });
       const data = await res.json();
       if (data.success) {
         startTimer(data.expiresAt);
@@ -2609,7 +2822,7 @@
     if (!currentTransfer) return;
 
     try {
-      await fetch(`/api/transfer/${currentTransfer.transferId || currentTransfer.id}`, { method: 'DELETE' });
+      await fetch(`${getCurrentTransferApiBase()}/api/transfer/${currentTransfer.transferId || currentTransfer.id}`, { method: 'DELETE' });
     } catch {
       // Ignore errors on cancel
     }
@@ -2669,17 +2882,23 @@
   });
 
   // ---- Native Share API ----
-  if (navigator.share) {
+  const hasNativeTextShare = Boolean(
+    navigator.share ||
+    (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function')
+  );
+  if (hasNativeTextShare && shareNativeBtn) {
     shareNativeBtn.style.display = 'inline-flex';
     shareNativeBtn.addEventListener('click', () => {
       if (!currentTransfer) return;
       const name = currentTransfer.transferName || 'Lab Files';
       const link = getShareableTransferUrl(currentTransfer);
-      navigator.share({
-        title: `LabDrop: ${name}`,
-        text: `Download "${name}" from LabDrop. Code: ${currentTransfer.shortCode}`,
-        url: link
-      }).catch(() => {});
+      const title = `LabDrop: ${name}`;
+      const text = `Download "${name}" from LabDrop. Code: ${currentTransfer.shortCode}`;
+      if (navigator.share) {
+        navigator.share({ title, text, url: link }).catch(() => {});
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+        window.AndroidBridge.shareText(title, text, link);
+      }
     });
   }
 
@@ -2772,10 +2991,35 @@
       const activeTransferId = currentTransfer.transferId || currentTransfer.id;
       if (!activeTransferId) return;
 
-      // Validate total file count
+      // Validate total file count & dangerous types & size limits
       const currentCount = (currentTransfer.files || []).length;
       if (currentCount + filesToAdd.length > 30) {
         showAlert(`Cannot add ${filesToAdd.length} files. Maximum is 30 files per transfer (${currentCount} already included).`, 'error');
+        qrAddFileInput.value = '';
+        return;
+      }
+
+      const APPEND_BLOCKED_EXTS = ['.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.pif', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.ps1'];
+      const MAX_SINGLE_BYTES = 250 * 1024 * 1024;
+      const MAX_BATCH_TOTAL_BYTES = 1024 * 1024 * 1024;
+      let addedBytes = 0;
+      for (const f of filesToAdd) {
+        const dotIdx = f.name.lastIndexOf('.');
+        const ext = dotIdx !== -1 ? f.name.slice(dotIdx).toLowerCase() : '';
+        if (APPEND_BLOCKED_EXTS.includes(ext)) {
+          showAlert(`File type "${ext}" is not allowed for security reasons.`, 'error');
+          qrAddFileInput.value = '';
+          return;
+        }
+        if ((f.size || 0) > MAX_SINGLE_BYTES) {
+          showAlert(`File "${f.name}" is too large. Maximum size is 250MB per file.`, 'error');
+          qrAddFileInput.value = '';
+          return;
+        }
+        addedBytes += (f.size || 0);
+      }
+      if ((currentTransfer.totalSize || 0) + addedBytes > MAX_BATCH_TOTAL_BYTES) {
+        showAlert('Total transfer size cannot exceed 1GB.', 'error');
         qrAddFileInput.value = '';
         return;
       }
@@ -2795,10 +3039,14 @@
         }));
 
         let appendCompleteResult = null;
+        const appendApiBase = getCurrentTransferApiBase();
+        const isOfflineTransfer = Boolean(
+          currentTransfer.isOffline || currentTransfer._isOffline || (currentTransfer.transfer && currentTransfer.transfer.isOffline)
+        );
 
         try {
-          // Direct S3 Upload flow
-          const initRes = await fetch(`/api/transfer/${activeTransferId}/append/initiate`, {
+          // Direct S3 or Offline Local PUT Upload flow
+          const initRes = await fetch(`${appendApiBase}/api/transfer/${activeTransferId}/append/initiate`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -2808,11 +3056,27 @@
               files: rawFiles,
               pin: currentTransferPin
             })
+          }).catch(netErr => {
+            if (!isOfflineTransfer && IS_ANDROID_APP) {
+              const androidErr = new Error('Could not connect to labdrop.online. Please check your internet connection.');
+              androidErr.noFallback = true;
+              throw androidErr;
+            }
+            throw netErr;
           });
 
           if (!initRes.ok) {
             const errData = await initRes.json().catch(() => ({}));
-            throw new Error(errData.error || `Failed to initiate append (${initRes.status}).`);
+            if (initRes.status === 503 && !isOfflineTransfer && IS_ANDROID_APP) {
+              const androidOfflineErr = new Error('Could not connect to labdrop.online. Please check your internet connection.');
+              androidOfflineErr.noFallback = true;
+              throw androidOfflineErr;
+            }
+            const err = new Error(errData.error || `Failed to initiate append (${initRes.status}).`);
+            if (initRes.status >= 400 && initRes.status < 500) {
+              err.noFallback = true;
+            }
+            throw err;
           }
 
           const initData = await initRes.json();
@@ -2825,9 +3089,13 @@
               return Promise.reject(new Error(`Missing upload URL for "${file.name}".`));
             }
 
+            const putUrl = presigned.uploadUrl.startsWith('/')
+              ? `${appendApiBase}${presigned.uploadUrl}`
+              : presigned.uploadUrl;
+
             return new Promise((resolve, reject) => {
               const putXhr = new XMLHttpRequest();
-              putXhr.open('PUT', presigned.uploadUrl);
+              putXhr.open('PUT', putUrl);
               putXhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
               putXhr.upload.addEventListener('progress', (ev) => {
@@ -2845,11 +3113,11 @@
                   loadedPerFile[idx] = file.size;
                   resolve();
                 } else {
-                  reject(new Error(`Direct S3 upload failed for "${file.name}" (HTTP ${putXhr.status}).`));
+                  reject(new Error(`Direct upload failed for "${file.name}" (HTTP ${putXhr.status}).`));
                 }
               };
 
-              putXhr.onerror = () => reject(new Error(`Direct S3 network error for "${file.name}".`));
+              putXhr.onerror = () => reject(new Error(`Direct upload network error for "${file.name}".`));
               putXhr.send(file);
             });
           });
@@ -2860,25 +3128,34 @@
           if (qrAppendProgressPercent) qrAppendProgressPercent.textContent = '100%';
           if (qrAppendProgressText) qrAppendProgressText.textContent = 'Updating transfer...';
 
-          const compRes = await fetch(`/api/transfer/${activeTransferId}/append/complete`, {
+          const compRes = await fetch(`${appendApiBase}/api/transfer/${activeTransferId}/append/complete`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
             },
             body: JSON.stringify({
-              pin: currentTransferPin
+              pin: currentTransferPin,
+              batchId: initData.batchId,
+              fileIds: (initData.files || []).map(f => f.id)
             })
           });
 
           if (!compRes.ok) {
             const compErr = await compRes.json().catch(() => ({}));
-            throw new Error(compErr.error || `Finalizing append failed (${compRes.status}).`);
+            const err = new Error(compErr.error || `Finalizing append failed (${compRes.status}).`);
+            if (compRes.status >= 400 && compRes.status < 500) {
+              err.noFallback = true;
+            }
+            throw err;
           }
 
           appendCompleteResult = await compRes.json();
         } catch (directErr) {
-          console.warn('[Append S3 Direct] Falling back to server-relayed append:', directErr.message);
+          if (directErr && directErr.noFallback) {
+            throw directErr;
+          }
+          console.warn('[Append Direct] Falling back to server-relayed append:', directErr.message);
 
           // Relay fallback
           const formData = new FormData();
@@ -2911,7 +3188,7 @@
             };
 
             xhr.onerror = () => reject(new Error('Network error during file append.'));
-            xhr.open('POST', `/api/transfer/${activeTransferId}/append`);
+            xhr.open('POST', `${appendApiBase}/api/transfer/${activeTransferId}/append`);
             if (authToken) xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
             if (currentTransferPin) xhr.setRequestHeader('x-transfer-pin', currentTransferPin);
             xhr.send(formData);
@@ -2924,6 +3201,14 @@
         currentTransfer.totalSize = appendCompleteResult.totalSize || 0;
         if (appendCompleteResult.expiresAt) {
           currentTransfer.expiresAt = appendCompleteResult.expiresAt;
+        }
+        if (currentTransfer.transfer) {
+          currentTransfer.transfer.files = currentTransfer.files;
+          currentTransfer.transfer.fileCount = currentTransfer.fileCount;
+          currentTransfer.transfer.totalSize = currentTransfer.totalSize;
+          if (appendCompleteResult.expiresAt) {
+            currentTransfer.transfer.expiresAt = appendCompleteResult.expiresAt;
+          }
         }
 
         showTransferView(currentTransfer);
@@ -3041,19 +3326,23 @@
 
   async function performCodeLookup(inputCode) {
     const cleanCode = encodeURIComponent(inputCode.trim().toUpperCase());
-    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+    if (IS_ANDROID_APP) {
       try {
-        const onRes = await fetch(`https://labdrop.online/api/transfer/code/${cleanCode}`);
+        const onRes = await fetch(`${ONLINE_API_BASE}/api/transfer/code/${cleanCode}`);
         if (onRes.ok) {
-          const onData = await onRes.json();
+          const onData = await onRes.json().catch(() => ({}));
           if (onData && onData.id) {
-            return { ok: true, targetUrl: `https://labdrop.online/t/${onData.id}` };
+            const localPath = `/t/${onData.id}`;
+            return {
+              ok: true,
+              targetUrl: IS_LOCAL_APK_ORIGIN ? localPath : `${ONLINE_PUBLIC_ORIGIN}${localPath}`
+            };
           }
         }
       } catch (_) {}
       try {
         const locRes = await fetch(`/api/transfer/code/${cleanCode}`);
-        const locData = await locRes.json();
+        const locData = await locRes.json().catch(() => ({}));
         if (locRes.ok && locData && locData.id) {
           return { ok: true, targetUrl: `/t/${locData.id}` };
         }
@@ -3064,7 +3353,7 @@
     }
 
     const res = await fetch(`/api/transfer/code/${cleanCode}`);
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (res.ok && data && data.id) {
       return { ok: true, targetUrl: `/t/${data.id}` };
     }
@@ -3114,7 +3403,7 @@
   // ---- PWA, Desktop File Handling & Web Share Target Logic ----
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=8.3').then(reg => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(reg => {
         if (reg && reg.update) {
           reg.update();
         }
@@ -3357,6 +3646,8 @@
 
   let isCheckingSharedFiles = false;
   let hasPendingSharedCheck = false;
+  let draftRestorePromise = null;
+  const processedShareSessions = new Set();
   const MAX_SHARED_RETRIES = 15; // 15 * 200ms = 3.0s window for background DB write
 
   // Check if initial page URL had shared marker
@@ -3374,6 +3665,11 @@
     isCheckingSharedFiles = true;
 
     try {
+      // Wait for IndexedDB draft restoration BEFORE merging incoming shared files so drafts never overwrite shares
+      if (draftRestorePromise) {
+        try { await draftRestorePromise; } catch (_) {}
+      }
+
       const currentUrlParams = new URLSearchParams(window.location.search);
       
       if (currentUrlParams.has('share_error')) {
@@ -3382,13 +3678,25 @@
         return;
       }
 
-      const sharedSessionId = currentUrlParams.get('shared_session');
+      const bridgeSessionId = (window.AndroidBridge && typeof window.AndroidBridge.peekPendingShareSession === 'function')
+        ? window.AndroidBridge.peekPendingShareSession()
+        : '';
+      const sharedSessionId = currentUrlParams.get('shared_session') || bridgeSessionId || '';
 
-      // Dual-Path 1: Server-side fallback session (used when ServiceWorker is inactive or bypassed by OS share)
-      if (sharedSessionId) {
+      // Dual-Path 1: Server-side fallback session (used by Android Share Sheet & PWA server share target)
+      if (sharedSessionId && !processedShareSessions.has(sharedSessionId)) {
         try {
-          const res = await fetch(`/api/share-session/${encodeURIComponent(sharedSessionId)}`);
-          if (res.ok) {
+          let res = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            res = await fetch(`/api/share-session/${encodeURIComponent(sharedSessionId)}`);
+            if (res.ok || attempt === 2) break;
+            await new Promise(r => setTimeout(r, 200));
+          }
+          if (res && res.ok) {
+            processedShareSessions.add(sharedSessionId);
+            if (window.AndroidBridge && typeof window.AndroidBridge.clearPendingShareSession === 'function') {
+              window.AndroidBridge.clearPendingShareSession(sharedSessionId);
+            }
             const data = await res.json();
             const incomingFiles = [];
             if (data.files && Array.isArray(data.files)) {
@@ -3440,6 +3748,7 @@
               if (targetLinks.length < 20) {
                 targetLinks.push(shareUrl);
                 renderFileList();
+                saveWorkbenchDraft();
                 showAlert(`Received shared link from WhatsApp / Share!`, 'success');
                 hasAdded = true;
               }
@@ -3447,7 +3756,7 @@
               const isDroppedMedia = data.title && /^(document|photo|video|audio|file)\s+from\s+/i.test(data.title.trim());
               const looksLikeFilename = data.text.trim().length < 260 && !data.text.includes('\n') && /\.(pdf|docx?|pptx?|xlsx?|zip|rar|7z|png|jpe?g|mp4|mp3)$/i.test(data.text.trim());
               if (isDroppedMedia || looksLikeFilename) {
-                showAlert(`Notice: Android did not grant permission to read "${data.text.trim()}" via WhatsApp share. Please tap "+ Select Files" to pick it directly.`, 'warning');
+                showAlert(`Notice: Android did not grant permission to read "${data.text.trim()}" via share. Please tap "+ Select Files" to pick it directly.`, 'warning');
                 hasAdded = true;
               } else {
                 const blob = new Blob([data.text], { type: 'text/plain;charset=utf-8' });
@@ -3458,6 +3767,9 @@
                 showAlert(`Received shared text! Ready to transfer.`, 'success');
                 hasAdded = true;
               }
+            } else if (Array.isArray(data.errors) && data.errors.length > 0 && incomingFiles.length === 0) {
+              showAlert(data.errors[0], 'warning');
+              hasAdded = true;
             }
 
             if (hasAdded) {
@@ -3468,6 +3780,8 @@
               }
               return;
             }
+          } else if (res && !res.ok) {
+            console.warn('[ShareTarget] Server share session lookup failed:', res.status);
           }
         } catch (err) {
           console.warn('[ShareTarget] Error retrieving server share session:', err);
@@ -3649,20 +3963,30 @@
     if (document.visibilityState === 'visible') checkSharedFiles();
   });
 
-  // Run on load
+  // Run on load (wait for workbench draft restoration before importing shared files)
   checkAuth();
-  restoreWorkbenchDraft().then(() => {
+  draftRestorePromise = restoreWorkbenchDraft();
+  draftRestorePromise.then(() => {
     checkSharedFiles();
   });
   
   const urlParams = new URLSearchParams(window.location.search);
   const action = urlParams.get('action');
+  const hasDirectCodeParam = Boolean(urlParams.get('code') || urlParams.get('CODE') || urlParams.get('c') || urlParams.get('C'));
   if (action === 'login') {
     openAuthModal('login');
     window.history.replaceState({}, document.title, window.location.pathname);
   } else if (action === 'signup') {
-    openAuthModal('signup');
+    openAuthModal('register');
     window.history.replaceState({}, document.title, window.location.pathname);
+  } else if (
+    IS_ANDROID_APP &&
+    !authToken &&
+    !hasDirectCodeParam &&
+    !wasLaunchedFromShare &&
+    !(window.LabAuthStorage && window.LabAuthStorage.isFirstLaunchDone())
+  ) {
+    openAuthModal('login', { isFirstLaunchWelcome: true });
   }
 
   // ============================================================
@@ -4560,7 +4884,7 @@
     }
 
     try {
-      const res = await fetch('/api/ai/lab-record', {
+      const res = await fetch(`${getApiBase(false)}/api/ai/lab-record`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -5378,7 +5702,7 @@
     startHomeAiLoadingMessages(isSummarize);
 
     try {
-      const res = await fetch('/api/ai/analyze', {
+      const res = await fetch(`${getApiBase(false)}/api/ai/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -5575,8 +5899,6 @@
     });
   });
 
-  checkSharedFiles();
-
   // ============================================================
   // SSE Streaming AI Chat Helper
   // ============================================================
@@ -5587,7 +5909,7 @@
    */
   async function streamAiChat(payload, { onChunk, onDone, onError }) {
     try {
-      const response = await fetch('/api/ai/chat/stream', {
+      const response = await fetch(`${getApiBase(false)}/api/ai/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -5635,7 +5957,7 @@
       // Network error or SSE not supported — fall back to batch fetch
       console.warn('[LabDrop AI] SSE stream failed, falling back to batch:', err.message);
       try {
-        const res = await fetch('/api/ai/analyze', {
+        const res = await fetch(`${getApiBase(false)}/api/ai/analyze`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'chat', ...payload })
@@ -5656,98 +5978,681 @@
   // Expose globally for the Viva Drill module
   window._labDropStreamAiChat = streamAiChat;
 
-})();
+  // ============================================================
+  // Offline-Capable QR Scanner (Native BarcodeDetector + Local jsQR + Photo Fallback)
+  // ============================================================
+  (function initQrScanner() {
+    const qrScannerModalOverlay = document.getElementById('qrScannerModalOverlay');
+    const closeQrScannerBtn = document.getElementById('closeQrScannerBtn');
+    const flipQrCameraBtn = document.getElementById('flipQrCameraBtn');
+    const qrVideo = document.getElementById('qrVideo');
+    const qrCameraStatus = document.getElementById('qrCameraStatus');
+    const qrCameraFallback = document.getElementById('qrCameraFallback');
+    const qrFallbackTitle = document.getElementById('qrFallbackTitle');
+    const qrFallbackMsg = document.getElementById('qrFallbackMsg');
+    const qrFallbackPhotoBtn = document.getElementById('qrFallbackPhotoBtn');
+    const qrRetryCameraBtn = document.getElementById('qrRetryCameraBtn');
+    const scanQrImageBtn = document.getElementById('scanQrImageBtn');
+    const qrImageInput = document.getElementById('qrImageInput');
 
-// QR Scanner Logic (Lazy-loaded for maximum performance)
-(function() {
-  const mobileScanBtn = document.getElementById('mobileScanBtn');
-  const qrScannerModalOverlay = document.getElementById('qrScannerModalOverlay');
-  const closeQrScannerBtn = document.getElementById('closeQrScannerBtn');
-  let html5QrcodeScanner = null;
+    const scanTriggerButtons = [
+      document.getElementById('mobileScanBtn'),
+      document.getElementById('homeScanQrBtn')
+    ].filter(Boolean);
 
-  function loadQrLibrary() {
-    if (window.Html5Qrcode) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/html5-qrcode';
-      script.async = true;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error('Failed to load QR scanner library'));
-      document.head.appendChild(script);
-    });
-  }
+    if (scanTriggerButtons.length === 0 || !qrScannerModalOverlay || !qrVideo) return;
 
-  const scanTriggerButtons = [
-    document.getElementById('mobileScanBtn'),
-    document.getElementById('homeScanQrBtn')
-  ].filter(Boolean);
-
-  if (scanTriggerButtons.length > 0 && qrScannerModalOverlay) {
-    // Hide overlay by default
     qrScannerModalOverlay.style.display = 'none';
 
-    const openScanner = async () => {
-      qrScannerModalOverlay.style.display = 'flex';
-      qrScannerModalOverlay.classList.add('active'); 
-      
-      try {
-        await loadQrLibrary();
-        html5QrcodeScanner = new Html5Qrcode("qr-reader");
-        const qrboxFunction = (viewfinderWidth, viewfinderHeight) => {
-          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-          const boxSize = Math.min(Math.floor(minEdge * 0.72), 260);
-          return { width: boxSize, height: boxSize };
-        };
-        html5QrcodeScanner.start(
-          { facingMode: "environment" },
-          {
-            fps: 15,
-            qrbox: qrboxFunction,
-            aspectRatio: 1.0
-          },
-          (decodedText, decodedResult) => {
-            // Handle successful scan
-            if (decodedText.includes('/t/') || decodedText.includes('/r/')) {
-              html5QrcodeScanner.stop().then(() => {
-                qrScannerModalOverlay.style.display = 'none';
-                qrScannerModalOverlay.classList.remove('active');
-                window.location.href = decodedText;
-              }).catch(err => {
-                console.error("Failed to stop scanner", err);
-                window.location.href = decodedText;
-              });
-            } else {
-                window.LabDialog.alert("Invalid QR Code. Please scan a LabDrop transfer QR code.");
-            }
-          },
-          (errorMessage) => {
-            // parse errors are ignored (it just keeps scanning)
+    let activeStream = null;
+    let scanRafId = null;
+    let isScannerOpen = false;
+    let isHandlingScan = false;
+    let currentFacingMode = 'environment';
+    let lastDecodeTime = 0;
+    let frameCounter = 0;
+    let noScanHintTimer = null;
+    let detectorInstance = null;
+    let detectorChecked = false;
+    let barcodeDetectorDisabled = false;
+    let jsQrLoadPromise = null;
+    const qrHintEl = qrScannerModalOverlay.querySelector('.qr-scanner-hint');
+    const DEFAULT_QR_HINT = 'Align QR code within the square frame';
+
+    const offscreenCanvas = document.createElement('canvas');
+    const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+    function getBarcodeDetector() {
+      if (!detectorChecked) {
+        detectorChecked = true;
+        if ('BarcodeDetector' in window) {
+          try {
+            detectorInstance = new window.BarcodeDetector({ formats: ['qr_code'] });
+          } catch (_) {
+            detectorInstance = null;
           }
-        ).catch(async err => {
-          console.warn("Camera start error:", err);
-          await window.LabDialog.alert("Camera access denied or unavailable. Please allow Camera permission in the prompt or app settings to scan QR codes.");
-          qrScannerModalOverlay.style.display = 'none';
-          qrScannerModalOverlay.classList.remove('active');
-        });
-      } catch (err) {
-        await window.LabDialog.alert("Could not load QR scanner. Please check your internet connection.");
-        qrScannerModalOverlay.style.display = 'none';
-        qrScannerModalOverlay.classList.remove('active');
+        }
       }
-    };
+      return detectorInstance;
+    }
+
+    function ensureJsQrLoaded() {
+      if (typeof window.jsQR === 'function') return Promise.resolve(window.jsQR);
+      if (jsQrLoadPromise) return jsQrLoadPromise;
+      jsQrLoadPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = '/js/jsqr.js';
+        script.async = true;
+        script.onload = () => resolve(typeof window.jsQR === 'function' ? window.jsQR : null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+      });
+      return jsQrLoadPromise;
+    }
+
+    function stopCameraStream() {
+      if (noScanHintTimer) {
+        clearTimeout(noScanHintTimer);
+        noScanHintTimer = null;
+      }
+      if (scanRafId) {
+        cancelAnimationFrame(scanRafId);
+        scanRafId = null;
+      }
+      if (activeStream) {
+        try {
+          activeStream.getTracks().forEach(track => {
+            try { track.stop(); } catch (_) {}
+          });
+        } catch (_) {}
+        activeStream = null;
+      }
+      if (qrVideo) {
+        qrVideo.classList.remove('is-ready');
+        try {
+          qrVideo.pause();
+          qrVideo.srcObject = null;
+        } catch (_) {}
+      }
+    }
+
+    function closeScannerModal() {
+      isScannerOpen = false;
+      stopCameraStream();
+      qrScannerModalOverlay.style.display = 'none';
+      qrScannerModalOverlay.classList.remove('active');
+      if (qrCameraFallback) qrCameraFallback.style.display = 'none';
+      if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+    }
+
+    function showFallbackCard(title, message, options = {}) {
+      const showRetry = typeof options === 'boolean' ? options : (options.showRetry !== false);
+      const retryLabel = typeof options === 'object' && options.retryLabel ? options.retryLabel : 'Retry Live Camera';
+      const primaryLabel = typeof options === 'object' && options.primaryLabel ? options.primaryLabel : 'Open Camera / Pick QR Photo';
+      const showPrimary = typeof options === 'object' && options.showPrimary !== undefined ? options.showPrimary : true;
+      const onPrimary = typeof options === 'object' && options.onPrimary ? options.onPrimary : triggerPhotoInput;
+      const onRetry = typeof options === 'object' && options.onRetry ? options.onRetry : () => {
+        isHandlingScan = false;
+        startLiveCamera();
+      };
+
+      if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+      if (qrFallbackTitle) qrFallbackTitle.textContent = title;
+      if (qrFallbackMsg) qrFallbackMsg.textContent = message;
+      if (qrFallbackPhotoBtn) {
+        qrFallbackPhotoBtn.textContent = primaryLabel;
+        qrFallbackPhotoBtn.style.display = showPrimary ? 'block' : 'none';
+        qrFallbackPhotoBtn.onclick = onPrimary;
+      }
+      if (qrRetryCameraBtn) {
+        qrRetryCameraBtn.textContent = retryLabel;
+        qrRetryCameraBtn.style.display = showRetry ? 'block' : 'none';
+        qrRetryCameraBtn.onclick = onRetry;
+      }
+      if (qrCameraFallback) qrCameraFallback.style.display = 'flex';
+    }
+
+    function hideFallbackCard() {
+      if (qrCameraFallback) qrCameraFallback.style.display = 'none';
+    }
+
+    async function verifyAndOpenQrUrl(targetUrl, extractedCode = null) {
+      stopCameraStream();
+      hideFallbackCard();
+
+      let parsed = null;
+      try {
+        parsed = new URL(targetUrl, window.location.origin);
+      } catch (_) {
+        showFallbackCard('Invalid QR Link', 'The scanned QR link is malformed. Try scanning again.', {
+          showPrimary: false,
+          retryLabel: 'Scan Another QR'
+        });
+        return;
+      }
+
+      if (qrCameraStatus) {
+        qrCameraStatus.textContent = `Connecting to ${parsed.host}…`;
+        qrCameraStatus.style.display = 'block';
+      }
+
+      // If running on an https:// page scanning an http:// LAN URL, browser blocks mixed fetch pre-check -> navigate directly
+      if (window.location.protocol === 'https:' && parsed.protocol === 'http:') {
+        closeScannerModal();
+        window.location.href = parsed.href;
+        return;
+      }
+
+      const isRemoteLabDropHost = (parsed.hostname === 'labdrop.online' || parsed.hostname === 'www.labdrop.online');
+      const useLocalProxyForQr = IS_LOCAL_APK_ORIGIN && isRemoteLabDropHost;
+      const probeBase = useLocalProxyForQr ? ONLINE_API_BASE : parsed.origin;
+
+      let probeUrl = `${probeBase}/api/config`;
+      const tMatch = parsed.pathname.match(/\/(?:t|r)\/([^/?#]+)/i);
+      if (tMatch && tMatch[1]) {
+        probeUrl = `${probeBase}/api/transfer/${encodeURIComponent(tMatch[1])}`;
+      } else if (extractedCode) {
+        probeUrl = `${probeBase}/api/transfer/code/${encodeURIComponent(extractedCode)}`;
+      }
+
+      const resolveQrTargetUrl = (probeData = null) => {
+        if (useLocalProxyForQr) {
+          if (tMatch && tMatch[1]) {
+            return `/t/${encodeURIComponent(tMatch[1])}${parsed.search || ''}`;
+          }
+          if (probeData && probeData.id) {
+            return `/t/${encodeURIComponent(probeData.id)}`;
+          }
+          if (extractedCode) {
+            return `/?code=${encodeURIComponent(extractedCode)}`;
+          }
+          return `${parsed.pathname || '/'}${parsed.search || ''}${parsed.hash || ''}`;
+        }
+        return parsed.href;
+      };
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+      try {
+        const res = await fetch(probeUrl, { mode: 'cors', cache: 'no-store', signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (res.status === 200 || res.status === 401 || res.status === 403) {
+          let probeData = null;
+          if (useLocalProxyForQr && res.status === 200) {
+            try { probeData = await res.clone().json(); } catch (_) {}
+          }
+          closeScannerModal();
+          window.location.href = resolveQrTargetUrl(probeData);
+          return;
+        }
+        if (res.status === 404) {
+          showFallbackCard(
+            'Transfer Not Found',
+            `QR scanned (${parsed.host}), but this transfer does not exist or has already been removed.`,
+            { showPrimary: false, retryLabel: 'Scan Another QR' }
+          );
+          return;
+        }
+        if (res.status === 410) {
+          showFallbackCard(
+            'Transfer Expired',
+            'This LabDrop transfer has expired. Ask the sender to create a new transfer.',
+            { showPrimary: false, retryLabel: 'Scan Another QR' }
+          );
+          return;
+        }
+        showFallbackCard(
+          `Server Error (${res.status})`,
+          `${parsed.host} returned an error while checking this transfer.`,
+          {
+            primaryLabel: 'Retry Connection',
+            onPrimary: () => verifyAndOpenQrUrl(targetUrl, extractedCode),
+            retryLabel: 'Scan Another QR'
+          }
+        );
+        return;
+      } catch (probeErr) {
+        clearTimeout(timeoutId);
+        // If aborted by timeout, skip no-cors probe and report unreachable immediately
+        if (!controller.signal.aborted && !useLocalProxyForQr) {
+          const pingController = new AbortController();
+          const pingTimer = setTimeout(() => pingController.abort(), 3500);
+          try {
+            await fetch(`${parsed.origin}/favicon.ico`, {
+              mode: 'no-cors',
+              cache: 'no-store',
+              signal: pingController.signal
+            });
+            clearTimeout(pingTimer);
+            // Server responded (CORS headers absent on remote/older build) -> proceed cleanly
+            closeScannerModal();
+            window.location.href = parsed.href;
+            return;
+          } catch (_) {
+            clearTimeout(pingTimer);
+          }
+        }
+
+        const isLanHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(parsed.hostname);
+        const portLabel = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+        const msg = isLanHost
+          ? `Could not connect to ${parsed.host}. Make sure your phone is on the same Wi-Fi/hotspot as the sender and that Windows Firewall / router allows port ${portLabel}.`
+          : `Could not reach ${parsed.host}. Please check your internet connection and try again.`;
+        showFallbackCard(
+          `Cannot Reach ${parsed.host}`,
+          msg,
+          {
+            primaryLabel: 'Retry Connection',
+            onPrimary: () => verifyAndOpenQrUrl(targetUrl, extractedCode),
+            retryLabel: 'Scan Another QR'
+          }
+        );
+      }
+    }
+
+    async function handleDecodedQrText(rawText) {
+      if (isHandlingScan) return;
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return;
+      isHandlingScan = true;
+
+      if (qrCameraStatus) {
+        qrCameraStatus.textContent = 'QR detected! Verifying…';
+        qrCameraStatus.style.display = 'block';
+      }
+      if (navigator.vibrate) {
+        try { navigator.vibrate(50); } catch (_) {}
+      }
+
+      try {
+        // 1. Direct LabDrop transfer link (/t/<id>, /r/<id>)
+        if (trimmed.includes('/t/') || trimmed.includes('/r/')) {
+          await verifyAndOpenQrUrl(trimmed);
+          return;
+        }
+
+        // 2. Link containing code= or /c/ or bare transfer code
+        let extractedCode = null;
+        if (trimmed.includes('code=')) {
+          const match = trimmed.match(/code=([a-zA-Z0-9]+)/i);
+          if (match && match[1]) extractedCode = match[1];
+        } else if (trimmed.includes('/c/')) {
+          const match = trimmed.match(/\/c\/([a-zA-Z0-9]+)/i);
+          if (match && match[1]) extractedCode = match[1];
+        } else if (/^[a-zA-Z0-9]{4,12}$/.test(trimmed)) {
+          extractedCode = trimmed;
+        }
+
+        if (extractedCode) {
+          if (/^https?:\/\//i.test(trimmed)) {
+            await verifyAndOpenQrUrl(trimmed, extractedCode);
+            return;
+          }
+
+          stopCameraStream();
+          if (qrCameraStatus) {
+            qrCameraStatus.textContent = `Checking code ${extractedCode.toUpperCase()}…`;
+            qrCameraStatus.style.display = 'block';
+          }
+          const lookup = await performCodeLookup(extractedCode);
+          if (lookup && lookup.ok && lookup.targetUrl) {
+            await verifyAndOpenQrUrl(lookup.targetUrl, extractedCode);
+            return;
+          }
+          showFallbackCard(
+            'Transfer Not Found',
+            (lookup && lookup.error) || `Transfer code "${extractedCode}" not found or has expired.`,
+            { showPrimary: false, retryLabel: 'Scan Another QR' }
+          );
+          return;
+        }
+
+        stopCameraStream();
+        const previewText = trimmed.length > 60 ? trimmed.slice(0, 57) + '…' : trimmed;
+        showFallbackCard(
+          'Not a LabDrop QR Code',
+          `Scanned "${previewText}", which is not a LabDrop transfer link or code.`,
+          { showPrimary: false, retryLabel: 'Scan Another QR' }
+        );
+      } catch (err) {
+        console.warn('[QR] Handle result failed:', err);
+        stopCameraStream();
+        showFallbackCard(
+          'QR Scan Failed',
+          'Could not open this QR code. Please try scanning again.',
+          { showPrimary: false, retryLabel: 'Scan Another QR' }
+        );
+      }
+    }
+
+    async function detectCanvasWithTimeout(canvasEl, timeoutMs) {
+      if (barcodeDetectorDisabled) return null;
+      const detector = getBarcodeDetector();
+      if (!detector) return null;
+      let timer = null;
+      try {
+        const results = await Promise.race([
+          detector.detect(canvasEl),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve('__TIMEOUT__'), timeoutMs);
+          })
+        ]);
+        if (results === '__TIMEOUT__') {
+          barcodeDetectorDisabled = true;
+          return null;
+        }
+        if (Array.isArray(results) && results.length > 0 && results[0].rawValue) {
+          return results[0].rawValue;
+        }
+      } catch (_) {
+        barcodeDetectorDisabled = true;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      return null;
+    }
+
+    async function decodeFrameWithAvailableEngines(sourceEl, srcWidth, srcHeight, isStaticImage = false) {
+      if (!srcWidth || !srcHeight || !offscreenCtx) return null;
+
+      const jsQrFn = await ensureJsQrLoaded();
+
+      if (!isStaticImage) {
+        frameCounter++;
+
+        // 1. Primary pass: 1:1 native-resolution center square crop aligned with viewfinder reticle
+        const minSide = Math.min(srcWidth, srcHeight);
+        const cropSize = Math.max(120, Math.floor(minSide * 0.80));
+        const sx = Math.max(0, Math.floor((srcWidth - cropSize) / 2));
+        const sy = Math.max(0, Math.floor((srcHeight - cropSize) / 2));
+        const cropScale = Math.min(1, 640 / cropSize);
+        const cw = Math.max(1, Math.round(cropSize * cropScale));
+        const ch = cw;
+
+        if (offscreenCanvas.width !== cw || offscreenCanvas.height !== ch) {
+          offscreenCanvas.width = cw;
+          offscreenCanvas.height = ch;
+        }
+        offscreenCtx.drawImage(sourceEl, sx, sy, cropSize, cropSize, 0, 0, cw, ch);
+
+        if (typeof jsQrFn === 'function') {
+          const centerData = offscreenCtx.getImageData(0, 0, cw, ch);
+          const centerHit = jsQrFn(centerData.data, cw, ch, { inversionAttempts: 'attemptBoth' });
+          if (centerHit && centerHit.data) return centerHit.data;
+        }
+
+        // Try BarcodeDetector on canvas (never raw HTMLVideoElement) with 140ms timeout guard
+        if (frameCounter % 2 === 0) {
+          const bdHit = await detectCanvasWithTimeout(offscreenCanvas, 140);
+          if (bdHit) return bdHit;
+        }
+
+        // 2. Every 3rd frame: full-frame scan in case QR is very close or slightly off-center
+        if (frameCounter % 3 === 0 && typeof jsQrFn === 'function') {
+          const fullScale = Math.min(1, 760 / Math.max(srcWidth, srcHeight));
+          const fw = Math.max(1, Math.round(srcWidth * fullScale));
+          const fh = Math.max(1, Math.round(srcHeight * fullScale));
+          if (offscreenCanvas.width !== fw || offscreenCanvas.height !== fh) {
+            offscreenCanvas.width = fw;
+            offscreenCanvas.height = fh;
+          }
+          offscreenCtx.drawImage(sourceEl, 0, 0, fw, fh);
+          const fullData = offscreenCtx.getImageData(0, 0, fw, fh);
+          const fullHit = jsQrFn(fullData.data, fw, fh, { inversionAttempts: 'dontInvert' });
+          if (fullHit && fullHit.data) return fullHit.data;
+        }
+
+        return null;
+      }
+
+      // Static image decoding (photo capture / gallery upload)
+      const scale = Math.min(1, 1400 / Math.max(srcWidth, srcHeight));
+      const w = Math.max(1, Math.round(srcWidth * scale));
+      const h = Math.max(1, Math.round(srcHeight * scale));
+      if (offscreenCanvas.width !== w || offscreenCanvas.height !== h) {
+        offscreenCanvas.width = w;
+        offscreenCanvas.height = h;
+      }
+      offscreenCtx.drawImage(sourceEl, 0, 0, w, h);
+
+      if (typeof jsQrFn === 'function') {
+        const imageData = offscreenCtx.getImageData(0, 0, w, h);
+        const decoded = jsQrFn(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (decoded && decoded.data) return decoded.data;
+      }
+
+      return await detectCanvasWithTimeout(offscreenCanvas, 500);
+    }
+
+    function scheduleNextFrame() {
+      if (!isScannerOpen || isHandlingScan) return;
+      scanRafId = requestAnimationFrame(async (ts) => {
+        if (!isScannerOpen || isHandlingScan) return;
+        if (qrVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && qrVideo.videoWidth > 0 && qrVideo.videoHeight > 0) {
+          if (!qrVideo.classList.contains('is-ready')) {
+            qrVideo.classList.add('is-ready');
+            if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+          }
+          if (ts - lastDecodeTime >= 75) {
+            lastDecodeTime = ts;
+            const decodedText = await decodeFrameWithAvailableEngines(qrVideo, qrVideo.videoWidth, qrVideo.videoHeight, false);
+            if (decodedText) {
+              await handleDecodedQrText(decodedText);
+              return;
+            }
+          }
+        }
+        scheduleNextFrame();
+      });
+    }
+
+    async function startLiveCamera() {
+      stopCameraStream();
+      hideFallbackCard();
+      frameCounter = 0;
+      if (qrHintEl) qrHintEl.textContent = DEFAULT_QR_HINT;
+      if (qrCameraStatus) {
+        qrCameraStatus.textContent = 'Starting camera…';
+        qrCameraStatus.style.display = 'block';
+      }
+
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        const isInsecureHttp = !window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+        showFallbackCard(
+          isInsecureHttp ? 'HTTPS Needed for Live Camera' : 'Live Camera Unavailable',
+          isInsecureHttp
+            ? 'Mobile browsers block live camera access over plain local HTTP links. Tap below to take a photo of the QR code with your phone camera or pick a QR screenshot:'
+            : 'Camera streaming is not supported in this browser. Tap below to snap or choose a QR image:',
+          false
+        );
+        return;
+      }
+
+      // Trigger jsQR preload immediately in parallel without delaying getUserMedia user gesture
+      ensureJsQrLoaded();
+
+      try {
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: currentFacingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          });
+        } catch (constraintErr) {
+          if (constraintErr && ['OverconstrainedError', 'NotFoundError', 'DevicesNotFoundError', 'AbortError'].includes(constraintErr.name)) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } else {
+            throw constraintErr;
+          }
+        }
+
+        if (!isScannerOpen) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+
+        activeStream = stream;
+        const [videoTrack] = stream.getVideoTracks();
+        if (videoTrack && typeof videoTrack.getCapabilities === 'function' && typeof videoTrack.applyConstraints === 'function') {
+          try {
+            const caps = videoTrack.getCapabilities();
+            if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+              videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+            }
+          } catch (_) {}
+        }
+
+        qrVideo.srcObject = stream;
+        qrVideo.muted = true;
+        qrVideo.playsInline = true;
+
+        const revealVideo = () => {
+          if (!isScannerOpen) return;
+          if (qrVideo.videoWidth > 0) {
+            qrVideo.classList.add('is-ready');
+            if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+          }
+        };
+        qrVideo.addEventListener('playing', revealVideo, { once: true });
+        qrVideo.addEventListener('loadeddata', revealVideo, { once: true });
+
+        await qrVideo.play();
+        revealVideo();
+
+        if (flipQrCameraBtn && navigator.mediaDevices.enumerateDevices) {
+          navigator.mediaDevices.enumerateDevices().then(devs => {
+            const videoCams = devs.filter(d => d.kind === 'videoinput');
+            flipQrCameraBtn.style.display = videoCams.length > 1 ? 'inline-flex' : 'none';
+          }).catch(() => {});
+        }
+
+        scheduleNextFrame();
+        noScanHintTimer = setTimeout(() => {
+          if (isScannerOpen && !isHandlingScan && qrHintEl) {
+            qrHintEl.textContent = "Still scanning… Hold ~20cm away or tap 'Scan QR Photo' below";
+          }
+        }, 8000);
+      } catch (err) {
+        console.warn('[QR] Camera start error:', err);
+        const errName = err && err.name ? err.name : '';
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+          showFallbackCard(
+            'Camera Permission Needed',
+            'Please allow Camera access in your browser/app prompt or settings to scan live, or tap below to snap a QR photo:',
+            true
+          );
+        } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+          showFallbackCard(
+            'Camera Busy',
+            'Your camera is in use by another app or tab. Close it and tap Retry, or scan a QR photo below:',
+            true
+          );
+        } else {
+          showFallbackCard(
+            'Camera Unavailable',
+            'Could not open live camera preview. Tap below to take a QR photo or select a QR screenshot:',
+            true
+          );
+        }
+      }
+    }
+
+    function openScanner() {
+      isScannerOpen = true;
+      isHandlingScan = false;
+      qrScannerModalOverlay.style.display = 'flex';
+      qrScannerModalOverlay.classList.add('active');
+      startLiveCamera();
+    }
 
     scanTriggerButtons.forEach(btn => btn.addEventListener('click', openScanner));
 
-    closeQrScannerBtn.addEventListener('click', () => {
-      if (html5QrcodeScanner) {
-        html5QrcodeScanner.stop().then(() => {
-          html5QrcodeScanner.clear();
-        }).catch(err => console.error(err));
+    if (closeQrScannerBtn) {
+      closeQrScannerBtn.addEventListener('click', closeScannerModal);
+    }
+
+    if (flipQrCameraBtn) {
+      flipQrCameraBtn.addEventListener('click', () => {
+        currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+        startLiveCamera();
+      });
+    }
+
+    const triggerPhotoInput = () => {
+      if (qrImageInput) {
+        qrImageInput.value = '';
+        qrImageInput.click();
       }
-      qrScannerModalOverlay.style.display = 'none';
-      qrScannerModalOverlay.classList.remove('active');
+    };
+
+    if (scanQrImageBtn) scanQrImageBtn.addEventListener('click', triggerPhotoInput);
+
+    if (qrImageInput) {
+      qrImageInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (qrCameraStatus) {
+          qrCameraStatus.textContent = 'Reading QR from image…';
+          qrCameraStatus.style.display = 'block';
+        }
+
+        try {
+          let decoded = null;
+          if (typeof createImageBitmap === 'function') {
+            const bitmap = await createImageBitmap(file);
+            try {
+              decoded = await decodeFrameWithAvailableEngines(bitmap, bitmap.width, bitmap.height, true);
+            } finally {
+              if (bitmap.close) bitmap.close();
+            }
+          } else {
+            const imgUrl = URL.createObjectURL(file);
+            try {
+              const imgEl = await new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = imgUrl;
+              });
+              decoded = await decodeFrameWithAvailableEngines(imgEl, imgEl.naturalWidth || imgEl.width, imgEl.naturalHeight || imgEl.height, true);
+            } finally {
+              URL.revokeObjectURL(imgUrl);
+            }
+          }
+
+          if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+
+          if (decoded) {
+            await handleDecodedQrText(decoded);
+          } else {
+            await window.LabDialog.alert('No QR code found in that image. Please make sure the QR code is clear and well-lit.');
+          }
+        } catch (imgErr) {
+          console.warn('[QR] Image decode error:', imgErr);
+          if (qrCameraStatus) qrCameraStatus.style.display = 'none';
+          await window.LabDialog.alert('Could not read that image. Please try another photo.');
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isScannerOpen) closeScannerModal();
     });
-  }
+    window.addEventListener('pagehide', () => {
+      if (isScannerOpen) closeScannerModal();
+    });
+  })();
+
+})();
+
+(function() {
 
   // ---- Quick Guide Collapsible State Handling ----
   const guideAccordion = document.getElementById('guideAccordion');

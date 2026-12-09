@@ -16,6 +16,16 @@
   let drillScores = [];
 
   const $ = (id) => document.getElementById(id);
+  const IS_ANDROID_APP = Boolean(
+    window.AndroidBridge ||
+    (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) ||
+    ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080')
+  );
+  const isLocalApkOrigin = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080';
+  const ONLINE_API_BASE = (isLocalApkOrigin && window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online';
+  function getAiApiBase() {
+    return IS_ANDROID_APP ? ONLINE_API_BASE : '';
+  }
 
   function escapeHtml(str) {
     if (!str) return '';
@@ -93,7 +103,7 @@
     }
 
     try {
-      const res = await fetch('/api/ai/viva-drill', {
+      const res = await fetch(`${getAiApiBase()}/api/ai/viva-drill`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -150,7 +160,7 @@
     }
 
     try {
-      const res = await fetch('/api/ai/viva-drill', {
+      const res = await fetch(`${getAiApiBase()}/api/ai/viva-drill`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -295,7 +305,7 @@
     camBtn.className = 'vision-camera-btn';
     camBtn.title = 'Snap or attach a photo / waveform / diagram';
     camBtn.setAttribute('aria-label', 'Attach photo for vision analysis');
-    camBtn.style.cssText = 'height: 38px; width: 38px; border-radius: 8px; border: 1.5px solid var(--color-border, #e5e7eb); background: var(--color-bg, #fff); color: var(--color-text-secondary, #6b7280); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease; padding: 0; box-sizing: border-box;';
+    camBtn.style.cssText = 'height: 38px; width: 38px; border-radius: 8px; border: 1.5px solid var(--color-border, #e5e7eb); background: var(--color-bg, #fff); color: var(--color-text-secondary, #6b7280); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; padding: 0; box-sizing: border-box;';
     camBtn.innerHTML = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>

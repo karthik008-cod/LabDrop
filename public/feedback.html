@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quick Feedback — LabDrop | labdrop.online</title>
+
+  <meta name="title" content="Quick Feedback — LabDrop | labdrop.online" />
+  <meta name="description" content="Share quick feedback about LabDrop in under 10 seconds — no sign-up or long forms." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://labdrop.online/feedback.html" />
+
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Feedback" />
+  <meta name="application-name" content="LabDrop" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=9.4" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=9.4" />
+  <script src="/js/site-config.js" defer></script>
+
+  <style>
+    .feedback-container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-md);
+      width: 100%;
+    }
+    .feedback-card {
+      background: var(--color-surface, #FFFDF8);
+      border: 1.5px solid var(--color-border);
+      border-top: 4px solid var(--color-primary-dark, #F59E0B);
+      border-radius: var(--radius-lg, 14px);
+      padding: 28px 24px;
+      box-shadow: 0 6px 24px rgba(217, 119, 6, 0.06);
+    }
+    .feedback-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      color: #92400E;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .feedback-card h1 {
+      font-size: 1.75rem;
+      line-height: 1.25;
+      color: var(--color-text, #1F2937);
+      margin: 0 0 6px 0;
+    }
+    .feedback-sub {
+      font-size: 0.94rem;
+      color: var(--color-text-secondary, #6B7280);
+      margin: 0 0 22px 0;
+      line-height: 1.5;
+    }
+    .fb-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+    .fb-mood-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .fb-mood-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 11px 6px;
+      background: #FFF;
+      border: 1.5px solid var(--color-border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      color: #374151;
+    }
+    .fb-mood-btn:hover {
+      border-color: #F59E0B;
+      background: #FFFBEB;
+      transform: translateY(-1px);
+    }
+    .fb-mood-btn.selected {
+      background: #FEF3C7;
+      border-color: #D97706;
+      color: #78350F;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+    }
+    .fb-mood-emoji {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #D97706;
+      line-height: 1;
+    }
+    .fb-mood-text {
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .fb-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .fb-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--color-border);
+      background: #FFF;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4B5563;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .fb-chip:hover {
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+    .fb-chip.selected {
+      background: #FEF3C7;
+      border-color: #D97706;
+      color: #92400E;
+    }
+    .fb-reply-toggle {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #B45309;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+    .fb-success-box {
+      text-align: center;
+      padding: 18px 8px;
+    }
+    .fb-success-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 520px) {
+      .feedback-card {
+        padding: 20px 16px;
+      }
+      .fb-mood-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+
+      <nav class="header__nav" id="mainNav">
+        <div style="display: flex; gap: var(--space-md); align-items: center; flex-wrap: wrap;">
+          <a href="/" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="nav-link" style="text-decoration: none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-wrapper">
+    <main class="main-area feedback-container">
+      <div class="feedback-card">
+        <div id="feedbackFormWrap">
+          <div class="feedback-kicker">Takes 10 seconds · Zero sign-up</div>
+          <h1>How is LabDrop feeling?</h1>
+          <p class="feedback-sub">Just tap a reaction or drop one quick line—your feedback goes directly to our inbox.</p>
+
+          <form id="quickFeedbackForm">
+            <span class="fb-label">1. Overall experience</span>
+            <div class="fb-mood-grid" id="fbMoodGrid" role="radiogroup" aria-label="Rate your experience">
+              <button type="button" class="fb-mood-btn" data-rating="Loved it (5/5)">
+                <span class="fb-mood-emoji" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5"></path><polygon points="8.5 8 9.2 9.5 10.8 9.7 9.6 10.8 9.9 12.4 8.5 11.6 7.1 12.4 7.4 10.8 6.2 9.7 7.8 9.5 8.5 8"></polygon><polygon points="15.5 8 16.2 9.5 17.8 9.7 16.6 10.8 16.9 12.4 15.5 11.6 14.1 12.4 14.4 10.8 13.2 9.7 14.8 9.5 15.5 8"></polygon></svg></span>
+                <span class="fb-mood-text">Loved it</span>
+              </button>
+              <button type="button" class="fb-mood-btn" data-rating="Good (4/5)">
+                <span class="fb-mood-emoji" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg></span>
+                <span class="fb-mood-text">Good</span>
+              </button>
+              <button type="button" class="fb-mood-btn" data-rating="Okay (3/5)">
+                <span class="fb-mood-emoji" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="8" y1="15" x2="16" y2="15"></line><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg></span>
+                <span class="fb-mood-text">Okay</span>
+              </button>
+              <button type="button" class="fb-mood-btn" data-rating="Buggy (2/5)">
+                <span class="fb-mood-emoji" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 16s-1.5-2-4-2-4 2-4 2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg></span>
+                <span class="fb-mood-text">Buggy</span>
+              </button>
+              <button type="button" class="fb-mood-btn" data-rating="Frustrating (1/5)">
+                <span class="fb-mood-emoji" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 16s-1.5-2-4-2-4 2-4 2"></path><line x1="7.5" y1="8.5" x2="10.5" y2="10.5"></line><line x1="10.5" y1="8.5" x2="7.5" y2="10.5"></line><line x1="13.5" y1="8.5" x2="16.5" y2="10.5"></line><line x1="16.5" y1="8.5" x2="13.5" y2="10.5"></line></svg></span>
+                <span class="fb-mood-text">Frustrating</span>
+              </button>
+            </div>
+
+            <span class="fb-label">2. Anything stand out? <span style="font-weight: 500; color: var(--color-text-secondary);">(Optional)</span></span>
+            <div class="fb-chips" id="fbChipsWrap">
+              <button type="button" class="fb-chip" data-tag="Super fast">Super fast</button>
+              <button type="button" class="fb-chip" data-tag="Offline APK">Offline APK</button>
+              <button type="button" class="fb-chip" data-tag="QR scanner">QR scanner</button>
+              <button type="button" class="fb-chip" data-tag="Clean UI">Clean UI</button>
+              <button type="button" class="fb-chip" data-tag="LabDrop AI">LabDrop AI</button>
+              <button type="button" class="fb-chip" data-tag="Found a bug">Found a bug</button>
+              <button type="button" class="fb-chip" data-tag="Feature idea">Feature idea</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="fb-label" for="fbMessageInput">3. One quick thought? <span style="font-weight: 500; color: var(--color-text-secondary);">(Optional)</span></label>
+              <textarea id="fbMessageInput" class="form-input" rows="3" maxlength="2000" placeholder="Liked something or spotted an issue? Type a line here..." style="resize: vertical; min-height: 76px;"></textarea>
+            </div>
+
+            <div>
+              <button type="button" class="fb-reply-toggle" id="fbReplyToggleBtn">+ Want a reply? Add your email (optional)</button>
+              <div id="fbEmailWrap" style="display: none; margin-bottom: 14px;">
+                <input type="email" id="fbEmailInput" class="form-input" placeholder="you@college.edu (optional)" autocomplete="email" />
+              </div>
+            </div>
+
+            <div id="fbErrorBox" style="display: none; color: var(--color-danger, #dc2626); font-size: 0.84rem; font-weight: 600; margin-bottom: 12px;"></div>
+
+            <button type="submit" class="btn btn--primary btn--block btn--lg" id="fbSubmitBtn">
+              Send Feedback →
+            </button>
+          </form>
+        </div>
+
+        <div id="feedbackSuccessWrap" class="fb-success-box" style="display: none;">
+          <div class="fb-success-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          <h2 style="margin: 0 0 8px 0; font-size: 1.4rem; color: #111827;">Thanks for helping improve LabDrop!</h2>
+          <p style="margin: 0 0 20px 0; font-size: 0.94rem; color: #4B5563; line-height: 1.5;">
+            Your feedback has been delivered straight to Yuvaan. Every note helps make file sharing faster and smoother for students.
+          </p>
+          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <a href="/" class="btn btn--primary" style="text-decoration: none;">Back to Home</a>
+            <button type="button" class="btn btn--outline" id="fbSendMoreBtn">Send Another Note</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link" style="color: var(--color-primary-dark) !important; font-weight: 700;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+          </a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.7" defer></script>
+  <script>
+    (function () {
+      var selectedRating = '';
+      var selectedTags = new Set();
+      var moodBtns = document.querySelectorAll('.fb-mood-btn');
+      var chipBtns = document.querySelectorAll('.fb-chip');
+      var form = document.getElementById('quickFeedbackForm');
+      var messageInput = document.getElementById('fbMessageInput');
+      var emailWrap = document.getElementById('fbEmailWrap');
+      var emailInput = document.getElementById('fbEmailInput');
+      var replyToggleBtn = document.getElementById('fbReplyToggleBtn');
+      var errorBox = document.getElementById('fbErrorBox');
+      var submitBtn = document.getElementById('fbSubmitBtn');
+      var formWrap = document.getElementById('feedbackFormWrap');
+      var successWrap = document.getElementById('feedbackSuccessWrap');
+      var sendMoreBtn = document.getElementById('fbSendMoreBtn');
+
+      var isLocalApk = (
+        (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+        window.location.port === '8080'
+      );
+      var apiBase = isLocalApk
+        ? ((window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || '/online-proxy')
+        : '';
+
+      if (window.LabAuthStorage) {
+        var cachedEmail = window.LabAuthStorage.getEmail && window.LabAuthStorage.getEmail();
+        if (cachedEmail && emailInput) emailInput.value = cachedEmail;
+      }
+
+      moodBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var val = btn.getAttribute('data-rating') || '';
+          if (selectedRating === val) {
+            selectedRating = '';
+            btn.classList.remove('selected');
+          } else {
+            selectedRating = val;
+            moodBtns.forEach(function (b) { b.classList.remove('selected'); });
+            btn.classList.add('selected');
+          }
+          if (errorBox) errorBox.style.display = 'none';
+        });
+      });
+
+      chipBtns.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var tag = chip.getAttribute('data-tag') || '';
+          if (!tag) return;
+          if (selectedTags.has(tag)) {
+            selectedTags.delete(tag);
+            chip.classList.remove('selected');
+          } else {
+            selectedTags.add(tag);
+            chip.classList.add('selected');
+          }
+          if (errorBox) errorBox.style.display = 'none';
+        });
+      });
+
+      if (replyToggleBtn && emailWrap) {
+        replyToggleBtn.addEventListener('click', function () {
+          var showing = emailWrap.style.display === 'block';
+          emailWrap.style.display = showing ? 'none' : 'block';
+          replyToggleBtn.textContent = showing
+            ? '+ Want a reply? Add your email (optional)'
+            : '− Hide email field';
+          if (!showing && emailInput) emailInput.focus();
+        });
+      }
+
+      if (sendMoreBtn) {
+        sendMoreBtn.addEventListener('click', function () {
+          selectedRating = '';
+          selectedTags.clear();
+          moodBtns.forEach(function (b) { b.classList.remove('selected'); });
+          chipBtns.forEach(function (c) { c.classList.remove('selected'); });
+          if (messageInput) messageInput.value = '';
+          if (errorBox) errorBox.style.display = 'none';
+          successWrap.style.display = 'none';
+          formWrap.style.display = 'block';
+        });
+      }
+
+      if (form) {
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var message = messageInput ? messageInput.value.trim() : '';
+          var email = (emailInput && emailWrap.style.display !== 'none') ? emailInput.value.trim() : '';
+          var tags = Array.from(selectedTags);
+
+          if (!selectedRating && tags.length === 0 && !message) {
+            errorBox.textContent = 'Just tap a reaction, pick a tag, or write one short line above.';
+            errorBox.style.display = 'block';
+            return;
+          }
+
+          errorBox.style.display = 'none';
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Sending…';
+
+          try {
+            var res = await fetch(apiBase + '/api/feedback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                rating: selectedRating,
+                tags: tags,
+                message: message,
+                email: email,
+                source: isLocalApk ? 'android-app' : 'web'
+              })
+            });
+            var data = await res.json().catch(function () { return {}; });
+            if (res.ok && data.success) {
+              formWrap.style.display = 'none';
+              successWrap.style.display = 'block';
+            } else {
+              errorBox.textContent = data.error || 'Could not send feedback right now.';
+              errorBox.style.display = 'block';
+            }
+          } catch (err) {
+            errorBox.textContent = isLocalApk
+              ? 'Could not connect to labdrop.online. Please check your internet connection.'
+              : 'Network error. Please try again.';
+            errorBox.style.display = 'block';
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Send Feedback →';
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

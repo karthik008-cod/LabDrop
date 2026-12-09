@@ -10,7 +10,18 @@
   const navUserEmail = $('#navUserEmail');
   const navLogoutBtn = $('#navLogoutBtn');
 
-  const authToken = sessionStorage.getItem('labdrop_token');
+  const authToken = window.LabAuthStorage
+    ? window.LabAuthStorage.getToken()
+    : (sessionStorage.getItem('labdrop_token') || (localStorage.getItem('labdrop_remember_device') === '1' ? localStorage.getItem('labdrop_token') : null));
+  const IS_ANDROID_APP = Boolean(
+    window.AndroidBridge ||
+    (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) ||
+    ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080')
+  );
+  const isLocalApkOrigin = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080';
+  const API_BASE = IS_ANDROID_APP
+    ? ((isLocalApkOrigin && window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online')
+    : '';
 
   const ICONS = {
     code: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>`,
@@ -85,29 +96,52 @@
     }
 
     try {
-      const meRes = await fetch('/api/me', { headers: { 'Authorization': `Bearer ${authToken}` } });
-      if (!meRes.ok) throw new Error('Not logged in');
+      const meRes = await fetch(`${API_BASE}/api/me`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+      if (meRes.status === 401 || meRes.status === 403) {
+        if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+        else {
+          try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+          try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+        }
+        loadingState.style.display = 'none';
+        if (unauthPrompt) unauthPrompt.classList.remove('section--hidden');
+        return;
+      }
+      if (!meRes.ok) throw new Error('Server error');
       const meData = await meRes.json();
+      if (window.LabAuthStorage && meData.user && meData.user.email) {
+        window.LabAuthStorage.setSession(authToken, meData.user.email);
+      }
       if (navUserEmail) navUserEmail.textContent = meData.user.email;
       const dropdownUserEmail = $('#dropdownUserEmail');
       if (dropdownUserEmail) dropdownUserEmail.textContent = meData.user.email;
     } catch (e) {
-      sessionStorage.removeItem('labdrop_token');
-      loadingState.style.display = 'none';
-      if (unauthPrompt) unauthPrompt.classList.remove('section--hidden');
-      return;
+      const cachedEmail = window.LabAuthStorage ? window.LabAuthStorage.getEmail() : '';
+      if (cachedEmail) {
+        if (navUserEmail) navUserEmail.textContent = cachedEmail;
+        const dropdownUserEmail = $('#dropdownUserEmail');
+        if (dropdownUserEmail) dropdownUserEmail.textContent = cachedEmail;
+      } else {
+        loadingState.style.display = 'none';
+        if (unauthPrompt) unauthPrompt.classList.remove('section--hidden');
+        return;
+      }
     }
 
     if (navLogoutBtn) {
       navLogoutBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        sessionStorage.removeItem('labdrop_token');
+        if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
+        else {
+          try { localStorage.removeItem('labdrop_token'); } catch (_) {}
+          try { sessionStorage.removeItem('labdrop_token'); } catch (_) {}
+        }
         window.location.href = '/';
       });
     }
 
     try {
-      const res = await fetch('/api/my-transfers', { headers: { 'Authorization': `Bearer ${authToken}` } });
+      const res = await fetch(`${API_BASE}/api/my-transfers`, { headers: { 'Authorization': `Bearer ${authToken}` } });
       if (!res.ok) throw new Error('Failed to fetch saved transfers');
       
       const data = await res.json();
@@ -147,7 +181,7 @@
             </div>
             ${files.map(f => {
               const catIcon = ICONS[f.category] || ICONS.file;
-              const downloadUrl = `/download/${t.id}/${f.id}?name=${encodeURIComponent(f.name)}`;
+              const downloadUrl = `${API_BASE}/download/${t.id}/${f.id}?name=${encodeURIComponent(f.name)}`;
               return `
                 <div class="saved-transfer-file-row">
                   <div class="saved-transfer-file-info" title="${escapeHtml(f.name)}">
@@ -190,13 +224,13 @@
 
       card.innerHTML = `
         <div class="saved-transfer-top">
-          <div>
+          <div style="min-width: 0; flex: 1;">
             <div class="saved-transfer-title">${escapeHtml(t.transferName || 'Lab Files')}</div>
             <div style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">
               Created ${new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
             <div class="code-pill" title="Transfer Code">
               <span>${t.shortCode}</span>
             </div>
@@ -220,13 +254,13 @@
         ${linksListHtml}
 
         <div class="saved-transfer-actions-bar">
-          <a href="/download/${t.id}/zip" class="btn btn--primary btn--sm download-zip-btn" data-filename="${escapeHtml(zipFilename)}">
+          <a href="${API_BASE}/download/${t.id}/zip?name=${encodeURIComponent(zipFilename)}" download="${escapeHtml(zipFilename)}" class="btn btn--primary btn--sm download-zip-btn" data-filename="${escapeHtml(zipFilename)}">
             ${ICONS.download} Download All (ZIP)
           </a>
-          <a href="/t/${t.id}" class="btn btn--secondary btn--sm">
+          <a href="/t/${t.id}" class="btn btn--secondary btn--sm open-transfer-btn">
             ${ICONS.external} Open Transfer Page
           </a>
-          <button type="button" class="btn btn--danger btn--sm delete-transfer-btn" data-id="${t.id}" style="margin-left: auto;">
+          <button type="button" class="btn btn--danger btn--sm delete-transfer-btn" data-id="${t.id}">
             ${ICONS.trash} Delete
           </button>
         </div>
@@ -268,7 +302,7 @@
         if (!confirmed) return;
 
         try {
-          const res = await fetch(`/api/transfer/${id}`, {
+          const res = await fetch(`${API_BASE}/api/transfer/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${authToken}` }
           });

@@ -1,5 +1,5 @@
-// LabDrop — Service Worker (sw.js v8.2)
-const CACHE_NAME = 'labdrop-v8.3';
+// LabDrop — Service Worker (sw.js v8.8)
+const CACHE_NAME = 'labdrop-v8.8';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -228,3 +228,87 @@ async function saveSharedDataToIndexedDB(files = [], extra = {}) {
     }
   });
 }
+
+// ---- Lab Hub Web Push Notifications ----
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {
+    try { data = { message: event.data ? event.data.text() : '' }; } catch (_) {}
+  }
+  const title = data.title || 'LabDrop Hub: Requested Resource Uploaded';
+  const body = data.message || data.body || 'Someone uploaded a requested lab resource on LabDrop!';
+  const targetUrl = data.url || '/community.html';
+  const tag = data.requestId
+    ? `labdrop-req-${data.requestId}`
+    : (data.tag || `labdrop-hub-${data.packId || Date.now()}`);
+  const notificationIds = Array.isArray(data.notificationIds) ? data.notificationIds : [];
+
+  event.waitUntil((async () => {
+    try {
+      const windowClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windowClients) {
+        try {
+          client.postMessage({
+            type: 'LABDROP_PUSH_RECEIVED',
+            notification: {
+              id: notificationIds[0] || '',
+              ackIds: notificationIds,
+              requestId: data.requestId || '',
+              packId: data.packId || '',
+              spaceCode: data.spaceCode || 'PUBLIC',
+              title,
+              message: body,
+              url: targetUrl,
+              isTest: Boolean(data.isTest)
+            }
+          });
+        } catch (_) {}
+      }
+    } catch (_) {}
+
+    await self.registration.showNotification(title, {
+      body,
+      icon: '/labdroplogo.png',
+      badge: '/labdroplogo.png',
+      tag,
+      renotify: true,
+      requireInteraction: false,
+      data: { url: targetUrl, notificationIds }
+    });
+
+    if (Array.isArray(data.ackTokens) && data.ackTokens.length > 0 && !data.isTest) {
+      try {
+        await fetch('/api/hub/notifications/push-ack', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: data.ackTokens })
+        });
+      } catch (_) {}
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = (event.notification && event.notification.data) || {};
+  const targetPath = data.url || '/community.html';
+  event.waitUntil((async () => {
+    try {
+      const targetFull = new URL(targetPath, self.location.origin).href;
+      const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clientList) {
+        if (client.url && client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client) {
+            await client.navigate(targetFull).catch(() => {});
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetFull);
+      }
+    } catch (_) {}
+  })());
+});

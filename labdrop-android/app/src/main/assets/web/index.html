@@ -15,7 +15,7 @@
   <meta name="google-site-verification" content="fa992a267b6be54f" />
   <link rel="canonical" href="https://labdrop.online/" />
 
-  <!-- Google AdSense (Replace ca-pub-XXXXXXXXXXXXXXXX with your actual Publisher ID) -->
+  <!-- Google AdSense -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
 
   <!-- Google Chrome & Mobile Web App Meta -->
@@ -29,7 +29,6 @@
   <!-- Resource Preconnect Hints -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="dns-prefetch" href="https://unpkg.com" />
 
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:type" content="website" />
@@ -56,10 +55,108 @@
   <link rel="apple-touch-icon" href="/labdroplogo.png" />
   <link rel="manifest" href="/manifest.json" />
   
-  <!-- High Performance Stylesheets & Non-blocking Fonts -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="/css/style.css?v=7.2" />
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    .decorations:not(.decorations--ready) .dec-item {
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+    html.is-android-app .nav-get-app-link,
+    html.is-android-app footer.footer,
+    html.is-android-app .home-editorial-guide,
+    html.is-android-app #labdropWebSplash {
+      display: none !important;
+    }
+    html.web-intro-active,
+    html.web-intro-active body {
+      background: #ffffff !important;
+      overflow: hidden !important;
+    }
+    html.web-intro-active body > *:not(#labdropWebSplash) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var isBot = /bot|crawl|spider|slurp|lighthouse|mediapartners-google|google-inspectiontool|googleweblight/i.test(navigator.userAgent || '');
+        var isIframe = window.self !== window.top;
+        var played = sessionStorage.getItem('labdrop_intro_played') === '1';
+        if (!isApp && !reduced && !isBot && !isIframe && !played) {
+          root.classList.add('web-intro-active');
+          ['LabDrop-Launch-Bezel-Poster.webp', 'LabDrop-Launch-Bezel-HD.webp'].forEach(function (imgName) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.type = 'image/webp';
+            l.href = '/' + imgName;
+            document.head.appendChild(l);
+          });
+          var sp = document.createElement('script');
+          sp.src = '/js/intro-splash.js?v=1.0';
+          sp.defer = true;
+          document.head.appendChild(sp);
+        }
+      } catch (_) {}
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=9.5" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/LabDropAILogo-icon.webp" type="image/webp" />
+  <link rel="stylesheet" href="/css/style.css?v=9.5" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=optional" media="print" onload="this.media='all'" />
   <script src="/js/site-config.js" defer></script>
 
   <!-- Structured Data: Schema.org (JSON-LD) - Rich Snippets & Brand Entity Signals -->
@@ -88,7 +185,7 @@
         "url": "https://labdrop.online/",
         "logo": "https://labdrop.online/labdroplogo.png",
         "sameAs": [
-          "https://github.com/karthik008-cod",
+          "https://github.com/karthik008-cod/LabDrop",
           "https://www.linkedin.com/in/yuvaan-kaarthikeyaa-adulapuram-6ba90133b"
         ],
         "founder": {
@@ -223,6 +320,41 @@
     <div class="dec-item dec-formula dec-f4">C₂H₅OH</div>
     <div class="dec-item dec-formula dec-f5">x² + y² = r²</div>
   </div>
+  <script>
+    (function () {
+      var wrap = document.querySelector('.decorations');
+      if (!wrap) return;
+      var items = wrap.querySelectorAll('.dec-item');
+      var w = window.innerWidth || 1024;
+      var h = window.innerHeight || 768;
+      var mx = Math.max(30, w * 0.06);
+      var my = Math.max(30, h * 0.06);
+      var pts = [];
+      for (var i = 0; i < items.length; i++) {
+        var best = null, maxMin = -1;
+        for (var k = 0; k < 80; k++) {
+          var c = { x: mx + Math.random() * (w - 2 * mx), y: my + Math.random() * (h - 2 * my) };
+          if (pts.length === 0) { best = c; break; }
+          var minD = Infinity;
+          for (var j = 0; j < pts.length; j++) {
+            var d = Math.hypot(c.x - pts[j].x, c.y - pts[j].y);
+            if (d < minD) minD = d;
+          }
+          if (minD > maxMin) { maxMin = minD; best = c; }
+        }
+        pts.push(best);
+        var rot = Math.floor(Math.random() * 360);
+        var el = items[i];
+        el.style.position = 'absolute';
+        el.style.left = ((best.x / w) * 100) + '%';
+        el.style.top = ((best.y / h) * 100) + '%';
+        el.style.bottom = 'auto';
+        el.style.right = 'auto';
+        el.style.transform = 'translate(-50%, -50%) rotate(' + rot + 'deg)';
+      }
+      wrap.classList.add('decorations--ready');
+    })();
+  </script>
 
   <!-- Header -->
     <header class="header">
@@ -230,29 +362,47 @@
       <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
         <picture>
           <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
-          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="async" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
         </picture>
       </a>
       
       <!-- Auth Navigation (Desktop) -->
       <nav class="header__nav header__nav--desktop" id="authNav">
         <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
-          <button type="button" class="nav-whats-new-btn open-whats-new-btn" title="Discover what's new in LabDrop" style="cursor:pointer; border:none; background:inherit; font-family:inherit;">
-            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
-            <span>What's New</span>
-            <span class="nav-whats-new-badge">NEW</span>
+          <a href="/community.html" class="nav-link" style="text-decoration: none; font-weight: 600;" title="Class Lab Spaces, Live Request Board &amp; 1-Click Remix">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
           </button>
-          <button type="button" class="nav-link open-how-to-use-btn" style="background:none;border:none;cursor:pointer;text-decoration:none;">How to Use</button>
-          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">Login</button>
-          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">Sign Up</button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
         </div>
         <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
-          <button type="button" class="nav-whats-new-btn open-whats-new-btn" title="Discover what's new in LabDrop" style="cursor:pointer; border:none; background:inherit; font-family:inherit;">
-            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
-            <span>What's New</span>
-            <span class="nav-whats-new-badge">NEW</span>
-          </button>
-          <button type="button" class="nav-link open-how-to-use-btn" style="background:none;border:none;cursor:pointer;text-decoration:none;">How to Use</button>
+          <a href="/community.html" class="nav-link" style="text-decoration: none; font-weight: 600;" title="Class Lab Spaces, Live Request Board &amp; 1-Click Remix">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
           <div class="user-menu-wrapper" id="userMenuWrapper">
             <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
               <div class="user-avatar-pill">
@@ -272,6 +422,15 @@
               </div>
               <div class="dropdown-divider"></div>
               <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Private Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
                 <a href="/my-files.html" class="dropdown-item">
                   <div class="dropdown-item-icon">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
@@ -307,7 +466,7 @@
       </div>
       </div>
 </header>
-  <div class="page-wrapper">
+  <div class="page-wrapper home-workspace-fold">
 
     <!-- Alert area -->
     <div id="alertArea"></div>
@@ -321,7 +480,10 @@
         <!-- Mobile Drawer Header -->
         <div class="drawer-header">
           <a href="/" class="drawer-brand" aria-label="LabDrop Home">
-            <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" style="max-height: 38px; width: auto;" />
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
           </a>
           <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
@@ -335,19 +497,37 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             <span>Home</span>
           </a>
-          <button type="button" class="drawer-nav-item drawer-nav-item--whats-new open-whats-new-btn" title="Discover what's new in LabDrop" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; font-family: inherit;">
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
             <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
             <span style="font-weight: 700; color: #92400E;">What's New</span>
             <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
-          </button>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Private Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
           <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
             <span>Saved Transfers (7 Days)</span>
           </a>
-          <button type="button" class="drawer-nav-item open-how-to-use-btn" style="width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; font-family: inherit;">
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
             <span>How to Use</span>
-          </button>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
           <div id="drawerAuthLoggedOut">
             <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
             <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
@@ -360,6 +540,18 @@
             <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
           </div>
           <hr class="drawer-divider" />
+        </div>
+
+        <!-- Quick Private Classes Panel Above Workspace (Website Desktop Sidebar beside Drop Zone) -->
+        <div id="homeClassesSidebarPanel" class="home-classes-sidebar-panel">
+          <div class="sidebar__title">PRIVATE CLASSES</div>
+          <a href="/my-classes.html" class="home-sidebar-class-btn" id="homeMyClassesTopBtn">
+            <span class="home-sidebar-class-btn__left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>My Private Classes</span>
+            </span>
+            <span class="home-hub-topbar__chip" id="homeMyClassesChip" style="display: none;">0</span>
+          </a>
         </div>
 
         <!-- Folder Panel -->
@@ -380,6 +572,42 @@
 
           <div id="folderList" class="folder-list"></div>
         </div>
+
+        <!-- Mobile Drawer Footer Navigation (Website Footer Items for App & Mobile Drawer) -->
+        <nav class="drawer-nav drawer-nav--footer" id="drawerFooterNav" aria-label="App Info and Support Navigation">
+          <hr class="drawer-divider" />
+          <div class="sidebar__title">SUPPORT &amp; INFO</div>
+          <button type="button" class="drawer-nav-item app-only-prompt" id="drawerShowAppTipsBtn" style="width:100%;text-align:left;background:none;border:none;cursor:pointer;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>Show App Quick Tips</span>
+          </button>
+          <a href="/about.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>About</span>
+          </a>
+          <a href="/feedback.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Feedback</span>
+          </a>
+          <a href="/contact.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>
+            <span>Contact</span>
+          </a>
+          <hr class="drawer-divider drawer-divider--subtle" />
+          <div class="sidebar__title">SECURITY &amp; LEGAL</div>
+          <a href="/security.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Security</span>
+          </a>
+          <a href="/privacy.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>Privacy</span>
+          </a>
+          <a href="/terms.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>Terms</span>
+          </a>
+        </nav>
       </aside>
 
       <!-- Main Area (Right) -->
@@ -479,6 +707,19 @@
             <div id="receiveError" class="quick-receive-error" style="display: none;"></div>
           </div>
 
+          <!-- What's New Discovery Strip (Right below Receive Transfer) -->
+          <a href="/whats-new.html" id="homeWhatsNewStrip" class="home-whats-new-bar" title="Discover what's new in LabDrop">
+            <span class="home-whats-new-bar__left">
+              <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+              <span class="nav-whats-new-badge">NEW</span>
+              <span class="home-whats-new-bar__text">What's New — Latest features &amp; updates</span>
+            </span>
+            <span class="home-whats-new-bar__action">
+              <span>Explore</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </span>
+          </a>
+
           <!-- Selected File & Link List -->
           <div id="fileListWrapper" class="section--hidden" style="margin-top: var(--space-xl);">
             
@@ -505,6 +746,12 @@
               </button>
             </div>
 
+          </div>
+
+          <!-- Subtle Android App Promo Strip (auto-hidden inside Android APK) -->
+          <div id="homeGetAppStrip" class="nav-get-app-link app-promo-strip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Want to share files offline without internet? <a href="/app.html" class="app-promo-strip__link">Get the LabDrop Android App →</a></span>
           </div>
         </div>
 
@@ -569,6 +816,33 @@
         <!-- Section 3: QR Code / Transfer Active         -->
         <!-- ============================================ -->
         <div id="qrSection" class="section--hidden">
+          <div id="offlineHowToReceiveBox" class="offline-receive-guide-wrap" style="display: none;">
+            <details id="offlineHowToReceiveDetails" class="offline-receive-guide">
+              <summary class="offline-receive-guide__summary">
+                <span class="offline-receive-guide__q">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                  <span>Don't know how to receive?</span>
+                </span>
+                <svg class="offline-receive-guide__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </summary>
+              <div class="offline-receive-guide__body">
+                <div class="offline-receive-guide__steps">
+                  <div class="offline-receive-step">
+                    <span class="offline-receive-step__num">1</span>
+                    <div><strong>Connect to the same Wi-Fi or Hotspot:</strong> Connect the receiver's phone or laptop to <strong>this phone's Mobile Hotspot</strong> (or the exact same local Wi-Fi network). No internet data is needed.</div>
+                  </div>
+                  <div class="offline-receive-step">
+                    <span class="offline-receive-step__num">2</span>
+                    <div><strong>Scan QR or open the Direct Link:</strong> Scan this QR code with the receiver's Camera, Google Lens, or LabDrop Scan button—or open <code id="offlineGuideDirectUrl">http://...</code> in any browser. <em>Receivers do not need the LabDrop app!</em></div>
+                  </div>
+                  <div class="offline-receive-step">
+                    <span class="offline-receive-step__num">3</span>
+                    <div><strong>Enter PIN (if set) &amp; Download:</strong> If a 6-digit Security PIN is shown below, enter it when prompted, then tap <strong>Download</strong> or <strong>Download All</strong>. Keep LabDrop open until the download finishes.</div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
           <div class="qr-card">
             <div class="qr-card__title">
               Scan with Your Phone
@@ -648,13 +922,13 @@
             </div>
             
             <div style="margin-top: var(--space-xl); text-align: left; border-top: 1px solid var(--color-border); padding-top: var(--space-md);">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-sm); gap: var(--space-sm); flex-wrap: wrap;">
-                <div style="font-weight: 600;">Included Items</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-md); gap: var(--space-sm); flex-wrap: wrap;">
+                <div style="font-weight: 700; font-size: 1rem;">Included Items</div>
                 <div>
                   <input type="file" id="qrAddFileInput" multiple style="display: none;" />
-                  <button type="button" class="btn btn--secondary btn--sm" id="qrAddMoreBtn" style="font-size: 0.8rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    Add Files
+                  <button type="button" class="btn qr-add-more-btn" id="qrAddMoreBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Add Files</span>
                   </button>
                 </div>
               </div>
@@ -683,8 +957,341 @@
       </main>
     </div>
 
-    <!-- Footer removed for clean standalone app view -->
+    <footer class="footer" style="margin-top: auto; padding: var(--space-2xl) 0 var(--space-md) 0; text-align: left; color: var(--color-text-muted); font-size: 0.85rem;">
+      <div class="footer-modern-wrap">
+        <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+          <div class="footer-pill-group">
+            <a href="/about.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+            </a>
+            <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+            <a href="/security.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+            </a>
+          </div>
+          <div class="footer-pill-group">
+            <a href="/privacy.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+            </a>
+            <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+            <a href="/terms.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+            </a>
+          </div>
+          <div class="footer-pill-group">
+            <a href="/contact.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+            </a>
+            <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+            <a href="/feedback.html" class="footer-pill-link">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+            </a>
+          </div>
+        </nav>
+        <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+      </div>
+    </footer>
   </div> <!-- end .page-wrapper -->
+
+  <!-- Below-the-Fold Editorial Guide, Architecture Diagram & Sequential Walkthrough (Visible on scroll) -->
+  <section id="homeEditorialGuide" class="home-editorial-guide" aria-label="About LabDrop and Visual User Guide">
+    <div class="guide-section-wrap">
+
+      <article class="guide-hero-card">
+        <div class="guide-kicker">Visual Guide &amp; Architecture</div>
+        <h2>How LabDrop Works — Instant Lab File &amp; Code Sharing Without Login</h2>
+        <p class="guide-lead">
+          <strong>LabDrop</strong> (labdrop.online) is built for college computer labs, shared campus workstations, and hackathon teams that need to move programs, lab records, PDFs, datasets, screenshots, and links from a lab PC to a phone in seconds—without signing into personal email or cloud drives on public machines. Stage multiple files from multiple folders, drives, clipboard pastes, or apps into one queue and send them all at a go via a single QR code or short link, append extra files live mid-transfer, or share 100% offline over a mobile hotspot using the Android app.
+        </p>
+        <div class="guide-pillars-grid">
+          <div class="guide-pillar">
+            <h3>Multi-Source Single Batch</h3>
+            <p>Pick or drag files across different folders, paste clipboard screenshots with <strong>Ctrl + V</strong>, and attach notes with <strong>Add Text</strong>—queue up to 30 files (250 MB per file, 1 GB total) and send everything together in one link.</p>
+          </div>
+          <div class="guide-pillar">
+            <h3>Live Append &amp; Multi-Device Sync</h3>
+            <p>Forgot one source file after sharing? Use <strong>+ Add Files</strong> mid-transfer from any source—connected receivers see newly added items appear automatically in real time.</p>
+          </div>
+          <div class="guide-pillar">
+            <h3>Built-In Preview &amp; LabDrop AI</h3>
+            <p>Inspect syntax-highlighted code, PDFs, DOCX records, and images directly in the browser, download everything as one ZIP, or run LabDrop AI for viva prep and lab records.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-hero-card" aria-label="LabDrop Key Features">
+        <div class="guide-kicker">Key Features</div>
+        <h2 class="guide-section-title" style="margin-top: 0;">Collect from Multiple Sources, Organize &amp; Send All Together</h2>
+        <p class="guide-section-sub">Mix files from different directories, USB drives, clipboard captures, and text snippets into a single transfer session instead of juggling separate links.</p>
+        <div class="guide-pillars-grid">
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">Multi-Source Queue</span>
+            <h3>Add from Multiple Sources, Send at a Go</h3>
+            <p>Keep appending files via repeated <strong>Select Files</strong> picks, drag-and-drop batches from different folders or USB drives, <strong>Ctrl + V</strong> clipboard screenshots, <strong>Add Text</strong> snippets, or Android Share Sheet—then fire one unified transfer for all items at once.</p>
+          </div>
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">Live SSE Sync</span>
+            <h3>Mid-Transfer + Add Files</h3>
+            <p>Already generated your QR code and remembered another file? Click <strong>+ Add Files</strong> to push extra items from any source onto the active transfer while receivers watch the file list update live.</p>
+          </div>
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">Workspace Folders</span>
+            <h3>Organize &amp; Preview Before Sending</h3>
+            <p>Group staged items cleanly with <strong>+ New Folder</strong>, move files between folders, verify source code or PDFs with inline <strong>Preview</strong>, and send curated multi-file batches without clutter.</p>
+          </div>
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">Privacy &amp; Control</span>
+            <h3>Quick 30m / 7-Day Modes &amp; 6-Digit PIN</h3>
+            <p>Use <strong>Quick Transfer</strong> (auto-deletes after 30 minutes, extendable by <strong>+15m</strong>) or <strong>Save for Later</strong> (7 days), set readable custom transfer codes, and lock sensitive files behind a <strong>6-digit PIN</strong>.</p>
+          </div>
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">Zero-App Receive</span>
+            <h3>Inline Reader, Copy &amp; 1-Click ZIP</h3>
+            <p>Receivers scan the QR or enter the short code in any browser to view code snippets, images, PDFs, and DOCX reports inline—or grab every queued file in one bundled <strong>ZIP</strong> download.</p>
+          </div>
+          <div class="guide-pillar">
+            <span class="guide-feature-tag">AI &amp; Offline APK</span>
+            <h3>LabDrop AI &amp; Offline Hotspot Mode</h3>
+            <p>Turn code and documents into structured <strong>AI Lab Records</strong> and <strong>Viva Prep</strong> study sheets, or run transfers 100% offline over Wi-Fi/hotspot using the LabDrop Android APK.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-diagram-card">
+        <h3 class="guide-section-title">End-to-End Transfer Workflow Diagram</h3>
+        <p class="guide-section-sub">How files, folders, snippets, PIN locks, and real-time updates flow cleanly from sender workspace to recipient screens across both cloud and offline LAN modes.</p>
+        <div class="guide-svg-frame">
+          <svg viewBox="0 0 880 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LabDrop end-to-end transfer flow and offline architecture diagram">
+            <rect x="0" y="0" width="880" height="302" rx="12" fill="#FAF5E8" />
+            <!-- Step 1 -->
+            <rect x="14" y="20" width="186" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+            <rect x="26" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+            <text x="38" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">1</text>
+            <text x="58" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Prepare Workspace</text>
+            <text x="26" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Drag &amp; drop up to 30 files</text>
+            <text x="26" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Paste Ctrl+V screenshots</text>
+            <text x="26" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Add code/links &amp; folders</text>
+            <!-- Arrow 1 -->
+            <line x1="204" y1="77" x2="232" y2="77" stroke="#D97706" stroke-width="2.2" />
+            <polygon points="230,71 241,77 230,83" fill="#D97706" />
+            <!-- Step 2 -->
+            <rect x="242" y="20" width="188" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+            <rect x="254" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+            <text x="266" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">2</text>
+            <text x="286" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Mode &amp; Security</text>
+            <text x="254" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Quick Transfer (30 mins)</text>
+            <text x="254" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Save for Later (7 days)</text>
+            <text x="254" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Custom code + 6-digit PIN</text>
+            <!-- Arrow 2 -->
+            <line x1="434" y1="77" x2="462" y2="77" stroke="#D97706" stroke-width="2.2" />
+            <polygon points="460,71 471,77 460,83" fill="#D97706" />
+            <!-- Step 3 -->
+            <rect x="472" y="20" width="188" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+            <rect x="484" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+            <text x="496" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">3</text>
+            <text x="516" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">QR &amp; Live Append</text>
+            <text x="484" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Scannable QR &amp; short code</text>
+            <text x="484" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">+15m session extend</text>
+            <text x="484" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">+ Add Files keeps same URL</text>
+            <!-- Arrow 3 -->
+            <line x1="664" y1="77" x2="692" y2="77" stroke="#D97706" stroke-width="2.2" />
+            <polygon points="690,71 701,77 690,83" fill="#D97706" />
+            <!-- Step 4 -->
+            <rect x="702" y="20" width="164" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+            <rect x="714" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+            <text x="726" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">4</text>
+            <text x="745" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Receive &amp; Study</text>
+            <text x="714" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Live SSE file updates</text>
+            <text x="714" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">Inline preview &amp; 1-click ZIP</text>
+            <text x="714" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">AI Lab Record &amp; Viva Prep</text>
+
+            <!-- Bottom Mode Panels -->
+            <rect x="14" y="162" width="416" height="120" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" />
+            <text x="30" y="189" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#065F46">Offline Hotspot Mode (LabDrop Android App)</text>
+            <text x="30" y="213" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Runs a local HTTP server inside Android over Wi-Fi or Hotspot</text>
+            <text x="30" y="233" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Zero mobile data or internet needed during lab sessions</text>
+            <text x="30" y="253" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">• Receivers scan QR in any browser — no app install required</text>
+
+            <rect x="472" y="162" width="394" height="120" rx="12" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.6" />
+            <text x="488" y="189" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#92400E">Privacy, Auto-Purge &amp; Live Sync Architecture</text>
+            <text x="488" y="213" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">• Server-Sent Events (SSE) push new files live to receiver tabs</text>
+            <text x="488" y="233" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">• Automatic expiry permanently wipes temporary transfers</text>
+            <text x="488" y="253" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">• Keeps public lab computers free of personal accounts</text>
+          </svg>
+        </div>
+      </article>
+
+      <div class="guide-steps-list">
+        <div class="guide-hero-card" style="padding: 20px 24px;">
+          <h3 class="guide-section-title" style="margin-bottom: 4px;">Step-by-Step Screen Walkthrough</h3>
+          <p class="guide-section-sub" style="margin-bottom: 0;">Follow the 7-screen LabDrop flow from adding files and choosing your expiry window to live file updates and receiver downloads.</p>
+        </div>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">01</span>
+            <div>
+              <h3>Add Multiple Files from Multiple Sources</h3>
+              <p>Start immediately with no login barrier. Combine inputs into the same queue without overwriting earlier picks: drag files from different folders or USB drives into the dotted upload area, keep adding via <strong>Select Files</strong>, paste copied screenshots with <strong>Ctrl + V</strong>, type code snippets or links into <strong>Add Text</strong>, and organize with <strong>+ New Folder</strong>. Recipients can enter a transfer code or click <strong>Scan</strong> at the bottom of the workspace.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/HomePage.webp" alt="LabDrop home workspace showing file upload zone, text box, receive transfer bar, and folders" width="1917" height="860" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 1: Multi-source upload workspace—combine local folders, clipboard images, text snippets, and folders.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">02</span>
+            <div>
+              <h3>Review the Combined Queue &amp; Send All at a Go</h3>
+              <p>Every item collected across your folders, clipboard, and snippets appears together inside the <strong>Active Files</strong> queue with its file type icon and exact size. Inspect documents with <strong>Preview</strong>, generate formatted university reports with <strong>AI Record</strong>, sort items into folders, and click <strong>Create Transfer →</strong> once to send the entire batch at a go.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/AfterUploadingFiles.webp" alt="LabDrop active files list with preview, AI record, move actions, and Create Transfer button" width="1917" height="901" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 2: Combined Active Files queue ready to preview, organize, and send together in one transfer.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">03</span>
+            <div>
+              <h3>Choose Quick Transfer (30 Mins) or Save for Later (7 Days)</h3>
+              <p>The transfer wizard lets you select <strong>Quick Transfer</strong> (auto-expires after 30 minutes, no account needed) or <strong>Save for Later</strong> (stored in your account for 7 days under Saved Transfers). Next wizard screens allow setting a custom readable code and optional 6-digit PIN protection.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/SelectTransferType.webp" alt="LabDrop transfer type wizard comparing 30-minute Quick Transfer and 7-day Save for Later" width="587" height="616" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 3: Selecting Quick Transfer (30 mins) or Save for Later (7 days) inside the wizard.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">04</span>
+            <div>
+              <h3>Share via QR Code, Custom Code, or Direct Link</h3>
+              <p>Once created, LabDrop displays a high-contrast QR code alongside your transfer code (for example <code>TEST123</code>), clickable direct link, live expiry countdown with one-click <strong>+15m</strong> extension, and quick share buttons for <strong>Copy Link</strong>, <strong>WhatsApp</strong>, and system sharing.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/TransferPage.webp" alt="Active LabDrop transfer screen showing QR code, TEST123 transfer code, timer, and Included Items" width="812" height="900" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 4: Active transfer card displaying scannable QR code, short code, countdown, and item list.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">05</span>
+            <div>
+              <h3>Add Extra Files Mid-Session Without Creating a New Code</h3>
+              <p>Need to include another output file or updated code script after the QR is already on screen? Click <strong>+ Add Files</strong> directly inside <strong>Included Items</strong> to upload additional files into the same live session with real-time progress tracking.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/UploadFilesDuringTransfer.webp" alt="Progress bar uploading an additional file directly into an existing active LabDrop transfer" width="456" height="268" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 5: Live upload bar appending additional files into an already active transfer.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">06</span>
+            <div>
+              <h3>Active Transfer Updates Automatically Under the Same Link</h3>
+              <p>As soon as the append upload completes, the same transfer code (<code>TEST123</code>) updates its file count and total size automatically (from 4 files to 5 files), so nobody has to re-scan a new QR code.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/TransferPageAfterAddingNewFile.webp" alt="Updated LabDrop transfer page showing 5 files and 3.4 MB under the same TEST123 code" width="823" height="902" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 6: Newly appended file appears immediately inside the existing transfer card.</div>
+          </div>
+        </article>
+
+        <article class="guide-step-card">
+          <div class="guide-step-header">
+            <span class="guide-step-num">07</span>
+            <div>
+              <h3>Receiver View, Real-Time Sync, ZIP Download &amp; AI Assistance</h3>
+              <p>Recipients opening the link or scanning the QR see every file with total size and expiry countdown. New files appended by the sender arrive live on the receiver's screen without manual refreshes. Receivers can download everything together as a renamed ZIP, preview documents in the browser, or launch LabDrop AI study tools per file.</p>
+            </div>
+          </div>
+          <div class="guide-shot-frame">
+            <img src="/screenshots/TransferReceivePage.webp" alt="Receiver page displaying 5 files, batch ZIP Download and Share buttons, preview, and AI actions" width="1917" height="895" loading="lazy" decoding="async" />
+            <div class="guide-shot-caption">Step 7: Recipient screen with one-click ZIP download, file selection, inline preview, and AI tools.</div>
+          </div>
+        </article>
+      </div>
+
+      <article class="guide-compare-card">
+        <h3 class="guide-section-title">Compare LabDrop Transfer Modes</h3>
+        <p class="guide-section-sub">Pick the workflow that matches your campus lab setup, internet availability, and retention needs.</p>
+        <div class="guide-compare-table-wrap">
+          <table class="guide-compare-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Quick Transfer (Web)</th>
+                <th>Save for Later (Account)</th>
+                <th>Offline Mode (Android APK)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Login Required</strong></td>
+                <td>No (Zero sign-up)</td>
+                <td>Yes (Manage across devices)</td>
+                <td>No (Sender uses Android app)</td>
+              </tr>
+              <tr>
+                <td><strong>Retention / Expiry</strong></td>
+                <td>30 minutes (Extendable +15m)</td>
+                <td>7 days in Saved Transfers</td>
+                <td>Active while server stays open</td>
+              </tr>
+              <tr>
+                <td><strong>Internet Needed</strong></td>
+                <td>Yes (Cloud CDN / HTTPS)</td>
+                <td>Yes (Cloud storage)</td>
+                <td>Zero internet (Mobile Hotspot / Wi-Fi)</td>
+              </tr>
+              <tr>
+                <td><strong>Max Limits</strong></td>
+                <td>250 MB / file · 1 GB total · 30 files</td>
+                <td>250 MB / file · 1 GB total · 30 files</td>
+                <td>Local LAN speed over device hotspot</td>
+              </tr>
+              <tr>
+                <td><strong>Live Add Files &amp; PIN</strong></td>
+                <td>Yes (SSE live sync + optional PIN)</td>
+                <td>Yes (Manage &amp; append files)</td>
+                <td>Yes (Direct local live updates)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="guide-cta-bar">
+        <div>
+          <strong style="display: block; color: #1F2937; font-size: 1rem;">Need answers to specific questions or offline setup details?</strong>
+          <span style="color: #4B5563; font-size: 0.88rem;">Explore the complete FAQ, security model, and native Android downloader.</span>
+        </div>
+        <div class="guide-cta-links">
+          <a href="/features.html" class="btn btn--primary btn--sm" style="text-decoration: none;">Features Walkthrough →</a>
+          <a href="/how-to-use.html" class="btn btn--outline btn--sm" style="text-decoration: none;">Full Guide &amp; FAQ</a>
+          <a href="/community.html" class="btn btn--outline btn--sm" style="text-decoration: none;">Lab Hub</a>
+          <a href="/security.html" class="btn btn--outline btn--sm" style="text-decoration: none;">Security Architecture</a>
+          <a href="/about.html" class="btn btn--outline btn--sm" style="text-decoration: none;">About LabDrop</a>
+          <a href="/app.html" class="btn btn--outline btn--sm nav-get-app-link" style="text-decoration: none;">Android App</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
 
   <!-- Multi-Stage Transfer Creation Wizard Modal -->
   <div class="modal-overlay" id="customCodeModal">
@@ -777,8 +1384,8 @@
                 </div>
               </button>
 
-              <!-- Offline Direct / LAN Transfer Card -->
-              <button type="button" class="wizard-type-card" id="wizardTypeOfflineBtn">
+              <!-- Offline Direct / LAN Transfer Card (App & Local Server only) -->
+              <button type="button" class="wizard-type-card" id="wizardTypeOfflineBtn" style="display: none;">
                 <div class="wizard-type-icon wizard-type-icon--offline" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
@@ -800,6 +1407,11 @@
                   </svg>
                 </div>
               </button>
+            </div>
+
+            <!-- Web-only prompt redirecting to APK download page -->
+            <div id="wizardOfflineAppBanner" style="margin-top: 12px; padding: 10px 14px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(217, 119, 6, 0.25); border-radius: 10px; font-size: 0.85rem; color: #4B5563; text-align: center; line-height: 1.45;">
+              Want to share files offline? Download the <a href="/app.html" style="color: #B45309; font-weight: 700; text-decoration: underline;">LabDrop</a> App
             </div>
           </div>
 
@@ -823,8 +1435,18 @@
               </div>
               <div class="form-group" style="margin-bottom: 12px; text-align: left;">
                 <label class="wizard-field-label" for="wizardAuthPassword">Password</label>
-                <input class="form-input modal-input" type="password" id="wizardAuthPassword" placeholder="Min. 6 characters" minlength="6" autocomplete="current-password" />
+                <div style="position: relative;">
+                  <input class="form-input modal-input" type="password" id="wizardAuthPassword" placeholder="Min. 6 characters" minlength="6" autocomplete="current-password" style="padding-right: 2.6rem;" />
+                  <button type="button" id="toggleWizardPasswordBtn" class="password-toggle-btn" title="Show password" aria-label="Show password" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+                <div id="wizardAuthForgotRow" style="display: flex; justify-content: flex-end; margin-top: 6px;">
+                  <button type="button" id="wizardForgotPasswordBtn" class="auth-forgot-link">Forgot password?</button>
+                </div>
               </div>
+              <label class="auth-remember-row html-browser-only" for="wizardRememberCheck">
+                <input type="checkbox" id="wizardRememberCheck" />
+                <span>Don't ask login again on this device</span>
+              </label>
               <div id="wizardAuthError" style="display: none; color: #dc2626; font-size: 0.8rem; margin-bottom: 10px; font-weight: 600;"></div>
               
               <button type="button" class="btn btn--primary btn--block btn--md" id="wizardAuthSubmitBtn">
@@ -905,20 +1527,6 @@
               </div>
             </div>
 
-            <!-- Proximity Geofence Constraint Toggle (Only shown for Offline LAN transfers) -->
-            <div class="wizard-field" id="wizardProximityContainer" style="display: none; margin-bottom: 14px; padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border: 1.5px solid rgba(16, 185, 129, 0.25); border-radius: 8px;">
-              <label class="wizard-checkbox-label" style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin: 0;">
-                <input type="checkbox" id="wizardProximityLock" style="margin-top: 3px; accent-color: #10B981; width: 16px; height: 16px; cursor: pointer;" />
-                <div>
-                  <span style="font-weight: 700; font-size: 0.88rem; color: #065f46; display: flex; align-items: center; gap: 6px; line-height: 1.3;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #059669; flex-shrink: 0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                    <span>Proximity Lock (&lt; <span id="wizardProximityRadiusLabel">25m</span> Lab Radius)</span>
-                  </span>
-                  <p style="margin: 2px 0 0; font-size: 0.76rem; color: #047857; line-height: 1.4;">Only devices physically inside the lab room or on the same Wi-Fi can receive these files.</p>
-                </div>
-              </label>
-            </div>
-
             <!-- TWO BUTTONS (Requirement 5): Left: With Security Code, Right: Without Security Code -->
             <div class="wizard-two-actions-grid">
               <button type="button" class="btn btn--outline btn--md wizard-action-btn-left" id="wizardBtnWithPin">
@@ -991,6 +1599,7 @@
         <div class="modal__title" id="authModalTitle">Login</div>
         <button class="modal__close" id="authModalClose" aria-label="Close login dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
+      <p id="authModalWelcomeSubtitle" style="display: none; margin: -6px 0 14px 0; font-size: 0.85rem; line-height: 1.45; color: var(--color-text-secondary);">Sign in once to stay logged in like a native app and save 7-day transfers across restarts.</p>
       <form id="authForm">
         <div class="form-group">
           <label class="form-label" for="authEmail">Email</label>
@@ -999,10 +1608,17 @@
         <div class="form-group">
           <label class="form-label" for="authPassword">Password</label>
           <div style="position: relative;">
-            <input class="form-input" type="password" id="authPassword" required placeholder="Min. 6 characters" minlength="6" style="padding-right: 2.5rem;">
-            <button type="button" id="togglePasswordBtn" class="password-toggle-btn" title="Toggle password visibility" aria-label="Toggle password visibility"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <input class="form-input" type="password" id="authPassword" required placeholder="Min. 6 characters" minlength="6" style="padding-right: 2.6rem;">
+            <button type="button" id="togglePasswordBtn" class="password-toggle-btn" title="Show password" aria-label="Show password" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <div id="authForgotRow" style="display: flex; justify-content: flex-end; margin-top: 6px;">
+            <button type="button" id="forgotPasswordBtn" class="auth-forgot-link">Forgot password?</button>
           </div>
         </div>
+        <label class="auth-remember-row html-browser-only" for="authRememberCheck">
+          <input type="checkbox" id="authRememberCheck" />
+          <span>Don't ask login again on this device</span>
+        </label>
         <div id="authError" style="color: var(--color-danger); font-size: 0.8rem; margin-bottom: var(--space-sm); display: none;"></div>
         <button type="submit" class="btn btn--primary btn--block" id="authSubmitBtn">Login</button>
       </form>
@@ -1010,6 +1626,7 @@
         <span id="authToggleText">Don't have an account?</span>
         <a href="#" id="authToggleLink" style="color: var(--color-primary-dark);">Sign Up</a>
       </div>
+      <button type="button" id="authSkipWelcomeBtn" class="btn btn--ghost btn--block btn--sm" style="display: none; margin-top: 8px; color: var(--color-text-secondary);">Continue Without Account (Quick / Offline)</button>
     </div>
   </div>
 
@@ -1115,13 +1732,44 @@
 
   <!-- QR Scanner Modal -->
   <div class="modal-overlay" id="qrScannerModalOverlay" style="z-index: 10000; align-items: stretch; justify-content: stretch; padding: 0;">
-    <div class="modal" id="qrScannerModal" style="max-width: 100%; border-radius: 0; display: flex; flex-direction: column; padding: 0; background: #000; height: 100vh;">
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-md); background: rgba(0,0,0,0.8); color: white; z-index: 2; position: absolute; width: 100%; top: 0; left: 0; box-sizing: border-box;">
-        <h3 style="margin: 0; font-size: 1.2rem;">Scan QR Code</h3>
-        <button id="closeQrScannerBtn" aria-label="Close QR scanner" style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    <div class="modal" id="qrScannerModal" style="max-width: 100%; border-radius: 0; display: flex; flex-direction: column; padding: 0; background: #000; height: 100dvh;">
+      <div class="qr-scanner-topbar">
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;">Scan QR Code</h3>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" id="flipQrCameraBtn" class="qr-topbar-icon-btn" title="Switch Camera" aria-label="Switch Camera" style="display: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"></path><circle cx="12" cy="12" r="3"></circle><path d="m18 22-3-3 3-3"></path><path d="m6 2 3 3-3 3"></path></svg>
+          </button>
+          <button type="button" id="closeQrScannerBtn" aria-label="Close QR scanner" class="qr-topbar-icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
       </div>
-      <div id="qr-reader" style="width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000;"></div>
-      <div class="qr-scanner-hint">Align QR code within the square frame</div>
+      <div id="qr-reader">
+        <video id="qrVideo" autoplay muted playsinline></video>
+        <div id="qrViewfinderOverlay" class="qr-viewfinder-overlay">
+          <div class="qr-viewfinder-box">
+            <span class="qr-laser-line"></span>
+          </div>
+        </div>
+        <div id="qrCameraStatus" class="qr-camera-status">Starting camera…</div>
+        <div id="qrCameraFallback" class="qr-camera-fallback" style="display: none;">
+          <div class="qr-fallback-card">
+            <div class="qr-fallback-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </div>
+            <h4 id="qrFallbackTitle" style="margin: 0 0 6px 0; font-size: 1.05rem;">Camera Unavailable</h4>
+            <p id="qrFallbackMsg" style="margin: 0 0 14px 0; font-size: 0.86rem; line-height: 1.45; color: #D1D5DB;"></p>
+            <button type="button" id="qrFallbackPhotoBtn" class="btn btn--primary btn--block" style="margin-bottom: 8px;">Open Camera / Pick QR Photo</button>
+            <button type="button" id="qrRetryCameraBtn" class="btn btn--outline btn--block" style="color: #fff; border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.08);">Retry Live Camera</button>
+          </div>
+        </div>
+      </div>
+      <div class="qr-scanner-footer">
+        <div class="qr-scanner-hint">Align QR code within the square frame</div>
+        <button type="button" id="scanQrImageBtn" class="qr-photo-scan-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <span>Scan QR Photo</span>
+        </button>
+      </div>
+      <input type="file" id="qrImageInput" accept="image/*" style="display: none;" />
     </div>
   </div>
 
@@ -1871,122 +2519,13 @@
     </div>
   </div>
 
-  <!-- What's New In-Page Modal -->
-  <div class="modal-overlay" id="whatsNewModal" style="z-index: 1050;">
-    <div class="modal modal--info-dialog" role="dialog" aria-modal="true" aria-labelledby="whatsNewModalTitle">
-      <div class="modal__header">
-        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-          <div class="modal-info-icon" style="background: rgba(217, 119, 6, 0.12); color: #D97706;">
-            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: currentColor;"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
-          </div>
-          <div style="min-width: 0;">
-            <div class="modal__title" id="whatsNewModalTitle">What's New in LabDrop</div>
-            <div class="modal-sub">Latest updates &amp; changelog</div>
-          </div>
-        </div>
-        <button class="modal__close" id="whatsNewModalClose" aria-label="Close What's New Dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal__body">
-        <div style="padding: 12px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px;">
-          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 700; color: #92400E; font-size: 0.92rem; margin-bottom: 4px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-            <span>100% Offline Direct Transfer &amp; APK</span>
-            <span style="background: #D97706; color: #fff; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px;">LATEST</span>
-          </div>
-          <p style="font-size: 0.82rem; color: #78350F; margin: 0; line-height: 1.45;">Share files directly between PC and phone or phone to phone without internet, cellular data, or external servers. Built for college labs with zero reception.</p>
-        </div>
-
-        <div style="padding: 12px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px;">
-          <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #166534; font-size: 0.92rem; margin-bottom: 4px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-1.5 1.5L16 7l-1.5-1.5M19 4l2 2m-2-2l-7 7a5 5 0 1 1-3-3l7-7z"></path></svg>
-            <span>Custom Transfer Codes</span>
-          </div>
-          <p style="font-size: 0.82rem; color: #14532D; margin: 0; line-height: 1.45;">Choose your own custom 4-character code (e.g. <code>LAB1</code>) or let LabDrop auto-generate one. Displayed right on the screen alongside the instant QR code.</p>
-        </div>
-
-        <div style="padding: 12px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px;">
-          <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #1E40AF; font-size: 0.92rem; margin-bottom: 4px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>
-            <span>Built-in LabDrop AI Assistant (Beta)</span>
-          </div>
-          <p style="font-size: 0.82rem; color: #1E3A8A; margin: 0; line-height: 1.45;">Generate comprehensive lab records, convert messy code into clean step-by-step reports, and practice Viva drill questions before exams.</p>
-        </div>
-
-        <div style="padding: 12px; background: #FAF5FF; border: 1px solid #E9D5FF; border-radius: 10px;">
-          <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #6B21A8; font-size: 0.92rem; margin-bottom: 4px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            <span>Proximity Lock &amp; PIN Protection</span>
-          </div>
-          <p style="font-size: 0.82rem; color: #581C87; margin: 0; line-height: 1.45;">Optional proximity geofencing ensures only people in the same classroom or lab bench can download your transfer.</p>
-        </div>
-      </div>
-      <div class="modal__footer">
-        <button type="button" class="btn btn--primary btn--sm" id="whatsNewModalOkBtn">Awesome, Got It!</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- How to Use In-Page Modal -->
-  <div class="modal-overlay" id="howToUseModal" style="z-index: 1050;">
-    <div class="modal modal--info-dialog" role="dialog" aria-modal="true" aria-labelledby="howToUseModalTitle">
-      <div class="modal__header">
-        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-          <div class="modal-info-icon" style="background: rgba(59, 130, 246, 0.12); color: #2563EB;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-          </div>
-          <div style="min-width: 0;">
-            <div class="modal__title" id="howToUseModalTitle">How to Use LabDrop</div>
-            <div class="modal-sub">Quick guide for offline &amp; online transfers</div>
-          </div>
-        </div>
-        <button class="modal__close" id="howToUseModalClose" aria-label="Close How to Use Dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal__body">
-        <div>
-          <div style="font-weight: 700; color: var(--color-text); font-size: 0.92rem; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-            <span style="background: var(--color-primary); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem;">1</span>
-            Add Files or Paste Code / Notes
-          </div>
-          <p style="font-size: 0.82rem; color: #4b5563; margin: 0 0 0 26px; line-height: 1.45;">Drag and drop files, select folders, or paste code snippets into the workbench. Click <strong>"Create Transfer"</strong>.</p>
-        </div>
-
-        <div>
-          <div style="font-weight: 700; color: var(--color-text); font-size: 0.92rem; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-            <span style="background: var(--color-primary); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem;">2</span>
-            Choose Online or 100% Offline Mode
-          </div>
-          <p style="font-size: 0.82rem; color: #4b5563; margin: 0 0 0 26px; line-height: 1.45;">Select <strong>Fast Online Transfer</strong> for regular sharing, or <strong>100% Offline Direct Transfer</strong> if your lab or classroom has no internet connection.</p>
-        </div>
-
-        <div>
-          <div style="font-weight: 700; color: var(--color-text); font-size: 0.92rem; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-            <span style="background: var(--color-primary); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem;">3</span>
-            Scan QR Code or Type Transfer Code
-          </div>
-          <p style="font-size: 0.82rem; color: #4b5563; margin: 0 0 0 26px; line-height: 1.45;">Your 4-digit transfer code and QR code appear on screen instantly. Anyone on your network can scan or type the code to download the files or full ZIP archive.</p>
-        </div>
-
-        <div style="padding: 10px 12px; background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 8px;">
-          <div style="font-weight: 700; color: #92400E; font-size: 0.82rem; margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="18" x2="15" y2="18"></line><line x1="10" y1="22" x2="14" y2="22"></line><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.41 2.5"></path></svg>
-            <span>College Lab Tip:</span>
-          </div>
-          <p style="font-size: 0.78rem; color: #78350F; margin: 0; line-height: 1.4;">When using Offline Mode on mobile or PC, connect both devices to the same Mobile Hotspot or local Wi-Fi. No data or active internet is required!</p>
-        </div>
-      </div>
-      <div class="modal__footer">
-        <button type="button" class="btn btn--primary btn--sm" id="howToUseModalOkBtn">Got It!</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Floating Circular AI Bot Button on Homepage -->
   <button class="ai-fab-btn" id="aiFloatingBtn" title="LabDrop AI Assistant (Lab Records, Viva Prep &amp; Code Tutor) · BETA" aria-label="Open LabDrop AI Assistant (Beta)">
     <div class="ai-fab-pulse"></div>
     <span class="ai-fab-badge">AI</span>
     <picture>
       <source srcset="/LabDropAILogo-icon.webp" type="image/webp" />
-      <img src="/LabDropAILogo-icon.png" alt="LabDrop AI" width="60" height="60" loading="eager" />
+      <img src="/LabDropAILogo-icon.png" alt="LabDrop AI" width="60" height="60" loading="eager" fetchpriority="high" decoding="sync" />
     </picture>
     <div class="ai-fab-beta-strip">
       <span class="ai-fab-beta-dot"></span>BETA
@@ -1994,16 +2533,18 @@
     <div class="ai-fab-tooltip">LabDrop AI <span class="ai-fab-tooltip-beta">BETA</span></div>
   </button>
 
-  <!-- External Visual Libraries (Deferred) -->
-  <script src="/js/jszip.min.js" defer></script>
-  <script src="/js/mammoth.browser.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" defer></script>
+  <!-- External & Local Visual Libraries (Deferred, low priority vs critical CSS & logo) -->
+  <script src="/js/jszip.min.js" defer fetchpriority="low"></script>
+  <script src="/js/mammoth.browser.min.js" defer fetchpriority="low"></script>
+  <script src="/js/jsqr.js" defer fetchpriority="low"></script>
+  <script src="/js/marked.min.js" defer fetchpriority="low"></script>
 
   <!-- Core App Scripts (Non-blocking & Deferred) -->
-  <script src="/js/dialogs.js" defer></script>
-  <script src="/js/bg.js?v=2.0" defer></script>
-  <script src="/js/main.js?v=8.9" defer></script>
-  <script src="/js/ai-upgrades.js?v=1.0" defer></script>
+  <script src="/js/dialogs.js?v=1.7" defer></script>
+  <script src="/js/bg.js?v=2.5" defer></script>
+  <script src="/js/main.js?v=10.7" defer></script>
+  <script src="/js/ai-upgrades.js?v=1.2" defer></script>
+  <script src="/js/guides.js?v=1.0" defer></script>
   
 </body>
 </html>

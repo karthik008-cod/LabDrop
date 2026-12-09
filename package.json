@@ -32,7 +32,8 @@
     "pdf-parse": "^2.4.5",
     "puppeteer": "^25.9.0",
     "qrcode": "^1.5.4",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "sharp": "^0.35.4"

@@ -5,13 +5,16 @@
 // ============================================================
 
 const https = require('https');
+const path = require('path');
+const { heuristicClassifyPack } = require('./hub-health');
 
 const GEMINI_MODELS = [
-  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3-flash-preview',
   'gemini-3.5-flash-lite',
   'gemini-3.5-flash',
-  'gemini-3.7-flash',
-  'gemini-3.8-flash',
+  'gemini-flash-lite-latest',
   'gemini-flash-latest'
 ];
 
@@ -417,7 +420,7 @@ function executeSingleGeminiModel(model, bodyString, apiKey, timeoutMs = 8000) {
  * Execute a generation request across fast Gemini models
  * Supports multimodal parts (e.g. text + inlineData base64 for PDFs and images)
  */
-async function callGemini(contents, systemInstruction = '', maxTokens = 3000) {
+async function callGemini(contents, systemInstruction = '', maxTokens = 3000, options = {}) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -436,10 +439,14 @@ async function callGemini(contents, systemInstruction = '', maxTokens = 3000) {
     formattedContents = [{ parts: [{ text: String(contents) }] }];
   }
 
+  const temperature = typeof options.temperature === 'number' ? options.temperature : 0.3;
+  const timeoutMs = typeof options.timeoutMs === 'number' ? options.timeoutMs : 16000;
+  const modelList = Array.isArray(options.models) && options.models.length > 0 ? options.models : GEMINI_MODELS;
+
   const payload = {
     contents: formattedContents,
     generationConfig: {
-      temperature: 0.3,
+      temperature,
       maxOutputTokens: maxTokens
     }
   };
@@ -453,9 +460,9 @@ async function callGemini(contents, systemInstruction = '', maxTokens = 3000) {
   const bodyString = JSON.stringify(payload);
 
   let lastError = null;
-  for (const model of GEMINI_MODELS) {
+  for (const model of modelList) {
     try {
-      const result = await executeSingleGeminiModel(model, bodyString, apiKey, 25000);
+      const result = await executeSingleGeminiModel(model, bodyString, apiKey, timeoutMs);
       return result;
     } catch (err) {
       lastError = err;
@@ -2421,6 +2428,342 @@ Generate the ${contentSize.toUpperCase()} Lab Record now:`;
   }
 }
 
+const HUB_VALID_SUBJECTS = ['SE Lab', 'OS Lab', 'DBMS', 'CN', 'DSA', 'Python / ML', 'Web Dev', 'Other'];
+
+async function classifyLabPack({ filesInfo = [], titleHint = '' }) {
+  const heuristic = heuristicClassifyPack(filesInfo, titleHint);
+  if (heuristic.confidence >= 0.72 || !process.env.GEMINI_API_KEY) {
+    return { ...heuristic, engineUsed: 'Heuristic Auto-Router' };
+  }
+
+  try {
+    const filesSummary = filesInfo
+      .slice(0, 8)
+      .map((f, idx) => `${idx + 1}. ${f.originalName || f.name}\n${String(f.textSnippet || '').slice(0, 700)}`)
+      .join('\n---\n');
+
+    const prompt = `Classify these college computer science / engineering lab files into ONE subject from: ${HUB_VALID_SUBJECTS.join(', ')}.
+Also extract the experiment/week label (e.g. "Exp 4", "Week 2", or "General") and a short clean pack title (max 70 chars).
+Title hint: "${titleHint || ''}"
+Files:
+${filesSummary}
+
+Respond strictly in valid JSON only:
+{"subject":"...","experimentLabel":"...","suggestedTitle":"..."}`;
+
+    const raw = await callAi(prompt, 'You are an academic lab file organizer. Output strict JSON only.', 350);
+    const jsonMatch = String(raw || '').match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      const subject = HUB_VALID_SUBJECTS.includes(parsed.subject) ? parsed.subject : heuristic.subject;
+      return {
+        subject,
+        experimentLabel: String(parsed.experimentLabel || heuristic.experimentLabel || 'General').trim().slice(0, 24),
+        suggestedTitle: String(parsed.suggestedTitle || heuristic.suggestedTitle).trim().slice(0, 80),
+        confidence: 0.9,
+        engineUsed: 'AI Auto-Router'
+      };
+    }
+  } catch (err) {
+    console.warn('[LabDrop Hub Auto-Router Fallback]:', err.message);
+  }
+  return { ...heuristic, engineUsed: 'Heuristic Auto-Router' };
+}
+
+function getCommentPrefixForExt(ext) {
+  if (['.py', '.sh', '.bash', '.r', '.yaml', '.yml'].includes(ext)) return '#';
+  if (ext === '.sql') return '--';
+  if (ext === '.mmd') return '%%';
+  if (['.html', '.htm', '.xml', '.md'].includes(ext)) return '<!--';
+  return '//';
+}
+
+function synthesizeRemixedFile({ name, content, studentName = '', rollNo = '', customContext = '', intensity = 'moderate' }) {
+  const dotIdx = String(name || '').lastIndexOf('.');
+  const ext = dotIdx !== -1 ? String(name).slice(dotIdx).toLowerCase() : '';
+  const text = String(content || '');
+  const changes = [];
+
+  // Deterministic seed suffix from rollNo or fallback short tag so each student gets distinct naming
+  const cleanRoll = String(rollNo || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4);
+  const seedTag = cleanRoll || 'v2';
+
+  let out = text;
+
+  // Rename common generic lab variables cleanly outside string literals
+  const renamePairs = intensity === 'light'
+    ? [
+        [/\btemp\b/g, `tmpVal_${seedTag}`],
+        [/\bans\b/g, `finalAns`]
+      ]
+    : [
+        [/\btemp\b/g, `swapHold`],
+        [/\bans\b/g, `computedRes`],
+        [/\bres\b/g, `outResult`],
+        [/\bcnt\b/g, `entryCount`],
+        [/\bflag\b/g, `statusFlag`],
+        [/\bsum\b/g, `totalSum`],
+        [/\barr\b/g, `dataList`]
+      ];
+
+  const isCodeExt = ['.c', '.cpp', '.cc', '.h', '.java', '.py', '.js', '.ts', '.cs', '.kt', '.go', '.php'].includes(ext);
+  if (isCodeExt) {
+    // Replace tokens strictly outside quoted string literals
+    const parts = out.split(/("[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*')/g);
+    let renamedCount = 0;
+    for (let i = 0; i < parts.length; i += 2) {
+      let segment = parts[i];
+      for (const [pat, rep] of renamePairs) {
+        if (pat.test(segment) && !new RegExp(`\\b${rep}\\b`).test(out)) {
+          segment = segment.replace(pat, rep);
+          renamedCount++;
+        }
+      }
+      parts[i] = segment;
+    }
+    if (renamedCount > 0) {
+      out = parts.join('');
+      changes.push('Refactored generic helper/local variable identifiers safely outside strings');
+    }
+  }
+
+  // Adapt SE / Markdown / Mermaid domain labels if customContext supplied
+  const safeCtx = String(customContext || '').trim();
+  if (safeCtx && (ext === '.mmd' || ext === '.md' || ext === '.txt')) {
+    out = out.replace(/\b(Sample System|Library Management|Student Portal)\b/gi, safeCtx.slice(0, 40));
+    changes.push(`Adapted domain labels toward "${safeCtx.slice(0, 40)}"`);
+  }
+
+  // Stamp attribution / personalized lab header comment cleanly
+  const headerLines = [];
+  if (studentName) headerLines.push(`Prepared by: ${studentName.trim()}`);
+  if (rollNo) headerLines.push(`Roll No: ${rollNo.trim()}`);
+  if (safeCtx) headerLines.push(`Scenario / Input Focus: ${safeCtx.slice(0, 60)}`);
+
+  if (headerLines.length > 0 && ext !== '.json') {
+    const prefix = getCommentPrefixForExt(ext);
+    const stamped = prefix === '<!--'
+      ? `<!-- ${headerLines.join(' | ')} -->\n`
+      : headerLines.map(l => `${prefix} ${l}`).join('\n') + '\n';
+    out = stamped + out;
+    changes.push('Added student attribution header matching target file syntax');
+  }
+
+  if (changes.length === 0) {
+    changes.push('Preserved code syntax and generated clean personalized copy');
+  }
+
+  return {
+    name,
+    remixedContent: out,
+    changesSummary: changes,
+    engineUsed: 'Deterministic Remix Engine'
+  };
+}
+
+function stripCommentsAndWhitespace(source) {
+  return String(source || '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^\s*(?:\/\/|#|%%|--).*$/gm, '')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function isTrivialCommentOnlyEdit(original, candidate) {
+  if (!candidate || !candidate.trim()) return true;
+  if (candidate.trim() === String(original || '').trim()) return true;
+  return stripCommentsAndWhitespace(original) === stripCommentsAndWhitespace(candidate);
+}
+
+function stripOuterCodeFence(text) {
+  const trimmed = String(text || '').trim();
+  const m = trimmed.match(/^```[a-zA-Z0-9_+-]*\r?\n([\s\S]*?)\r?\n?```$/);
+  return m ? m[1] : trimmed;
+}
+
+function parseRemixTaggedResponse(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return null;
+
+  const codeMatch = str.match(/<REMIX_CODE>\s*([\s\S]*?)\s*<\/REMIX_CODE>/i);
+  if (codeMatch && codeMatch[1] && codeMatch[1].trim()) {
+    const summaryMatch = str.match(/<REMIX_SUMMARY>\s*([\s\S]*?)\s*<\/REMIX_SUMMARY>/i);
+    const summaryLines = summaryMatch
+      ? summaryMatch[1]
+          .split(/\r?\n/)
+          .map(l => l.replace(/^[\s\-*•]+/, '').trim())
+          .filter(Boolean)
+          .slice(0, 5)
+      : [];
+    return {
+      remixedContent: stripOuterCodeFence(codeMatch[1]),
+      changesSummary: summaryLines.length > 0 ? summaryLines : ['Adapted code logic, identifiers, and domain to your scenario']
+    };
+  }
+
+  const jsonMatch = str.match(/\{[\s\S]*\}/);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (parsed && typeof parsed.remixedContent === 'string' && parsed.remixedContent.trim()) {
+        return {
+          remixedContent: stripOuterCodeFence(parsed.remixedContent),
+          changesSummary: Array.isArray(parsed.changesSummary) && parsed.changesSummary.length > 0
+            ? parsed.changesSummary.slice(0, 5)
+            : ['Adapted implementation using Gemini AI']
+        };
+      }
+    } catch (_) {}
+  }
+
+  const fenceMatch = str.match(/```[a-zA-Z0-9_+-]*\r?\n([\s\S]*?)\r?\n?```/);
+  if (fenceMatch && fenceMatch[1] && fenceMatch[1].trim()) {
+    return {
+      remixedContent: fenceMatch[1].trim(),
+      changesSummary: ['Adapted implementation using Gemini AI']
+    };
+  }
+  return null;
+}
+
+function buildRemixPrompt({ name, rawContent, commentPrefix, studentName, rollNo, customContext, intensity, packTitle, packSubject, retryStrict }) {
+  const modeDesc = intensity === 'light'
+    ? 'Light Personalization: clean comments, adjust sample input values, and update student metadata if given.'
+    : intensity === 'moderate'
+      ? 'Moderate Refactor: semantically rename structs/classes, functions, and variables; rewrite prompts/output text and sample test data while preserving existing algorithm behavior.'
+      : 'Full Scenario Adaptation & Logic Personalization: genuinely rewrite domain models, structs/classes, variable and function names, user prompts, calculations/domain rules, sample test datasets, and diagram entities throughout the entire file to fit the User Scenario natively.';
+
+  const attributionRule = (studentName || rollNo)
+    ? `4. Attribution: Include Student (${studentName || ''}${studentName && rollNo ? ', ' : ''}${rollNo || ''}) in a concise banner or output header cleanly, IN ADDITION TO the full code/scenario rewrite (except JSON).`
+    : '4. Attribution: Do NOT add filler author comment headers.';
+
+  const scenarioDirective = customContext
+    ? `CRITICAL REQUIREMENT: The user explicitly requested this scenario: "${customContext}". You MUST thoroughly adapt the actual program logic, structs/entities, identifiers, data values, prompts, and outputs throughout the code/diagram to implement this exact scenario. NEVER leave original domain names or code unchanged with only a comment added on top.`
+    : 'CRITICAL REQUIREMENT: Perform substantive structural/identifier and test-data personalization across the entire file — NEVER just prepend a comment to unchanged code.';
+
+  const retryWarning = retryStrict
+    ? '\nPREVIOUS ATTEMPT REJECTED because it only made surface/comment changes. Rewrite the actual code identifiers, structs/classes, domain labels, sample dataset, and I/O statements for the scenario now.\n'
+    : '';
+
+  return `You are a senior CS lab engineer and code refactoring specialist.
+${modeDesc}
+${scenarioDirective}
+${retryWarning}
+Context:
+- File: ${name}
+- Lab Course / Subject: ${packSubject || 'Computer Science Lab'}
+- Pack Title: ${packTitle || name}
+- Student Name: ${studentName || 'Not specified'}
+- Roll No: ${rollNo || 'Not specified'}
+- User Scenario / Instructions: ${customContext || 'Fresh semantic variable/function naming, updated test inputs, and clear domain output phrasing'}
+
+Strict Rules:
+1. Preserve 100% syntax validity, imports/includes, indentation, and compilability/executability (comment prefix for this file: "${commentPrefix}").
+2. NEVER wrap code in JSON escaping; emit verbatim, cleanly indented multi-line code inside <REMIX_CODE>...</REMIX_CODE>.
+3. ONLY if the target File extension is .mmd or .puml, adapt Mermaid/PlantUML diagram nodes and flows cleanly; NEVER append diagram blocks into .c, .cpp, .java, .py, .js, .sql, or other non-diagram files.
+${attributionRule}
+
+Original Content:
+\`\`\`
+${rawContent.slice(0, 28000)}
+\`\`\`
+
+Respond strictly with ONLY these two tags and nothing else outside them:
+<REMIX_SUMMARY>
+- concrete code/scenario change 1
+- concrete code/scenario change 2
+- concrete code/scenario change 3
+</REMIX_SUMMARY>
+<REMIX_CODE>
+...complete working multi-line code or diagram here...
+</REMIX_CODE>`;
+}
+
+async function remixLabFiles({ files = [], studentName = '', rollNo = '', customContext = '', intensity = 'deep', packTitle = '', packSubject = '' }) {
+  const results = [];
+  const normIntensity = ['light', 'moderate', 'deep'].includes(intensity) ? intensity : 'deep';
+  const hasScenario = Boolean(String(customContext || '').trim());
+
+  const remixModels = (hasScenario || normIntensity === 'deep')
+    ? ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest']
+    : ['gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+
+  for (const f of files.slice(0, 8)) {
+    const name = f.originalName || f.name || 'program.txt';
+    const rawContent = String(f.content || '');
+    if (!rawContent.trim()) continue;
+
+    if (!process.env.GEMINI_API_KEY || rawContent.length > 35000) {
+      results.push(synthesizeRemixedFile({ name, content: rawContent, studentName, rollNo, customContext, intensity: normIntensity }));
+      continue;
+    }
+
+    const ext = path.extname(name).toLowerCase();
+    const commentPrefix = getCommentPrefixForExt(ext);
+    let bestParsed = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const retryStrict = attempt === 1;
+        const prompt = buildRemixPrompt({
+          name,
+          rawContent,
+          commentPrefix,
+          studentName,
+          rollNo,
+          customContext,
+          intensity: normIntensity,
+          packTitle,
+          packSubject,
+          retryStrict
+        });
+
+        const raw = await callGemini(
+          prompt,
+          'You adapt student lab code and diagrams authentically to user scenarios while maintaining valid syntax and compilation.',
+          6144,
+          {
+            models: remixModels,
+            timeoutMs: 18000,
+            temperature: retryStrict ? 0.55 : (normIntensity === 'deep' ? 0.45 : normIntensity === 'moderate' ? 0.35 : 0.2)
+          }
+        );
+
+        const parsed = parseRemixTaggedResponse(raw);
+        if (parsed && parsed.remixedContent) {
+          const requireSubstantive = (hasScenario || normIntensity !== 'light') && ext !== '.txt';
+          if (requireSubstantive && isTrivialCommentOnlyEdit(rawContent, parsed.remixedContent) && attempt === 0) {
+            bestParsed = parsed;
+            continue;
+          }
+          bestParsed = parsed;
+          break;
+        }
+      } catch (err) {
+        console.warn(`[LabDrop Remix Gemini attempt ${attempt + 1} for ${name}]:`, err.message);
+      }
+    }
+
+    if (bestParsed && bestParsed.remixedContent) {
+      results.push({
+        name,
+        remixedContent: bestParsed.remixedContent,
+        changesSummary: bestParsed.changesSummary,
+        engineUsed: 'Gemini AI Remix Engine'
+      });
+      continue;
+    }
+
+    results.push({
+      ...synthesizeRemixedFile({ name, content: rawContent, studentName, rollNo, customContext, intensity: normIntensity }),
+      engineUsed: 'Offline Fallback Engine'
+    });
+  }
+
+  return results;
+}
+
 module.exports = {
   generateExamPrep,
   generateViva,
@@ -2435,5 +2778,7 @@ module.exports = {
   callAi,
   callGemini,
   callGeminiStream,
-  stripAiAds
+  stripAiAds,
+  classifyLabPack,
+  remixLabFiles
 };

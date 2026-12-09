@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LabDrop Features &amp; Visual Guide — Multi-Source Lab File Sharing | labdrop.online</title>
+
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="LabDrop Features &amp; Visual Guide — Multi-Source Lab File Sharing | labdrop.online" />
+  <meta name="description" content="Explore how LabDrop works: combine multiple files from multiple folders, clipboard pastes, and snippets into one transfer sent at a go, append files live, preview code inline, or share offline via Android hotspot." />
+  <meta name="keywords" content="labdrop features, multi source file transfer, labdrop visual guide, share lab files to phone, qr code file sharing, offline hotspot file transfer" />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://labdrop.online/features.html" />
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
+
+  <!-- Mobile Web App Meta -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Features" />
+  <meta name="application-name" content="LabDrop" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LabDrop" />
+  <meta property="og:url" content="https://labdrop.online/features.html" />
+  <meta property="og:title" content="LabDrop Features &amp; Visual Guide — Combine Multiple Sources &amp; Send Together" />
+  <meta property="og:description" content="Complete visual walkthrough and architecture overview of LabDrop multi-source transfers, live SSE append, PIN protection, LabDrop AI, and offline Android mode." />
+  <meta property="og:image" content="https://labdrop.online/labdroplogo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://labdrop.online/features.html" />
+  <meta name="twitter:title" content="LabDrop Features &amp; Visual Guide" />
+  <meta name="twitter:description" content="Complete visual walkthrough and architecture overview of LabDrop." />
+  <meta name="twitter:image" content="https://labdrop.online/labdroplogo.png" />
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Zero-FOUC Render Guard & App Detection -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link,
+    html.is-android-app footer.footer {
+      display: none !important;
+    }
+    .features-page-header-actions {
+      display: flex;
+      gap: var(--space-md);
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    @media (max-width: 640px) {
+      .header__container {
+        padding: 0 12px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+      }
+      .header__brand {
+        flex-shrink: 0 !important;
+      }
+      .brand__header-logo {
+        height: 36px !important;
+        width: 90px !important;
+        max-width: 90px !important;
+        object-fit: contain !important;
+      }
+      .features-page-header-actions {
+        gap: 10px !important;
+      }
+      .features-page-header-actions .nav-link {
+        font-size: 0.82rem !important;
+        padding: 4px 2px !important;
+        white-space: nowrap !important;
+      }
+      .features-hide-xs {
+        display: none !important;
+      }
+      .page-wrapper {
+        padding-top: var(--space-lg) !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+
+  <link rel="preload" as="style" href="/css/style.css?v=9.5" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=9.5" />
+  <script src="/js/site-config.js"></script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <header class="header">
+    <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+
+      <nav class="header__nav" aria-label="Features Page Navigation">
+        <div class="features-page-header-actions">
+          <a href="/" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/features.html" class="nav-link features-hide-xs" style="text-decoration: none; font-weight: 600; color: var(--color-primary-dark);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/whats-new.html" class="nav-link features-hide-xs" style="text-decoration: none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-btn--hide-xs nav-get-app-link" title="Download LabDrop Android App">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-wrapper" style="padding-top: var(--space-2xl);">
+    <main class="main-area">
+      <div class="guide-section-wrap" aria-label="LabDrop Features Overview and Visual Guide">
+
+        <article class="guide-hero-card">
+          <div class="guide-kicker">Interactive Feature Explorer</div>
+          <h1 style="font-size: clamp(1.5rem, 2.8vw, 2.05rem); line-height: 1.25; margin: 0 0 8px 0; color: #1F2937;">LabDrop Features — Pick What You Want to Do</h1>
+          <p class="guide-lead" style="margin-bottom: 6px;">
+            Switch tabs below to explore <strong>Instant File Sharing</strong>, <strong>Lab Hub &amp; Private Classes</strong>, <strong>LabDrop AI &amp; Viva</strong>, or <strong>Zero-Internet Offline APK</strong> in under 30 seconds.
+          </p>
+        </article>
+
+        <!-- Option 1 + 3: Goal-Based Tabs & Auto-Playing Visual Preview Stage -->
+        <section class="guide-spotlight-shell" data-lab-explorer aria-label="Interactive Feature Explorer and Animated Walkthrough">
+          <div class="guide-goal-tabs" role="tablist" aria-label="Choose Feature Category">
+            <button type="button" class="guide-goal-tab active" data-goal-tab="share" role="tab" aria-selected="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> Instant Share</button>
+            <button type="button" class="guide-goal-tab" data-goal-tab="hub" role="tab" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Lab Hub &amp; Classes</button>
+            <button type="button" class="guide-goal-tab" data-goal-tab="ai" role="tab" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg> LabDrop AI &amp; Viva</button>
+            <button type="button" class="guide-goal-tab" data-goal-tab="offline" role="tab" aria-selected="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg> Offline Mode (APK)</button>
+          </div>
+
+          <div class="guide-mini-steps" data-explorer-steps style="margin-top: 14px;"></div>
+
+          <div class="guide-story-stage">
+            <div class="guide-story-progress-track"><div class="guide-story-progress-fill" data-story-progress></div></div>
+            <div class="guide-story-topbar">
+              <div class="guide-story-title-group">
+                <span class="guide-story-step-pill" data-story-badge>STEP 1 / 7</span>
+                <p class="guide-story-caption" data-story-caption>Combine files from folders, clipboard screenshots (Ctrl+V), and Add Text snippets.</p>
+              </div>
+              <div class="guide-story-controls">
+                <button type="button" class="guide-story-ctrl-btn" data-story-prev aria-label="Previous step">&larr; Prev</button>
+                <button type="button" class="guide-story-ctrl-btn" data-story-toggle aria-pressed="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg> <span>Pause</span></button>
+                <button type="button" class="guide-story-ctrl-btn" data-story-next aria-label="Next step">Next &rarr;</button>
+              </div>
+            </div>
+            <div class="guide-story-viewport" data-story-viewport></div>
+            <div class="guide-thumbs-strip" data-story-thumbs></div>
+          </div>
+        </section>
+
+        <!-- Collapsible Deep-Dive Reference (Clean for users, rich structured HTML for search & AdSense) -->
+        <div class="guide-deepdive-stack">
+          <details class="guide-accordion">
+            <summary class="guide-accordion-summary">
+              <div class="guide-summary-left">
+                <span class="guide-icon-badge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+                <div class="guide-summary-text">
+                  <span class="guide-summary-heading">Compare LabDrop Transfer Modes</span>
+                  <span class="guide-summary-sub">Quick Transfer (30m) vs Save for Later (7d) vs Offline Direct (APK)</span>
+                </div>
+              </div>
+              <div class="guide-summary-right">
+                <span class="guide-toggle-pill"><span class="guide-toggle-label">Compare</span> <span class="guide-chevron">&#9662;</span></span>
+              </div>
+            </summary>
+            <div class="guide-accordion-content">
+              <div class="guide-compare-table-wrap" style="margin-top: 0;">
+                <table class="guide-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Feature</th>
+                      <th>Quick Transfer (Web)</th>
+                      <th>Save for Later (Account)</th>
+                      <th>Offline Mode (Android APK)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Login Required</strong></td>
+                      <td>No (Zero sign-up)</td>
+                      <td>Yes (Manage across devices)</td>
+                      <td>No (Sender uses Android app)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Retention / Expiry</strong></td>
+                      <td>30 minutes (Extendable +15m)</td>
+                      <td>7 days in Saved Transfers</td>
+                      <td>Active while server stays open</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Internet Needed</strong></td>
+                      <td>Yes (Cloud CDN / HTTPS)</td>
+                      <td>Yes (Cloud storage)</td>
+                      <td>Zero internet (Mobile Hotspot / Wi-Fi)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Max Limits</strong></td>
+                      <td>250 MB / file &middot; 1 GB total &middot; 30 files</td>
+                      <td>250 MB / file &middot; 1 GB total &middot; 30 files</td>
+                      <td>Local LAN speed over device hotspot</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Live Add Files &amp; PIN</strong></td>
+                      <td>Yes (SSE live sync + optional PIN)</td>
+                      <td>Yes (Manage &amp; append files)</td>
+                      <td>Yes (Direct local live updates)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+          <details class="guide-accordion">
+            <summary class="guide-accordion-summary">
+              <div class="guide-summary-left">
+                <span class="guide-icon-badge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+                <div class="guide-summary-text">
+                  <span class="guide-summary-heading">All Core Capabilities &amp; Technical Breakdown</span>
+                  <span class="guide-summary-sub">Multi-source batching, Live SSE Append, Class Spaces, Health Shield, AI &amp; Offline Hotspot</span>
+                </div>
+              </div>
+              <div class="guide-summary-right">
+                <span class="guide-toggle-pill"><span class="guide-toggle-label">Details</span> <span class="guide-chevron">&#9662;</span></span>
+              </div>
+            </summary>
+            <div class="guide-accordion-content">
+              <p class="guide-lead-text"><strong>LabDrop</strong> (labdrop.online) helps computer science students and campus lab teams move programs, lab records, PDFs, screenshots, and notes across machines without logging into personal drives on shared PCs.</p>
+              <div class="guide-pillars-grid">
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">Multi-Source Queue</span>
+                  <h3>Add from Multiple Sources, Send at a Go</h3>
+                  <p>Combine repeated <strong>Select Files</strong> picks, drag-and-drop batches across folders, <strong>Ctrl + V</strong> clipboard screenshots, <strong>Add Text</strong> snippets, or Android Share Sheet into one transfer (up to 30 files, 250 MB/file, 1 GB total).</p>
+                </div>
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">Live SSE Sync</span>
+                  <h3>Mid-Transfer + Add Files</h3>
+                  <p>Already shared your QR code? Click <strong>+ Add Files</strong> inside Included Items to append missing code or outputs under the exact same link—receivers see items arrive live without refreshing.</p>
+                </div>
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">Lab Hub &amp; Classes</span>
+                  <h3>Class Spaces, Alerts &amp; Gemini Remix</h3>
+                  <p>Join or create PIN-protected friend classes synced to <strong>My Classes</strong>, request missing experiments with instant closed-tab/Android FCM push alerts, rely on Health Shield syntax verification, and personalize working code with <strong>Gemini Remix</strong>.</p>
+                </div>
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">Privacy &amp; Control</span>
+                  <h3>Quick 30m / 7-Day Modes &amp; 6-Digit PIN</h3>
+                  <p>Pick auto-expiring 30-minute Quick Transfers (with one-click <strong>+15m</strong> extend) or 7-day account saves, choose readable custom transfer codes, and lock sensitive labs behind a 6-digit PIN.</p>
+                </div>
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">AI Study Studio</span>
+                  <h3>Printable Lab Records &amp; Viva Drill</h3>
+                  <p>Convert code, PDFs, or screenshots into structured <strong>AI Lab Records</strong> ready for PDF printing, or launch interactive 5-question graded <strong>Viva Examiner Drills</strong>.</p>
+                </div>
+                <div class="guide-pillar">
+                  <span class="guide-feature-tag">Offline APK</span>
+                  <h3>Zero-Internet Hotspot Transfers</h3>
+                  <p>Use the signed LabDrop Android APK to launch an on-device HTTP server over mobile hotspot or campus Wi-Fi so laptops download cleanly in any browser without internet access.</p>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="guide-accordion">
+            <summary class="guide-accordion-summary">
+              <div class="guide-summary-left">
+                <span class="guide-icon-badge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></span>
+                <div class="guide-summary-text">
+                  <span class="guide-summary-heading">End-to-End Architecture Diagram</span>
+                  <span class="guide-summary-sub">Cloud CDN + SSE live sync + Offline Android hotspot path</span>
+                </div>
+              </div>
+              <div class="guide-summary-right">
+                <span class="guide-toggle-pill"><span class="guide-toggle-label">Diagram</span> <span class="guide-chevron">&#9662;</span></span>
+              </div>
+            </summary>
+            <div class="guide-accordion-content">
+              <div class="guide-svg-frame">
+                <svg viewBox="0 0 880 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LabDrop workflow architecture diagram showing upload, transfer modes, QR share, live append, and offline APK mode">
+                  <rect x="0" y="0" width="880" height="302" rx="12" fill="#FAF5E8" />
+                  <rect x="14" y="20" width="186" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+                  <rect x="26" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+                  <text x="38" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">1</text>
+                  <text x="58" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Stage Inputs</text>
+                  <text x="26" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Drag or pick up to 30 files</text>
+                  <text x="26" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Paste Ctrl+V screenshots</text>
+                  <text x="26" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Organize folders &amp; text</text>
+                  <line x1="204" y1="77" x2="232" y2="77" stroke="#D97706" stroke-width="2.2" />
+                  <polygon points="230,71 241,77 230,83" fill="#D97706" />
+                  <rect x="242" y="20" width="188" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+                  <rect x="254" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+                  <text x="266" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">2</text>
+                  <text x="286" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Configure Drop</text>
+                  <text x="254" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Quick Transfer (30 mins)</text>
+                  <text x="254" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Save for Later (7 days)</text>
+                  <text x="254" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Custom code + 6-digit PIN</text>
+                  <line x1="434" y1="77" x2="462" y2="77" stroke="#D97706" stroke-width="2.2" />
+                  <polygon points="460,71 471,77 460,83" fill="#D97706" />
+                  <rect x="472" y="20" width="188" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+                  <rect x="484" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+                  <text x="496" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">3</text>
+                  <text x="516" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Share &amp; Extend</text>
+                  <text x="484" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Instant QR &amp; short URL</text>
+                  <text x="484" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; One-tap +15m extend</text>
+                  <text x="484" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; + Add Files mid-session</text>
+                  <line x1="664" y1="77" x2="692" y2="77" stroke="#D97706" stroke-width="2.2" />
+                  <polygon points="690,71 701,77 690,83" fill="#D97706" />
+                  <rect x="702" y="20" width="164" height="114" rx="12" fill="#FFFDF8" stroke="#D4A843" stroke-width="1.8" />
+                  <rect x="714" y="32" width="24" height="22" rx="6" fill="#FFD166" />
+                  <text x="726" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#1F2937">4</text>
+                  <text x="745" y="47" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#1F2937">Receive &amp; Prep</text>
+                  <text x="714" y="71" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Real-time SSE updates</text>
+                  <text x="714" y="90" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; Preview &amp; bundle ZIP</text>
+                  <text x="714" y="109" font-family="Inter, sans-serif" font-size="11.5" fill="#4B5563">&bull; AI Lab Record / Viva Prep</text>
+                  <rect x="14" y="162" width="416" height="120" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" />
+                  <text x="30" y="189" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#065F46">Offline Hotspot Mode (LabDrop Android App)</text>
+                  <text x="30" y="213" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">&bull; Starts a local HTTP transfer server directly on your phone</text>
+                  <text x="30" y="233" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">&bull; Zero internet data or college LAN proxy restrictions needed</text>
+                  <text x="30" y="253" font-family="Inter, sans-serif" font-size="11.5" fill="#047857">&bull; Nearby laptops scan the screen QR &amp; download in any browser</text>
+                  <rect x="472" y="162" width="394" height="120" rx="12" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.6" />
+                  <text x="488" y="189" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#92400E">Privacy &amp; Auto-Expiry Protection</text>
+                  <text x="488" y="213" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">&bull; Zero email/Drive login left behind on shared lab desktops</text>
+                  <text x="488" y="233" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">&bull; Ephemeral drops automatically wipe from storage on expiry</text>
+                  <text x="488" y="253" font-family="Inter, sans-serif" font-size="11.5" fill="#78350F">&bull; Optional 6-digit PIN shields sensitive code &amp; lab reports</text>
+                </svg>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="guide-cta-bar">
+          <div>
+            <strong style="display: block; color: #1F2937; font-size: 1rem;">Ready to drop files or search quick answers?</strong>
+            <span style="color: #4B5563; font-size: 0.88rem;">Jump back to the workspace or open the searchable Cheat Sheet &amp; FAQ.</span>
+          </div>
+          <div class="guide-cta-links">
+            <a href="/" class="btn btn--primary btn--sm" style="text-decoration: none;">Open Workspace &rarr;</a>
+            <a href="/how-to-use.html" class="btn btn--outline btn--sm" style="text-decoration: none;">Search Cheat Sheet</a>
+            <a href="/community.html" class="btn btn--outline btn--sm" style="text-decoration: none;">Lab Hub</a>
+            <a href="/app.html" class="btn btn--outline btn--sm nav-get-app-link" style="text-decoration: none;">Android App</a>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security</a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms</a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback</a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.7" defer></script>
+  <script src="/js/bg.js?v=2.5" defer></script>
+  <script src="/js/guides.js?v=1.0" defer></script>
+</body>
+</html>

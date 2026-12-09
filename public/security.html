@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -25,7 +25,7 @@
   <!-- Resource Preconnect Hints -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
@@ -44,7 +44,69 @@
   <link rel="manifest" href="/manifest.json" />
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/css/style.css?v=6.9" />
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=9.4" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=9.4" />
   <script src="/js/site-config.js" defer></script>
 
   <style>
@@ -140,15 +202,24 @@
       <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
         <picture>
           <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
-          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="async" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
         </picture>
       </a>
       
       <nav class="header__nav" id="mainNav">
         <div style="display: flex; gap: var(--space-md); align-items: center; flex-wrap: wrap;">
-          <a href="/" class="nav-link" style="text-decoration: none;">Home</a>
-          <a href="/whats-new.html" class="nav-link" style="text-decoration: none;">What's New</a>
-          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">How to Use</a>
+          <a href="/" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="nav-link" style="text-decoration: none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
         </div>
       </nav>
     </div>
@@ -233,8 +304,8 @@
         </p>
         <ul>
           <li><strong>Lead Developer:</strong> Yuvaan Kaarthikeyaa Adulapuram</li>
-          <li><strong>Email:</strong> <a href="mailto:yuvaankaarthikeyaa.1206@gmail.com">yuvaankaarthikeyaa.1206@gmail.com</a></li>
-          <li><strong>Repository:</strong> <a href="https://github.com/karthik008-cod" target="_blank" rel="noopener noreferrer">github.com/karthik008-cod</a></li>
+          <li><strong>Email:</strong> <a href="mailto:yuvaan.creates@gmail.com">yuvaan.creates@gmail.com</a></li>
+          <li><strong>Repository:</strong> <a href="https://github.com/karthik008-cod/LabDrop" target="_blank" rel="noopener noreferrer">github.com/karthik008-cod/LabDrop</a></li>
         </ul>
       </div>
     </main>
@@ -245,20 +316,30 @@
     <div class="footer-modern-wrap">
       <nav class="footer-grouped-nav" aria-label="Footer Navigation">
         <div class="footer-pill-group">
-          <a href="/about.html" class="footer-pill-link">About</a>
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
           <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
-          <a href="/security.html" class="footer-pill-link" style="color: var(--color-primary-dark) !important; font-weight: 700;">Security</a>
+          <a href="/security.html" class="footer-pill-link" style="color: var(--color-primary-dark) !important; font-weight: 700;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
         </div>
         <div class="footer-pill-group">
-          <a href="/privacy.html" class="footer-pill-link">Privacy</a>
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
           <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
-          <a href="/terms.html" class="footer-pill-link">Terms</a>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
         </div>
         <div class="footer-pill-group">
-          <a href="/contact.html" class="footer-pill-link">Contact</a>
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
           <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
-          <a href="https://github.com/karthik008-cod" target="_blank" rel="noopener noreferrer" class="footer-pill-link">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>GitHub
+          <a href="/feedback.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
           </a>
         </div>
       </nav>
@@ -266,7 +347,7 @@
     </div>
   </footer>
 
-  <script src="/js/dialogs.js" defer></script>
+  <script src="/js/dialogs.js?v=1.7" defer></script>
 </body>
 </html>
 

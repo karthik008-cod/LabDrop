@@ -21,6 +21,8 @@ const jwt = require('jsonwebtoken');
 const storage = require('./storage');
 const mongoose = require('mongoose');
 const aiService = require('./ai-service');
+const hubHealth = require('./hub-health');
+const { createHubModule } = require('./hub-service');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'labdrop-super-secret-jwt-key';
 
@@ -311,13 +313,20 @@ const app = express();
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, x-transfer-pin, x-receiver-lat, x-receiver-lon');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, x-transfer-pin, x-receiver-lat, x-receiver-lon, x-space-pin, x-labdrop-device');
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200);
   }
   next();
 });
-app.use(compression());
+app.use(compression({
+  filter: (req, res) => {
+    if (req.path && req.path.endsWith('/events')) {
+      return false;
+    }
+    return compression.filter(req, res);
+  }
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -339,9 +348,15 @@ let analyticsLoaded = false;
 
 const RESET_MIGRATION_VERSION = 'v4_genuine_real_visitors_clean';
 
-// Initialize analytics from DB
+// Initialize analytics from DB (wait until MongoDB is connected so restarts never overwrite historical totals with 0)
 async function initAnalytics() {
   try {
+    const connected = await storage.ensureDbConnected(12000);
+    if (!connected || !storage.isDbConnected()) {
+      console.warn('[System] MongoDB not ready yet; deferring analytics initialization...');
+      setTimeout(initAnalytics, 5000);
+      return;
+    }
     const stats = await storage.analytics.get();
     analytics.totalTransfersCreated = stats.totalTransfersCreated || 0;
     analytics.totalFilesUploaded = stats.totalFilesUploaded || 0;
@@ -376,7 +391,7 @@ function scheduleAnalyticsSave() {
   if (analyticsSaveTimeout) return;
   analyticsSaveTimeout = setTimeout(async () => {
     analyticsSaveTimeout = null;
-    if (!analyticsLoaded) return;
+    if (!analyticsLoaded || !storage.isDbConnected()) return;
     try {
       await storage.analytics.set({
         id: 'global',
@@ -430,13 +445,24 @@ app.get('/sitemap.xml', (req, res) => {
 
 app.get('/ads.txt', (req, res) => {
   res.type('text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   res.sendFile(path.join(__dirname, 'public', 'ads.txt'));
 });
 
+app.get('/app-ads.txt', (req, res) => {
+  res.type('text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(__dirname, 'public', 'app-ads.txt'));
+});
+
 // Dynamic site configuration from environment variables
+function getSupportContactEmail() {
+  return (process.env.CONTACT_EMAIL || process.env.SUPPORT_EMAIL || process.env.EMAIL || 'yuvaan.creates@gmail.com').trim();
+}
+
 function getSiteConfig() {
   return {
-    contactEmail: process.env.CONTACT_EMAIL || process.env.SUPPORT_EMAIL || process.env.EMAIL || 'yuvaankaarthikeyaa.1206@gmail.com',
+    contactEmail: getSupportContactEmail(),
     portfolioUrl: (process.env.PORTFOLIO_URL || process.env.PORTFOLIO_LINK || process.env.PORTFOLIO || '').trim()
   };
 }
@@ -452,6 +478,35 @@ app.get('/api/config', (req, res) => {
   res.json(getSiteConfig());
 });
 
+let cachedApkMeta = null;
+
+app.get('/api/app-info', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  const apkPath = path.join(__dirname, 'public', 'download', 'LabDrop.apk');
+  try {
+    if (!fs.existsSync(apkPath)) {
+      cachedApkMeta = null;
+      return res.status(404).json({ available: false });
+    }
+    const stat = fs.statSync(apkPath);
+    const cacheKey = `${stat.size}:${stat.mtimeMs}`;
+    let hash = cachedApkMeta && cachedApkMeta.key === cacheKey ? cachedApkMeta.sha256 : null;
+    if (!hash) {
+      hash = crypto.createHash('sha256').update(fs.readFileSync(apkPath)).digest('hex');
+      cachedApkMeta = { key: cacheKey, sha256: hash };
+    }
+    res.json({
+      available: true,
+      version: '1.2.7',
+      sizeBytes: stat.size,
+      sha256: hash,
+      downloadUrl: '/download/LabDrop.apk'
+    });
+  } catch (err) {
+    res.status(500).json({ available: false, error: 'Could not read APK metadata.' });
+  }
+});
+
 // Serve static files from public/ with optimized caching & compression
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1d',
@@ -462,6 +517,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
     } else if (filePath.endsWith('.css') || filePath.endsWith('.js')) {
       // CSS & JS assets: immediate revalidation to prevent stale caching during updates
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (filePath.endsWith('.apk')) {
+      // Android APK downloads: always serve latest version with valid Android MIME type
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      res.setHeader('Content-Disposition', 'attachment; filename="LabDrop.apk"');
     } else if (filePath.endsWith('.html') || filePath.endsWith('manifest.json')) {
       // HTML documents revalidate
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -1096,13 +1156,178 @@ function optionalAuth(req, res, next) {
   next();
 }
 
+const RESET_OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const RESET_OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
+const RESET_OTP_MAX_ATTEMPTS = 5;
+const RESET_IP_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const RESET_IP_MAX_REQUESTS = 10;
+const FEEDBACK_IP_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const FEEDBACK_IP_MAX_REQUESTS = 12;
+const resetIpRequestLog = new Map();
+const feedbackIpRequestLog = new Map();
+
+function normalizeAuthEmail(rawEmail) {
+  if (!rawEmail || typeof rawEmail !== 'string') return '';
+  return correctEmailTypos(rawEmail.trim().toLowerCase());
+}
+
+function hashResetSecret(email, secret) {
+  return crypto
+    .createHmac('sha256', JWT_SECRET)
+    .update(`${email}:${String(secret || '').trim()}`)
+    .digest('hex');
+}
+
+function constantTimeHexEqual(hexA, hexB) {
+  if (!hexA || !hexB || typeof hexA !== 'string' || typeof hexB !== 'string') return false;
+  const bufA = Buffer.from(hexA, 'hex');
+  const bufB = Buffer.from(hexB, 'hex');
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function checkSlidingIpLimit(logMap, ipKey, windowMs, maxRequests) {
+  const now = Date.now();
+  const key = String(ipKey || 'unknown');
+  const recent = (logMap.get(key) || []).filter(ts => (now - ts) < windowMs);
+  if (recent.length >= maxRequests) {
+    logMap.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  logMap.set(key, recent);
+  if (logMap.size > 500) {
+    for (const [k, list] of logMap.entries()) {
+      if (list.every(ts => (now - ts) >= windowMs)) {
+        logMap.delete(k);
+      }
+    }
+  }
+  return true;
+}
+
+function checkResetIpThrottle(ipKey) {
+  return checkSlidingIpLimit(resetIpRequestLog, ipKey, RESET_IP_WINDOW_MS, RESET_IP_MAX_REQUESTS);
+}
+
+function escapeEmailHtml(val) {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function sendBrevoEmail({ toEmail, toName, subject, htmlContent, textContent, replyTo }) {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || '').trim();
+  const senderName = (process.env.BREVO_SENDER_NAME || 'LabDrop').trim();
+
+  if (!apiKey || !senderEmail) {
+    throw new Error('Email service is not configured on the server.');
+  }
+
+  const payload = {
+    sender: { name: senderName, email: senderEmail },
+    to: [{ email: toEmail, ...(toName ? { name: toName } : {}) }],
+    subject,
+    htmlContent,
+    textContent
+  };
+  if (replyTo && replyTo.email) {
+    payload.replyTo = {
+      email: replyTo.email,
+      ...(replyTo.name ? { name: replyTo.name } : {})
+    };
+  }
+
+  const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': apiKey
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!brevoRes.ok) {
+    const errBody = await brevoRes.json().catch(() => ({}));
+    console.error('[Brevo] Failed to send email:', brevoRes.status, errBody.message || errBody.code || '');
+    throw new Error('Could not send email right now. Please try again shortly.');
+  }
+}
+
+async function sendBrevoOtpEmail(toEmail, otp) {
+  const htmlContent = `
+    <div style="margin:0;padding:24px;background:#FAF5E8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1F2937;">
+      <div style="max-width:460px;margin:0 auto;background:#FFFDF8;border:1.5px solid #E5DEC9;border-top:4px solid #F59E0B;border-radius:14px;padding:28px 24px;">
+        <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:8px;">LabDrop Password Reset</div>
+        <p style="margin:0 0 18px 0;font-size:14px;line-height:1.55;color:#4B5563;">
+          Use the verification code below to reset your LabDrop account password. This code expires in <strong>10 minutes</strong>.
+        </p>
+        <div style="background:#FEF3C7;border:1.5px dashed #F59E0B;border-radius:10px;padding:16px;text-align:center;margin:0 0 18px 0;">
+          <span style="font-family:monospace;font-size:30px;font-weight:800;letter-spacing:8px;color:#92400E;">${otp}</span>
+        </div>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#6B7280;">
+          If you did not request a password reset for your LabDrop account, you can safely ignore this email. Your password will remain unchanged.
+        </p>
+      </div>
+    </div>
+  `.trim();
+
+  const textContent = `Your LabDrop password reset code is: ${otp}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.`;
+
+  await sendBrevoEmail({
+    toEmail,
+    subject: `Your LabDrop Password Reset Code: ${otp}`,
+    htmlContent,
+    textContent
+  });
+}
+
+async function sendOwnerSubmissionEmail({ heading, subject, rows, replyToEmail, replyToName }) {
+  const ownerEmail = getSupportContactEmail();
+  const rowsHtml = rows
+    .filter(r => r && r.value)
+    .map(r => `
+      <tr>
+        <td style="padding:8px 10px;border-bottom:1px solid #EFE8D8;font-size:13px;font-weight:700;color:#6B7280;width:130px;vertical-align:top;">${escapeEmailHtml(r.label)}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #EFE8D8;font-size:14px;color:#1F2937;white-space:pre-wrap;word-break:break-word;">${escapeEmailHtml(r.value)}</td>
+      </tr>
+    `).join('');
+
+  const htmlContent = `
+    <div style="margin:0;padding:24px;background:#FAF5E8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1F2937;">
+      <div style="max-width:560px;margin:0 auto;background:#FFFDF8;border:1.5px solid #E5DEC9;border-top:4px solid #F59E0B;border-radius:14px;padding:24px;">
+        <div style="font-size:19px;font-weight:800;color:#111827;margin-bottom:14px;">${escapeEmailHtml(heading)}</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${rowsHtml}
+        </table>
+      </div>
+    </div>
+  `.trim();
+
+  const textContent = `${heading}\n\n` + rows
+    .filter(r => r && r.value)
+    .map(r => `${r.label}: ${r.value}`)
+    .join('\n');
+
+  await sendBrevoEmail({
+    toEmail: ownerEmail,
+    toName: 'Yuvaan Kaarthikeyaa',
+    subject,
+    htmlContent,
+    textContent,
+    replyTo: replyToEmail ? { email: replyToEmail, name: replyToName || replyToEmail } : null
+  });
+}
+
 app.post('/api/register', async (req, res) => {
   try {
-    let { email, password } = req.body;
-    if (email) {
-      email = email.trim().toLowerCase();
-      email = correctEmailTypos(email);
-    }
+    let { email, password, rememberDevice } = req.body || {};
+    email = normalizeAuthEmail(email);
     if (!email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Valid email and a password of at least 6 characters required.' });
     }
@@ -1124,20 +1349,27 @@ app.post('/api/register', async (req, res) => {
       createdAt: Date.now()
     });
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
+    const expiresIn = rememberDevice === false ? '12h' : '30d';
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn });
     res.json({ success: true, token, user: { id: user.id, email: user.email } });
   } catch (err) {
     console.error('Register error:', err);
+    if (err && err.code === 11000) {
+      return res.status(409).json({ error: 'Email already registered.' });
+    }
+    if (err && err.code === 'ERR_DB_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Database temporarily unavailable. Please try again in a few seconds.' });
+    }
     res.status(500).json({ error: 'Registration failed: ' + err.message });
   }
 });
 
 app.post('/api/login', async (req, res) => {
   try {
-    let { email, password } = req.body;
-    if (email) {
-      email = email.trim().toLowerCase();
-      email = correctEmailTypos(email);
+    let { email, password, rememberDevice } = req.body || {};
+    email = normalizeAuthEmail(email);
+    if (!email || typeof password !== 'string' || password.length === 0) {
+      return res.status(400).json({ error: 'Email and password are required.' });
     }
     const user = await storage.users.findOne({ email });
     
@@ -1150,10 +1382,295 @@ app.post('/api/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
+    const expiresIn = rememberDevice === false ? '12h' : '30d';
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn });
+    res.json({ success: true, token, user: { id: user.id, email: user.email } });
+  } catch (err) {
+    if (err && err.code === 'ERR_DB_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Database temporarily unavailable. Please try again in a few seconds.' });
+    }
+    res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+app.post('/api/forgot-password/request-otp', async (req, res) => {
+  try {
+    const email = normalizeAuthEmail(req.body && req.body.email);
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    if (!checkResetIpThrottle(req.ip)) {
+      return res.status(429).json({ error: 'Too many password reset requests. Please try again in a few minutes.' });
+    }
+
+    const user = await storage.users.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ error: 'No LabDrop account found for that email address.' });
+    }
+
+    const now = Date.now();
+    const existing = await storage.passwordResets.get(email);
+    if (existing && existing.lastSentAt && (now - existing.lastSentAt) < RESET_OTP_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((RESET_OTP_COOLDOWN_MS - (now - existing.lastSentAt)) / 1000));
+      return res.status(429).json({
+        error: `Please wait ${retryAfterSeconds}s before requesting another code.`,
+        retryAfterSeconds
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    await storage.passwordResets.upsert(email, {
+      otpHash: hashResetSecret(email, otp),
+      expiresAt: now + RESET_OTP_TTL_MS,
+      attempts: 0,
+      lastSentAt: now,
+      resetTokenHash: null,
+      resetTokenExpiresAt: 0
+    });
+
+    try {
+      await sendBrevoOtpEmail(email, otp);
+    } catch (mailErr) {
+      await storage.passwordResets.delete(email);
+      return res.status(502).json({ error: mailErr.message });
+    }
+
+    res.json({
+      success: true,
+      message: 'A 6-digit verification code has been sent to your email.',
+      cooldownSeconds: Math.round(RESET_OTP_COOLDOWN_MS / 1000)
+    });
+  } catch (err) {
+    console.error('[ForgotPassword] Request OTP error:', err);
+    if (err && err.code === 'ERR_DB_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Database temporarily unavailable. Please try again in a few seconds.' });
+    }
+    res.status(500).json({ error: 'Could not start password reset.' });
+  }
+});
+
+app.post('/api/forgot-password/verify-otp', async (req, res) => {
+  try {
+    const email = normalizeAuthEmail(req.body && req.body.email);
+    const otp = String((req.body && req.body.otp) || '').trim();
+    if (!email || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({ error: 'Please enter a valid email and 6-digit code.' });
+    }
+
+    const record = await storage.passwordResets.get(email);
+    const now = Date.now();
+    if (!record || !record.expiresAt || now > record.expiresAt) {
+      if (record) await storage.passwordResets.delete(email);
+      return res.status(400).json({ error: 'Verification code has expired or was not found. Please request a new one.' });
+    }
+
+    if ((record.attempts || 0) >= RESET_OTP_MAX_ATTEMPTS) {
+      await storage.passwordResets.delete(email);
+      return res.status(429).json({ error: 'Too many invalid attempts. Please request a new verification code.' });
+    }
+
+    if (!constantTimeHexEqual(record.otpHash, hashResetSecret(email, otp))) {
+      const nextAttempts = (record.attempts || 0) + 1;
+      if (nextAttempts >= RESET_OTP_MAX_ATTEMPTS) {
+        await storage.passwordResets.delete(email);
+        return res.status(429).json({ error: 'Too many invalid attempts. Please request a new verification code.' });
+      }
+      await storage.passwordResets.upsert(email, { ...record, attempts: nextAttempts });
+      const remaining = RESET_OTP_MAX_ATTEMPTS - nextAttempts;
+      return res.status(400).json({ error: `Incorrect code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.` });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    await storage.passwordResets.upsert(email, {
+      ...record,
+      resetTokenHash: hashResetSecret(email, resetToken),
+      resetTokenExpiresAt: now + RESET_OTP_TTL_MS
+    });
+
+    res.json({ success: true, resetToken });
+  } catch (err) {
+    console.error('[ForgotPassword] Verify OTP error:', err);
+    res.status(500).json({ error: 'Could not verify code.' });
+  }
+});
+
+app.post('/api/forgot-password/reset', async (req, res) => {
+  try {
+    const email = normalizeAuthEmail(req.body && req.body.email);
+    const resetToken = String((req.body && req.body.resetToken) || '').trim();
+    const otp = String((req.body && req.body.otp) || '').trim();
+    const newPassword = String((req.body && req.body.newPassword) || '');
+
+    if (!email || newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+    }
+
+    const record = await storage.passwordResets.get(email);
+    const now = Date.now();
+    if (!record) {
+      return res.status(400).json({ error: 'Reset session expired. Please request a new verification code.' });
+    }
+
+    const tokenValid = Boolean(
+      resetToken &&
+      record.resetTokenHash &&
+      record.resetTokenExpiresAt &&
+      now <= record.resetTokenExpiresAt &&
+      constantTimeHexEqual(record.resetTokenHash, hashResetSecret(email, resetToken))
+    );
+    const otpValid = Boolean(
+      !resetToken &&
+      /^\d{6}$/.test(otp) &&
+      record.expiresAt &&
+      now <= record.expiresAt &&
+      (record.attempts || 0) < RESET_OTP_MAX_ATTEMPTS &&
+      constantTimeHexEqual(record.otpHash, hashResetSecret(email, otp))
+    );
+
+    if (!tokenValid && !otpValid) {
+      return res.status(400).json({ error: 'Invalid or expired verification session. Please request a new code.' });
+    }
+
+    const user = await storage.users.findOne({ email });
+    if (!user) {
+      await storage.passwordResets.delete(email);
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updated = await storage.users.updatePassword(email, passwordHash);
+    if (!updated) {
+      return res.status(500).json({ error: 'Database unavailable. Could not update password right now.' });
+    }
+
+    await storage.passwordResets.delete(email);
     const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ success: true, token, user: { id: user.id, email: user.email } });
   } catch (err) {
-    res.status(500).json({ error: 'Login failed.' });
+    console.error('[ForgotPassword] Reset error:', err);
+    if (err && err.code === 'ERR_DB_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Database temporarily unavailable. Please try again in a few seconds.' });
+    }
+    res.status(500).json({ error: 'Could not reset password.' });
+  }
+});
+
+// --- Frictionless User Feedback (Saves to DB + Sends Direct Brevo Email to Owner) ---
+app.post('/api/feedback', async (req, res) => {
+  try {
+    if (!checkSlidingIpLimit(feedbackIpRequestLog, req.ip, FEEDBACK_IP_WINDOW_MS, FEEDBACK_IP_MAX_REQUESTS)) {
+      return res.status(429).json({ error: 'Too many submissions. Please wait a few minutes and try again.' });
+    }
+
+    const body = req.body || {};
+    const rating = String(body.rating || '').trim().slice(0, 60);
+    const rawTags = Array.isArray(body.tags) ? body.tags : [];
+    const tags = rawTags.map(t => String(t || '').trim().slice(0, 40)).filter(Boolean).slice(0, 10);
+    const message = String(body.message || '').trim().slice(0, 2000);
+    const email = body.email ? normalizeAuthEmail(String(body.email)) : '';
+    const source = String(body.source || 'web').trim().slice(0, 40);
+
+    if (!rating && tags.length === 0 && !message) {
+      return res.status(400).json({ error: 'Please tap a rating, select a tag, or write a quick note.' });
+    }
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address or leave it blank.' });
+    }
+
+    const entry = {
+      id: uuidv4(),
+      kind: 'feedback',
+      rating,
+      tags,
+      name: '',
+      email,
+      subject: '',
+      message,
+      source: source || 'web',
+      createdAt: Date.now()
+    };
+
+    await storage.feedbackMessages.insert(entry);
+
+    const summaryTag = rating || (tags.length ? tags[0] : 'New Note');
+    await sendOwnerSubmissionEmail({
+      heading: 'New LabDrop User Feedback',
+      subject: `[LabDrop Feedback] ${summaryTag}`,
+      rows: [
+        { label: 'Experience', value: rating || '(Not selected)' },
+        { label: 'Highlights', value: tags.length ? tags.join(', ') : '(None selected)' },
+        { label: 'Note', value: message || '(No written comment)' },
+        { label: 'Reply Email', value: email || '(Anonymous — no email provided)' },
+        { label: 'Source', value: entry.source },
+        { label: 'Submitted At', value: new Date(entry.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }
+      ],
+      replyToEmail: email || null
+    });
+
+    res.json({ success: true, message: 'Thank you! Your feedback has been sent directly to the LabDrop team.' });
+  } catch (err) {
+    console.error('[Feedback] Submit error:', err);
+    res.status(502).json({ error: err.message || 'Could not send feedback right now. Please try again.' });
+  }
+});
+
+// --- Direct Contact / Support Submission (Saves to DB + Sends Direct Brevo Email to Owner) ---
+app.post('/api/contact', async (req, res) => {
+  try {
+    if (!checkSlidingIpLimit(feedbackIpRequestLog, req.ip, FEEDBACK_IP_WINDOW_MS, FEEDBACK_IP_MAX_REQUESTS)) {
+      return res.status(429).json({ error: 'Too many messages sent. Please wait a few minutes and try again.' });
+    }
+
+    const body = req.body || {};
+    const name = String(body.name || '').trim().slice(0, 120);
+    const email = body.email ? normalizeAuthEmail(String(body.email)) : '';
+    const subject = String(body.subject || '').trim().slice(0, 160);
+    const message = String(body.message || '').trim().slice(0, 4000);
+    const source = String(body.source || 'web').trim().slice(0, 40);
+
+    if (!message || message.length < 3) {
+      return res.status(400).json({ error: 'Please write a short message so we know how to help.' });
+    }
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address or leave it blank.' });
+    }
+
+    const entry = {
+      id: uuidv4(),
+      kind: 'contact',
+      rating: '',
+      tags: [],
+      name,
+      email,
+      subject,
+      message,
+      source: source || 'web',
+      createdAt: Date.now()
+    };
+
+    await storage.feedbackMessages.insert(entry);
+
+    const subjectLabel = subject || 'Support Message';
+    await sendOwnerSubmissionEmail({
+      heading: 'New LabDrop Contact / Support Message',
+      subject: `[LabDrop Support] ${subjectLabel}`,
+      rows: [
+        { label: 'Name', value: name || '(Not provided)' },
+        { label: 'Reply Email', value: email || '(Not provided)' },
+        { label: 'Subject', value: subjectLabel },
+        { label: 'Message', value: message },
+        { label: 'Source', value: entry.source },
+        { label: 'Submitted At', value: new Date(entry.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }
+      ],
+      replyToEmail: email || null,
+      replyToName: name || email || null
+    });
+
+    res.json({ success: true, message: 'Message sent! We have received your email and will respond soon.' });
+  } catch (err) {
+    console.error('[Contact] Submit error:', err);
+    res.status(502).json({ error: err.message || 'Could not send message right now. Please try again.' });
   }
 });
 
@@ -1321,7 +1838,14 @@ app.post('/api/upload/initiate', optionalAuth, async (req, res) => {
       }
     }
 
-    const isOfflineTransfer = (req.body.isOffline === true || req.body.isOffline === 'true' || !S3_BUCKET_NAME);
+    const requestedOffline = (req.body.isOffline === true || req.body.isOffline === 'true');
+    const reqHost = (req.get('host') || '').toLowerCase();
+    if (requestedOffline && (process.env.RENDER || (!reqHost.includes('localhost') && !reqHost.includes('127.0.0.1')))) {
+      return res.status(400).json({
+        error: 'Offline Direct Transfer is only available in the LabDrop Android App. Download it at https://labdrop.online/app.html'
+      });
+    }
+    const isOfflineTransfer = (requestedOffline || !S3_BUCKET_NAME);
 
     // Generate S3 presigned PUT URLs or local upload URLs for each file
     const files = [];
@@ -1778,9 +2302,140 @@ app.post('/api/upload', optionalAuth, (req, res) => {
   });
 });
 
+// --- Real-Time Transfer Event Subscribers (SSE) ---
+const transferEventSubscribers = new Map(); // transferId -> Set<res>
+
+async function resolveTransferByParam(idOrCode) {
+  if (!idOrCode) return null;
+  let transfer = await storage.transfers.get(idOrCode);
+  if (!transfer && /^[a-z0-9]{4,20}$/i.test(idOrCode)) {
+    transfer = await storage.transfers.findByActiveCode(String(idOrCode).toUpperCase());
+  }
+  return transfer;
+}
+
+function buildPublicTransferPayload(transfer) {
+  const filesList = Array.isArray(transfer.files) ? transfer.files : [];
+  const linksList = Array.isArray(transfer.links) ? transfer.links : [];
+  return {
+    id: transfer.id,
+    shortCode: transfer.shortCode,
+    transferName: transfer.transferName,
+    requirePin: !!transfer.pinHash,
+    isOffline: !!transfer.isOffline,
+    proximity: transfer.proximity ? { enabled: true, radius: transfer.proximity.radius || 25 } : null,
+    files: filesList.map((f) => ({
+      id: f.id,
+      name: f.originalName || f.name,
+      originalName: f.originalName || f.name,
+      customName: f.customName || f.originalName || f.name,
+      size: f.size || 0,
+      category: f.category || 'file',
+      mimeType: f.mimeType || f.mimetype || 'application/octet-stream',
+    })),
+    links: linksList,
+    folderStructure: transfer.folderStructure || {},
+    totalSize: transfer.totalSize || 0,
+    fileCount: filesList.length,
+    linkCount: linksList.length,
+    createdAt: transfer.createdAt,
+    expiresAt: transfer.expiresAt,
+    version: transfer.version || 0,
+  };
+}
+
+function broadcastTransferUpdate(transfer, reason = 'files_added', meta = {}) {
+  if (!transfer || !transfer.id) return;
+  const subs = transferEventSubscribers.get(transfer.id);
+  if (!subs || subs.size === 0) return;
+
+  const payload = JSON.stringify({
+    reason,
+    ...meta,
+    transfer: reason === 'expired' ? null : buildPublicTransferPayload(transfer),
+  });
+
+  for (const clientRes of Array.from(subs)) {
+    try {
+      clientRes.write(`event: ${reason}\ndata: ${payload}\n\n`);
+      if (typeof clientRes.flush === 'function') clientRes.flush();
+      if (reason === 'expired') {
+        subs.delete(clientRes);
+        try { clientRes.end(); } catch (_) {}
+      }
+    } catch (_) {
+      subs.delete(clientRes);
+    }
+  }
+  if (subs.size === 0) {
+    transferEventSubscribers.delete(transfer.id);
+  }
+}
+
+// --- Real-time transfer updates stream (SSE for receivers) ---
+app.get('/api/transfer/:id/events', async (req, res) => {
+  const transfer = await resolveTransferByParam(req.params.id);
+  if (!transfer) {
+    return res.status(404).json({ error: 'Transfer not found or has expired.' });
+  }
+  if (transfer.status === 'PENDING') {
+    return res.status(409).json({ error: 'Transfer upload in progress.' });
+  }
+  if (Date.now() > transfer.expiresAt || transfer.status === 'EXPIRED') {
+    return res.status(410).json({ error: 'This transfer has expired.' });
+  }
+  if (!verifyPin(req, res, transfer)) return;
+
+  const proxCheck = checkTransferProximity(req, transfer);
+  if (!proxCheck.ok) {
+    return res.status(403).json({ error: proxCheck.reason, proximityBlocked: true });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, no-transform');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  if (!transferEventSubscribers.has(transfer.id)) {
+    transferEventSubscribers.set(transfer.id, new Set());
+  }
+  transferEventSubscribers.get(transfer.id).add(res);
+
+  const initialPayload = JSON.stringify({
+    reason: 'ready',
+    transfer: buildPublicTransferPayload(transfer),
+  });
+  res.write(`retry: 1500\nevent: ready\ndata: ${initialPayload}\n\n`);
+  if (typeof res.flush === 'function') res.flush();
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+      if (typeof res.flush === 'function') res.flush();
+    } catch (_) {
+      clearInterval(heartbeat);
+    }
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    const set = transferEventSubscribers.get(transfer.id);
+    if (set) {
+      set.delete(res);
+      if (set.size === 0) transferEventSubscribers.delete(transfer.id);
+    }
+  });
+});
+
 // --- Get transfer details (used by mobile page) ---
 app.get('/api/transfer/:id', async (req, res) => {
-  const transfer = await storage.transfers.get(req.params.id);
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  const transfer = await resolveTransferByParam(req.params.id);
 
   if (!transfer) {
     return res.status(404).json({ error: 'Transfer not found or has expired.' });
@@ -1807,30 +2462,7 @@ app.get('/api/transfer/:id', async (req, res) => {
     });
   }
 
-  res.json({
-    id: transfer.id,
-    shortCode: transfer.shortCode,
-    transferName: transfer.transferName,
-    requirePin: !!transfer.pinHash,
-    isOffline: !!transfer.isOffline,
-    proximity: transfer.proximity ? { enabled: true, radius: transfer.proximity.radius || 25 } : null,
-    files: transfer.files.map((f) => ({
-      id: f.id,
-      name: f.originalName,
-      originalName: f.originalName,
-      customName: f.customName || f.originalName,
-      size: f.size,
-      category: f.category,
-      mimeType: f.mimeType,
-    })),
-    links: transfer.links || [],
-    folderStructure: transfer.folderStructure || {},
-    totalSize: transfer.totalSize,
-    fileCount: transfer.files.length,
-    linkCount: (transfer.links || []).length,
-    createdAt: transfer.createdAt,
-    expiresAt: transfer.expiresAt,
-  });
+  res.json(buildPublicTransferPayload(transfer));
 });
 
 // --- Verify Proximity with Receiver Location ---
@@ -2188,8 +2820,10 @@ app.delete('/api/transfer/:id', optionalAuth, async (req, res) => {
 
   transfer.expiresAt = Date.now() - 1000;
   transfer.status = 'EXPIRED';
+  transfer.version = (transfer.version || 0) + 1;
   await storage.transfers.set(transfer.id, transfer);
-  
+  broadcastTransferUpdate(transfer, 'expired');
+
   res.json({ success: true, message: 'Transfer cancelled and files will be deleted shortly.' });
 });
 
@@ -2218,15 +2852,17 @@ app.post('/api/transfer/:id/extend', async (req, res) => {
     transfer.expiresAt = MAX_EXPIRY;
   }
 
+  transfer.version = (transfer.version || 0) + 1;
   await storage.transfers.set(transfer.id, transfer); // Update storage
+  broadcastTransferUpdate(transfer, 'extended');
 
   res.json({ success: true, expiresAt: transfer.expiresAt });
 });
 
-// --- Append Files to Active Transfer: Initiate (S3 Direct) ---
+// --- Append Files to Active Transfer: Initiate (S3 Direct or Local Fallback) ---
 app.post('/api/transfer/:id/append/initiate', optionalAuth, async (req, res) => {
   try {
-    const transfer = await storage.transfers.get(req.params.id);
+    const transfer = await resolveTransferByParam(req.params.id);
     if (!transfer) {
       return res.status(404).json({ error: 'Transfer not found.' });
     }
@@ -2277,8 +2913,10 @@ app.post('/api/transfer/:id/append/initiate', optionalAuth, async (req, res) => 
       });
     }
 
+    const batchId = uuidv4();
     const pendingFiles = [];
     const presignedFiles = [];
+    const useLocalUpload = Boolean(transfer.isOffline || !S3_BUCKET_NAME);
 
     for (const f of rawFiles) {
       const fileId = uuidv4();
@@ -2287,20 +2925,32 @@ app.post('/api/transfer/:id/append/initiate', optionalAuth, async (req, res) => 
       const s3Key = `${transfer.id}/${storageName}`;
       const contentType = f.type || 'application/octet-stream';
 
-      const putCommand = new PutObjectCommand({
-        Bucket: S3_BUCKET_NAME,
-        Key: s3Key,
-        ContentType: contentType,
-      });
-
-      const uploadUrl = await getSignedUrl(s3Client, putCommand, { expiresIn: 900 });
+      let uploadUrl;
+      if (useLocalUpload) {
+        uploadUrl = `/api/upload/local/${transfer.id}/${storageName}`;
+      } else {
+        try {
+          const putCommand = new PutObjectCommand({
+            Bucket: S3_BUCKET_NAME,
+            Key: s3Key,
+            ContentType: contentType,
+          });
+          uploadUrl = await getSignedUrl(s3Client, putCommand, { expiresIn: 900 });
+        } catch (s3Err) {
+          console.warn('[Append Initiate S3 Warning] Falling back to local upload route:', s3Err.message);
+          uploadUrl = `/api/upload/local/${transfer.id}/${storageName}`;
+        }
+      }
 
       pendingFiles.push({
         id: fileId,
+        batchId,
         originalName: sanitized,
+        customName: sanitized,
         storageName,
         size: Number(f.size) || 0,
         mimetype: contentType,
+        mimeType: contentType,
         category: getFileCategory(sanitized)
       });
 
@@ -2314,13 +2964,15 @@ app.post('/api/transfer/:id/append/initiate', optionalAuth, async (req, res) => 
       });
     }
 
-    transfer.pendingAppends = transfer.pendingAppends || [];
+    // Keep only recent pending batches (drop stale leftover entries beyond 20 files)
+    transfer.pendingAppends = (Array.isArray(transfer.pendingAppends) ? transfer.pendingAppends : []).slice(-20);
     transfer.pendingAppends.push(...pendingFiles);
     await storage.transfers.set(transfer.id, transfer);
 
     res.json({
       success: true,
       transferId: transfer.id,
+      batchId,
       files: presignedFiles
     });
   } catch (err) {
@@ -2329,10 +2981,10 @@ app.post('/api/transfer/:id/append/initiate', optionalAuth, async (req, res) => 
   }
 });
 
-// --- Append Files to Active Transfer: Complete (S3 Direct) ---
+// --- Append Files to Active Transfer: Complete (S3 Direct or Local) ---
 app.post('/api/transfer/:id/append/complete', optionalAuth, async (req, res) => {
   try {
-    const transfer = await storage.transfers.get(req.params.id);
+    const transfer = await resolveTransferByParam(req.params.id);
     if (!transfer) {
       return res.status(404).json({ error: 'Transfer not found.' });
     }
@@ -2346,39 +2998,77 @@ app.post('/api/transfer/:id/append/complete', optionalAuth, async (req, res) => 
     }
     if (!verifyPin(req, res, transfer)) return;
 
-    const pendingList = Array.isArray(transfer.pendingAppends) ? transfer.pendingAppends : [];
+    const allPending = Array.isArray(transfer.pendingAppends) ? transfer.pendingAppends : [];
+    const requestedFileIds = Array.isArray(req.body && req.body.fileIds) ? new Set(req.body.fileIds) : null;
+    const requestedBatchId = (req.body && typeof req.body.batchId === 'string') ? req.body.batchId : null;
+
+    let pendingList = allPending;
+    let remainingPending = [];
+    if (requestedFileIds && requestedFileIds.size > 0) {
+      pendingList = allPending.filter(f => requestedFileIds.has(f.id));
+      remainingPending = allPending.filter(f => !requestedFileIds.has(f.id));
+    } else if (requestedBatchId) {
+      pendingList = allPending.filter(f => !f.batchId || f.batchId === requestedBatchId);
+      remainingPending = allPending.filter(f => f.batchId && f.batchId !== requestedBatchId);
+    }
+
     if (pendingList.length === 0) {
       return res.status(400).json({ error: 'No pending files to append.' });
     }
 
+    const existingIds = new Set((transfer.files || []).map(f => f.id));
     const verifiedAppendedFiles = [];
     for (const f of pendingList) {
-      try {
-        const head = await s3Client.send(new HeadObjectCommand({
-          Bucket: S3_BUCKET_NAME,
-          Key: `${transfer.id}/${f.storageName}`
-        }));
-        if (head.ContentLength) {
-          f.size = head.ContentLength;
+      if (existingIds.has(f.id)) continue;
+      const localPath = path.join(CONFIG.UPLOAD_DIR, transfer.id, f.storageName);
+      if (transfer.isOffline || !S3_BUCKET_NAME || fs.existsSync(localPath)) {
+        try {
+          if (fs.existsSync(localPath)) {
+            f.size = fs.statSync(localPath).size;
+          }
+        } catch (_) {}
+      } else {
+        try {
+          const head = await s3Client.send(new HeadObjectCommand({
+            Bucket: S3_BUCKET_NAME,
+            Key: `${transfer.id}/${f.storageName}`
+          }));
+          if (typeof head.ContentLength === 'number') {
+            f.size = head.ContentLength;
+          }
+        } catch (err) {
+          console.warn(`[Append Complete] Head check note for ${f.storageName}:`, err.message);
         }
-        verifiedAppendedFiles.push(f);
-      } catch (err) {
-        console.warn(`[Append Complete] Head check note for ${f.storageName}:`, err.message);
-        verifiedAppendedFiles.push(f);
       }
+      verifiedAppendedFiles.push({
+        id: f.id,
+        originalName: f.originalName,
+        customName: f.customName || f.originalName,
+        storageName: f.storageName,
+        size: Number(f.size) || 0,
+        mimetype: f.mimetype || f.mimeType || 'application/octet-stream',
+        mimeType: f.mimeType || f.mimetype || 'application/octet-stream',
+        category: f.category || getFileCategory(f.originalName || '')
+      });
     }
 
     transfer.files = transfer.files || [];
     transfer.files.push(...verifiedAppendedFiles);
-    transfer.pendingAppends = [];
+    transfer.pendingAppends = remainingPending;
     transfer.fileCount = transfer.files.length;
     transfer.totalSize = transfer.files.reduce((sum, f) => sum + (f.size || 0), 0);
+    transfer.version = (transfer.version || 0) + 1;
 
     await storage.transfers.set(transfer.id, transfer);
 
     analytics.totalFilesUploaded += verifiedAppendedFiles.length;
     scheduleAnalyticsSave();
     storage.dailyMetrics.recordTransfer(getTodayDateStr(), { filesCount: verifiedAppendedFiles.length, storageBytes: verifiedAppendedFiles.reduce((s, f) => s + (f.size || 0), 0), currentTotals: getCurrentTotals() });
+
+    broadcastTransferUpdate(transfer, 'files_added', {
+      addedCount: verifiedAppendedFiles.length,
+      addedFileIds: verifiedAppendedFiles.map(f => f.id)
+    });
 
     res.json({
       success: true,
@@ -2388,11 +3078,15 @@ app.post('/api/transfer/:id/append/complete', optionalAuth, async (req, res) => 
       fileCount: transfer.files.length,
       totalSize: transfer.totalSize,
       appendedCount: verifiedAppendedFiles.length,
+      version: transfer.version,
       files: transfer.files.map(f => ({
         id: f.id,
         name: f.originalName,
+        originalName: f.originalName,
+        customName: f.customName || f.originalName,
         size: f.size,
-        category: f.category
+        category: f.category,
+        mimeType: f.mimeType || f.mimetype || 'application/octet-stream'
       }))
     });
   } catch (err) {
@@ -2415,7 +3109,7 @@ app.post('/api/transfer/:id/append',
         return res.status(400).json({ error: err.message });
       }
       try {
-        const transfer = await storage.transfers.get(req.params.id);
+        const transfer = await resolveTransferByParam(req.params.id);
         if (!transfer) {
           return res.status(404).json({ error: 'Transfer not found.' });
         }
@@ -2444,7 +3138,11 @@ app.post('/api/transfer/:id/append',
         }
 
         const currentCount = (transfer.files || []).length;
-        if (currentCount + files.length > CONFIG.MAX_FILES_PER_TRANSFER) {
+        const incomingBytes = files.reduce((s, f) => s + (Number(f.size) || (f.buffer ? f.buffer.length : 0)), 0);
+        const currentTotalSize = Number(transfer.totalSize) || 0;
+        const exceedsCount = currentCount + files.length > CONFIG.MAX_FILES_PER_TRANSFER;
+        const exceedsSize = currentTotalSize + incomingBytes > CONFIG.MAX_TOTAL_SIZE;
+        if (exceedsCount || exceedsSize) {
           for (const f of files) {
             if (f.key) {
               try { await s3Client.send(new DeleteObjectsCommand({ Bucket: S3_BUCKET_NAME, Delete: { Objects: [{ Key: f.key }] } })); } catch (_) {}
@@ -2452,7 +3150,11 @@ app.post('/api/transfer/:id/append',
               try { fs.unlinkSync(f.path); } catch (_) {}
             }
           }
-          return res.status(400).json({ error: `Cannot exceed ${CONFIG.MAX_FILES_PER_TRANSFER} files per transfer.` });
+          return res.status(exceedsSize ? 413 : 400).json({
+            error: exceedsSize
+              ? `Total transfer size exceeds the ${Math.round(CONFIG.MAX_TOTAL_SIZE / (1024 * 1024))}MB limit.`
+              : `Cannot exceed ${CONFIG.MAX_FILES_PER_TRANSFER} files per transfer.`
+          });
         }
 
         const addedFiles = await Promise.all(files.map(async (file) => {
@@ -2481,9 +3183,11 @@ app.post('/api/transfer/:id/append',
             return {
               id: fileId,
               originalName: sanitized,
+              customName: sanitized,
               storageName: filename,
               size: size,
               mimetype: file.mimetype,
+              mimeType: file.mimetype,
               category: getFileCategory(sanitized)
             };
           } else if (file.path) {
@@ -2506,9 +3210,11 @@ app.post('/api/transfer/:id/append',
             return {
               id: fileId,
               originalName: sanitized,
+              customName: sanitized,
               storageName: storageName,
               size: file.size,
               mimetype: file.mimetype,
+              mimeType: file.mimetype,
               category: getFileCategory(sanitized)
             };
           } else {
@@ -2528,9 +3234,11 @@ app.post('/api/transfer/:id/append',
             return {
               id: fileId,
               originalName: sanitized,
+              customName: sanitized,
               storageName: storageName,
               size: file.size || (file.buffer ? file.buffer.length : 0),
               mimetype: file.mimetype,
+              mimeType: file.mimetype,
               category: getFileCategory(sanitized)
             };
           }
@@ -2540,11 +3248,17 @@ app.post('/api/transfer/:id/append',
         transfer.files.push(...addedFiles);
         transfer.fileCount = transfer.files.length;
         transfer.totalSize = transfer.files.reduce((sum, f) => sum + (f.size || 0), 0);
+        transfer.version = (transfer.version || 0) + 1;
 
         await storage.transfers.set(transfer.id, transfer);
         analytics.totalFilesUploaded += addedFiles.length;
         scheduleAnalyticsSave();
         storage.dailyMetrics.recordTransfer(getTodayDateStr(), { filesCount: addedFiles.length, storageBytes: addedFiles.reduce((s, f) => s + (f.size || 0), 0), currentTotals: getCurrentTotals() });
+
+        broadcastTransferUpdate(transfer, 'files_added', {
+          addedCount: addedFiles.length,
+          addedFileIds: addedFiles.map(f => f.id)
+        });
 
         res.json({
           success: true,
@@ -2554,13 +3268,16 @@ app.post('/api/transfer/:id/append',
           fileCount: transfer.files.length,
           totalSize: transfer.totalSize,
           appendedCount: addedFiles.length,
+          version: transfer.version,
           files: transfer.files.map(f => ({
             id: f.id,
             name: f.originalName || f.name,
             originalName: f.originalName || f.name,
+            customName: f.customName || f.originalName || f.name,
             storageName: f.storageName,
             size: f.size,
-            category: f.category
+            category: f.category,
+            mimeType: f.mimeType || f.mimetype || 'application/octet-stream'
           }))
         });
       } catch (relayErr) {
@@ -3400,6 +4117,38 @@ app.get('/t/:id', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'transfer.html'));
 });
 
+app.get('/my-classes', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'my-classes.html'));
+});
+
+app.get('/space/:code', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'community.html'));
+});
+
+const hubModule = createHubModule({
+  storage,
+  aiService,
+  hubHealth,
+  multer,
+  s3Client,
+  S3_BUCKET_NAME,
+  GetObjectCommand,
+  PutObjectCommand,
+  DeleteObjectsCommand,
+  archiver,
+  uuidv4,
+  jwt,
+  JWT_SECRET,
+  optionalAuth,
+  checkSlidingIpLimit,
+  hashPin,
+  getFileCategory,
+  sanitizeFilename,
+  BLOCKED_EXTENSIONS,
+  CONFIG
+});
+hubModule.registerRoutes(app);
+
 // --- Server info endpoint ---
 app.get('/api/info', (req, res) => {
   res.json({
@@ -3493,6 +4242,7 @@ async function cleanupExpiredTransfers() {
     if (cleaned > 0) {
       console.log(`[Cleanup] Processed and removed ${cleaned} expired transfer(s).`);
     }
+    await hubModule.cleanupExpiredHubData();
   } catch (err) {
     console.error('[Cleanup] Error during expired transfers cleanup:', err.message || err);
   }
@@ -3517,16 +4267,22 @@ async function cleanupOrphanedS3Files() {
         MaxKeys: 1000
       }));
 
-      const checkItem = (item) => {
+      const checkItem = async (item) => {
+        if (await hubModule.isProtectedHubS3Key(item.Key)) return;
         const transferId = item.Key.split('/')[0];
+        if (transferId === 'hub_blobs') return;
         const lastMod = item.LastModified ? new Date(item.LastModified).getTime() : 0;
         if (!activeTransferIds.has(transferId) && lastMod < twoHoursAgo) {
           orphansToDelete.push({ Key: item.Key, VersionId: item.VersionId });
         }
       };
 
-      if (listRes.Versions) listRes.Versions.forEach(checkItem);
-      if (listRes.DeleteMarkers) listRes.DeleteMarkers.forEach(checkItem);
+      if (listRes.Versions) {
+        for (const v of listRes.Versions) await checkItem(v);
+      }
+      if (listRes.DeleteMarkers) {
+        for (const dm of listRes.DeleteMarkers) await checkItem(dm);
+      }
 
       if (listRes.IsTruncated) {
         keyMarker = listRes.NextKeyMarker;

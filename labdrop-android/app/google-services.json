@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "836355520767",
+    "project_id": "labdrop",
+    "storage_bucket": "labdrop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:836355520767:android:934bfb7dc9ea91d2e674ca",
+        "android_client_info": {
+          "package_name": "online.labdrop.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUt9kz1U1YwYxjdA0rjfKLBWTKLa9aYAI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

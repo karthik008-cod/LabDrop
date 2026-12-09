@@ -3,5 +3,16 @@ uploads/
 .env
 scratch/
 temp/
-public/download/
+public/download/*
+!public/download/LabDrop.apk
+*.jks
+*.keystore
+keystore.properties
+firebase-service-account.json
+*firebase-adminsdk*.json
+local_hub_blobs/
+/Screenshots/
+/LabDrop-Launch*.webp
+/LabDrop-Launch*.mp4
+
 
