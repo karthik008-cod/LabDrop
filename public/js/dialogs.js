@@ -1539,6 +1539,306 @@ window.LabNotify = (function() {
     };
 })();
 
+// ===== ANDROID IN-APP APK AUTO-UPDATER =====
+window.LabAppUpdater = (function() {
+    const DISMISS_KEY = 'labdrop_dismissed_apk_update';
+    const CACHE_KEY = 'labdrop_app_update_cache';
+    const CACHE_TTL_MS = 5 * 60 * 1000;
+    const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
+    let latestRelease = null;
+    let checkInFlight = false;
+    let bannerState = 'idle';
+
+    function isAndroidApp() {
+        return Boolean(
+            window.AndroidBridge ||
+            (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) ||
+            ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080')
+        );
+    }
+
+    function resolveApiBase() {
+        if (!isAndroidApp()) return '';
+        const isLocalApkOrigin = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080';
+        return (isLocalApkOrigin && window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) ||
+            (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) ||
+            'https://labdrop.online';
+    }
+
+    function getInstalledVersion() {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersionInfo === 'function') {
+            try {
+                const parsed = JSON.parse(window.AndroidBridge.getAppVersionInfo() || '{}');
+                if (parsed && (parsed.versionName || parsed.versionCode)) {
+                    return {
+                        versionName: String(parsed.versionName || '').trim(),
+                        versionCode: Number(parsed.versionCode || 0) || 0
+                    };
+                }
+            } catch (_) {}
+        }
+        const cfg = window.LABDROP_CONFIG || {};
+        return {
+            versionName: String(cfg.appVersion || '').trim(),
+            versionCode: Number(cfg.appVersionCode || 0) || 0
+        };
+    }
+
+    function compareSemver(a, b) {
+        const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length, 3);
+        for (let i = 0; i < len; i++) {
+            const va = pa[i] || 0;
+            const vb = pb[i] || 0;
+            if (va > vb) return 1;
+            if (va < vb) return -1;
+        }
+        return 0;
+    }
+
+    function isNewerRelease(installed, latest) {
+        if (!latest || !latest.available) return false;
+        const instCode = Number(installed && installed.versionCode) || 0;
+        const srvCode = Number(latest.versionCode) || 0;
+        if (instCode > 0 && srvCode > 0) {
+            return srvCode > instCode;
+        }
+        if (installed && installed.versionName && latest.version) {
+            return compareSemver(latest.version, installed.versionName) > 0;
+        }
+        return false;
+    }
+
+    function getReleaseTag(info) {
+        return `${String((info && info.version) || '').trim()}:${Number(info && info.versionCode) || 0}`;
+    }
+
+    function isDismissed(tag) {
+        try {
+            const saved = JSON.parse(localStorage.getItem(DISMISS_KEY) || 'null');
+            return Boolean(saved && saved.tag === tag && Number(saved.until) > Date.now());
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function dismissVersion(info) {
+        const target = info || latestRelease;
+        if (target) {
+            try {
+                localStorage.setItem(DISMISS_KEY, JSON.stringify({
+                    tag: getReleaseTag(target),
+                    until: Date.now() + DISMISS_TTL_MS
+                }));
+            } catch (_) {}
+        }
+        const el = document.getElementById('labAppUpdateBanner');
+        if (el) el.remove();
+    }
+
+    function openFallbackPage(info) {
+        if (window.AndroidBridge && typeof window.AndroidBridge.openAppDownloadPage === 'function') {
+            window.AndroidBridge.openAppDownloadPage();
+            return;
+        }
+        const dlOrigin = (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online';
+        const url = (info && info.downloadUrl)
+            ? (info.downloadUrl.startsWith('http') ? info.downloadUrl : `${dlOrigin}/app.html`)
+            : `${dlOrigin}/app.html`;
+        window.open(url, '_blank', 'noopener');
+    }
+
+    function setProgressUi(status, percent, message) {
+        bannerState = status;
+        const banner = document.getElementById('labAppUpdateBanner');
+        if (!banner) return;
+        const barWrap = banner.querySelector('.lab-app-update-progress');
+        const barFill = banner.querySelector('.lab-app-update-progress-fill');
+        const msgEl = banner.querySelector('.lab-app-update-status');
+        const primaryBtn = banner.querySelector('#labAppUpdateInstallBtn');
+        const laterBtn = banner.querySelector('#labAppUpdateLaterBtn');
+
+        if (barWrap && barFill) {
+            if (status === 'downloading' || status === 'installing' || status === 'permission_needed') {
+                barWrap.style.display = 'block';
+                const pct = Math.max(4, Math.min(100, Number(percent) || 0));
+                barFill.style.width = `${pct}%`;
+            } else if (status === 'error') {
+                barWrap.style.display = 'none';
+            }
+        }
+        if (msgEl && message) {
+            msgEl.textContent = message;
+            msgEl.style.display = 'block';
+        }
+        if (primaryBtn) {
+            if (status === 'downloading') {
+                primaryBtn.disabled = true;
+                primaryBtn.textContent = percent > 0 ? `Downloading ${percent}%` : 'Downloading...';
+            } else if (status === 'installing') {
+                primaryBtn.disabled = true;
+                primaryBtn.textContent = 'Opening Installer...';
+                setTimeout(() => {
+                    const b = document.getElementById('labAppUpdateBanner');
+                    if (b && bannerState === 'installing') b.remove();
+                }, 9000);
+            } else if (status === 'permission_needed' || status === 'permission_denied') {
+                primaryBtn.disabled = false;
+                primaryBtn.textContent = 'Allow & Install';
+            } else if (status === 'error') {
+                primaryBtn.disabled = false;
+                primaryBtn.textContent = 'Retry Update';
+            }
+        }
+        if (laterBtn) {
+            laterBtn.disabled = (status === 'downloading');
+        }
+    }
+
+    window.__onAndroidAppUpdateState = function(status, percent, message) {
+        setProgressUi(status, percent, message);
+    };
+
+    function renderUpdateBanner(info) {
+        if (!isAndroidApp() || !info) return;
+        if (document.getElementById('labAppUpdateBanner')) return;
+        document.documentElement.classList.add('is-android-app');
+
+        const sizeMb = info.sizeBytes ? `${(Number(info.sizeBytes) / (1024 * 1024)).toFixed(1)} MB` : '';
+        const verLabel = info.version ? `v${info.version}` : 'New Build';
+
+        const banner = document.createElement('div');
+        banner.id = 'labAppUpdateBanner';
+        banner.className = 'lab-app-update-banner app-only-prompt';
+        banner.setAttribute('role', 'region');
+        banner.setAttribute('aria-label', 'LabDrop App Update Available');
+
+        banner.innerHTML = `
+          <div class="lab-app-update-top">
+            <div class="lab-app-update-title-wrap">
+              <span class="lab-app-update-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              </span>
+              <span class="lab-app-update-title">App Update Available</span>
+              <span class="lab-app-update-pill">${verLabel}${sizeMb ? ` &bull; ${sizeMb}` : ''}</span>
+            </div>
+            <button type="button" class="lab-app-update-close" id="labAppUpdateCloseBtn" aria-label="Dismiss update banner">&times;</button>
+          </div>
+          <p class="lab-app-update-notes"></p>
+          <div class="lab-app-update-progress" style="display:none;"><div class="lab-app-update-progress-fill"></div></div>
+          <div class="lab-app-update-status" style="display:none;"></div>
+          <div class="lab-app-update-actions">
+            <button type="button" class="btn btn--primary btn--sm" id="labAppUpdateInstallBtn">Update Now</button>
+            <button type="button" class="btn btn--outline btn--sm" id="labAppUpdatePageBtn">Open Page</button>
+            <button type="button" class="lab-app-update-later" id="labAppUpdateLaterBtn">Later</button>
+          </div>
+        `;
+
+        const notesEl = banner.querySelector('.lab-app-update-notes');
+        if (notesEl) {
+            notesEl.textContent = (info.releaseNotes && String(info.releaseNotes).trim()) ||
+                'A newer version of LabDrop for Android is ready with latest fixes and features.';
+        }
+
+        const closeBtn = banner.querySelector('#labAppUpdateCloseBtn');
+        const laterBtn = banner.querySelector('#labAppUpdateLaterBtn');
+        const pageBtn = banner.querySelector('#labAppUpdatePageBtn');
+        const installBtn = banner.querySelector('#labAppUpdateInstallBtn');
+
+        if (closeBtn) closeBtn.onclick = () => dismissVersion(info);
+        if (laterBtn) laterBtn.onclick = () => dismissVersion(info);
+        if (pageBtn) pageBtn.onclick = () => openFallbackPage(info);
+        if (installBtn) {
+            installBtn.onclick = () => {
+                if ((bannerState === 'permission_needed' || bannerState === 'permission_denied') &&
+                    window.AndroidBridge && typeof window.AndroidBridge.retryPendingAppUpdateInstall === 'function') {
+                    window.AndroidBridge.retryPendingAppUpdateInstall();
+                    return;
+                }
+                if (window.AndroidBridge && typeof window.AndroidBridge.startAppUpdateInstall === 'function') {
+                    setProgressUi('downloading', 4, 'Starting update download...');
+                    window.AndroidBridge.startAppUpdateInstall(info.downloadUrl || '/download/LabDrop.apk', info.sha256 || '');
+                } else {
+                    openFallbackPage(info);
+                }
+            };
+        }
+
+        document.body.appendChild(banner);
+    }
+
+    async function fetchAppInfo(force = false) {
+        if (!force) {
+            try {
+                const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+                if (cached && cached.data && (Date.now() - Number(cached.ts || 0)) < CACHE_TTL_MS) {
+                    return cached.data;
+                }
+            } catch (_) {}
+        }
+        const apiBase = resolveApiBase();
+        const res = await fetch(`${apiBase}/api/app-info`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        if (data && data.available) {
+            try {
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+            } catch (_) {}
+        }
+        return data;
+    }
+
+    async function checkNow(force = false) {
+        if (!isAndroidApp()) return { available: false, reason: 'not_android_app' };
+        const installed = getInstalledVersion();
+        if (!installed || (!installed.versionCode && !installed.versionName)) {
+            return { available: false, reason: 'no_installed_version' };
+        }
+        if (checkInFlight) return { available: false, reason: 'in_flight' };
+        checkInFlight = true;
+        try {
+            const info = await fetchAppInfo(force);
+            if (!info || !info.available) return { available: false, reason: 'unavailable' };
+            latestRelease = info;
+            if (!isNewerRelease(installed, info)) {
+                return { available: false, reason: 'up_to_date', installed, latest: info };
+            }
+            const tag = getReleaseTag(info);
+            if (!force && isDismissed(tag)) {
+                return { available: true, shown: false, reason: 'dismissed', installed, latest: info };
+            }
+            renderUpdateBanner(info);
+            return { available: true, shown: true, installed, latest: info };
+        } catch (err) {
+            return { available: false, reason: 'network_error', error: err && err.message };
+        } finally {
+            checkInFlight = false;
+        }
+    }
+
+    function initUpdater() {
+        if (!isAndroidApp()) return;
+        document.documentElement.classList.add('is-android-app');
+        setTimeout(() => { checkNow(false); }, 1400);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUpdater);
+    } else {
+        initUpdater();
+    }
+
+    return {
+        checkNow,
+        isNewerRelease,
+        compareSemver,
+        getInstalledVersion,
+        getLatestInfo: () => latestRelease,
+        dismissVersion
+    };
+})();
+
 
 
 

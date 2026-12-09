@@ -2,5 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="outbound_share" path="outbound_share/" />
     <cache-path name="camera_capture" path="camera_capture/" />
+    <cache-path name="apk_updates" path="apk_updates/" />
     <files-path name="uploads" path="uploads/" />
 </paths>

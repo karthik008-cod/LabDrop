@@ -256,18 +256,24 @@ class LabDropServer(
         // 1. Static Configuration for Frontend
         if (uri == "/js/site-config.js") {
             val onlineBase = HubNotificationHelper.DEFAULT_ONLINE_BASE
+            val (appVer, appVerCode) = HubNotificationHelper.getAppVersionInfo(context)
+            val safeVer = JSONObject.quote(appVer)
+            val safeOnline = JSONObject.quote(onlineBase)
             val dynamicConfigJs =
-                "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, onlineApiBase: '$onlineBase', onlineProxyBase: '/online-proxy' };"
+                "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, appVersion: $safeVer, appVersionCode: $appVerCode, onlineApiBase: $safeOnline, onlineProxyBase: '/online-proxy' };"
             return newFixedLengthResponse(Response.Status.OK, "application/javascript; charset=UTF-8", dynamicConfigJs)
         }
 
         // 2. API: Config
         if (uri == "/api/config") {
             val onlineBase = HubNotificationHelper.DEFAULT_ONLINE_BASE
+            val (appVer, appVerCode) = HubNotificationHelper.getAppVersionInfo(context)
             val config = JSONObject().apply {
                 put("contactEmail", "yuvaan.creates@gmail.com")
                 put("portfolioUrl", "")
                 put("isAndroidApp", true)
+                put("appVersion", appVer)
+                put("appVersionCode", appVerCode)
                 put("onlineApiBase", onlineBase)
                 put("onlineProxyBase", "/online-proxy")
             }

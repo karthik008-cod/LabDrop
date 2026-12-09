@@ -479,6 +479,12 @@ app.get('/api/config', (req, res) => {
 });
 
 let cachedApkMeta = null;
+const APP_RELEASE = {
+  version: '1.2.8',
+  versionCode: 16,
+  minSupportedVersionCode: 1,
+  releaseNotes: 'Automatic in-app update alerts & 1-tap APK installer, plus crisp SVG icons across every page.'
+};
 
 app.get('/api/app-info', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
@@ -497,7 +503,10 @@ app.get('/api/app-info', (req, res) => {
     }
     res.json({
       available: true,
-      version: '1.2.7',
+      version: APP_RELEASE.version,
+      versionCode: APP_RELEASE.versionCode,
+      minSupportedVersionCode: APP_RELEASE.minSupportedVersionCode,
+      releaseNotes: APP_RELEASE.releaseNotes,
       sizeBytes: stat.size,
       sha256: hash,
       downloadUrl: '/download/LabDrop.apk'

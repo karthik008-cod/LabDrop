@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,7 +37,6 @@ object HubNotificationHelper {
     private const val KEY_FCM_REG_FINGERPRINT = "hub_fcm_reg_fingerprint"
     private const val KEY_SEEN_NOTIF_IDS = "hub_seen_notif_ids"
     private const val KEY_TEST_NOTIF_TOKEN = "hub_test_notif_token"
-    private const val APP_VERSION_NAME = "1.2.7"
     private const val CHANNEL_ID = "labdrop_hub_alerts"
     private const val JOB_ID = 7401
     internal const val JOB_ID_FAST = 7402
@@ -44,6 +44,25 @@ object HubNotificationHelper {
     private const val FAST_WATCH_WINDOW_MS = 2 * 60 * 60 * 1000L
     const val DEFAULT_ONLINE_BASE = "https://labdrop.online"
     private val testLock = Any()
+
+    fun getAppVersionInfo(context: Context): Pair<String, Long> {
+        return try {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            val verName = pkgInfo.versionName ?: "1.2.8"
+            val verCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
+            Pair(verName, verCode)
+        } catch (_: Exception) {
+            Pair("1.2.8", 16L)
+        }
+    }
 
     fun getOnlineBase(@Suppress("UNUSED_PARAMETER") context: Context): String = DEFAULT_ONLINE_BASE
 
@@ -370,9 +389,10 @@ object HubNotificationHelper {
         var conn: HttpURLConnection? = null
         return try {
             val url = URL("$onlineBase/api/hub/push/fcm/register")
+            val (appVer, _) = getAppVersionInfo(appCtx)
             val payload = JSONObject().apply {
                 put("fcmToken", fcmToken)
-                put("appVersion", APP_VERSION_NAME)
+                put("appVersion", appVer)
                 if (devKey.isNotEmpty()) put("deviceKey", devKey)
             }.toString()
             conn = (url.openConnection() as HttpURLConnection).apply {

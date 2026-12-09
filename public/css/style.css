@@ -9802,3 +9802,130 @@ html:not(.is-android-app) .app-only-prompt {
     padding: 7px 11px;
   }
 }
+
+/* ===== ANDROID IN-APP APK AUTO-UPDATE BANNER ===== */
+html:not(.is-android-app) .lab-app-update-banner {
+  display: none !important;
+}
+
+.lab-app-update-banner {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  z-index: 999985;
+  background: #FFFDF8;
+  border: 1.5px solid #D97706;
+  border-top: 4px solid #F59E0B;
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 32px rgba(17, 24, 39, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lab-app-update-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lab-app-update-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.lab-app-update-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #B45309;
+  flex-shrink: 0;
+}
+
+.lab-app-update-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.lab-app-update-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  color: #92400E;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.lab-app-update-close {
+  background: transparent;
+  border: none;
+  color: #6B7280;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+.lab-app-update-notes {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #4B5563;
+}
+
+.lab-app-update-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #F3EFE4;
+  overflow: hidden;
+}
+
+.lab-app-update-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B, #D97706);
+  transition: width 0.2s ease;
+}
+
+.lab-app-update-status {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #92400E;
+}
+
+.lab-app-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lab-app-update-later {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #6B7280;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}

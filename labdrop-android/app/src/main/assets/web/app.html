@@ -329,7 +329,7 @@
         <div class="app-dl-cta-box">
           <div class="app-dl-meta">
             <div class="app-dl-meta-title">LabDrop.apk (Android 8.0+)</div>
-            <div class="app-dl-meta-specs" id="apkSpecsText">Version 1.2.7 • Official APK package</div>
+            <div class="app-dl-meta-specs" id="apkSpecsText">Version 1.2.8 • Official APK package</div>
           </div>
           <div class="app-dl-actions">
             <a href="/download/LabDrop.apk" download="LabDrop.apk" class="btn btn--primary btn--md" id="downloadApkBtn" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none;">
@@ -426,16 +426,21 @@
   <script src="/js/dialogs.js?v=1.7" defer></script>
   <script>
     (function () {
-      const apiBase = (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp)
-        ? (window.LABDROP_CONFIG.onlineApiBase || 'https://labdrop.online')
+      const isAppOrigin = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '8080';
+      const isApp = Boolean(window.AndroidBridge || (window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp) || isAppOrigin);
+      const apiBase = isApp
+        ? ((isAppOrigin && window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineProxyBase) || (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online')
+        : '';
+      const dlOrigin = isApp
+        ? ((window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) || 'https://labdrop.online')
         : '';
       const specsEl = document.getElementById('apkSpecsText');
       const boxEl = document.getElementById('apkChecksumBox');
       const codeEl = document.getElementById('apkSha256Code');
       const copyBtn = document.getElementById('copySha256Btn');
       const dlBtn = document.getElementById('downloadApkBtn');
-      if (dlBtn && apiBase) {
-        dlBtn.href = `${apiBase}/download/LabDrop.apk`;
+      if (dlBtn && dlOrigin) {
+        dlBtn.href = `${dlOrigin}/download/LabDrop.apk`;
       }
 
       fetch(`${apiBase}/api/app-info`)
