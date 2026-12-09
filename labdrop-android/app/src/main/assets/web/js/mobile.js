@@ -394,9 +394,10 @@
         headers['x-receiver-lon'] = String(verifiedProximityLon);
       }
 
+      const isPeerLanOrigin = !isLocalApkOrigin && !/^(labdrop\.online|www\.labdrop\.online)$/i.test(window.location.hostname || '');
       let res;
       let resolvedApiBase = '';
-      if (IS_ANDROID_APP) {
+      if (IS_ANDROID_APP && !isPeerLanOrigin) {
         try {
           const onlineRes = await fetch(`${ONLINE_API_BASE}/api/transfer/${transferId}`, { headers, cache: 'no-store' });
           if (onlineRes.ok || [401, 403, 410, 429].includes(onlineRes.status)) {

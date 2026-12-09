@@ -480,10 +480,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.2.8',
-  versionCode: 16,
+  version: '1.2.9',
+  versionCode: 17,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Automatic in-app update alerts & 1-tap APK installer, plus crisp SVG icons across every page.'
+  releaseNotes: 'Fixes Android 16/17 Local Network offline transfers, adds offline code discovery across Wi-Fi/Hotspot, and fixes direct peer downloads.'
 };
 
 app.get('/api/app-info', (req, res) => {

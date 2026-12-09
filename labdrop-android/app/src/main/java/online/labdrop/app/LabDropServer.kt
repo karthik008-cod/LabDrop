@@ -1,6 +1,7 @@
 package online.labdrop.app
 
 import android.content.Context
+import android.net.Uri
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,11 +13,18 @@ import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -170,6 +178,69 @@ class LabDropServer(
     private val uploadsDir = File(context.filesDir, "uploads").apply { mkdirs() }
     private val shareCacheDir = File(context.cacheDir, "share_sessions").apply { mkdirs() }
 
+    @Volatile
+    private var udpRunning = false
+    @Volatile
+    private var udpSocket: DatagramSocket? = null
+
+    override fun start(timeout: Int, daemon: Boolean) {
+        super.start(timeout, daemon)
+        startUdpDiscoveryResponder()
+    }
+
+    override fun stop() {
+        udpRunning = false
+        try { udpSocket?.close() } catch (_: Exception) {}
+        udpSocket = null
+        super.stop()
+    }
+
+    private fun startUdpDiscoveryResponder() {
+        if (udpRunning) return
+        udpRunning = true
+        Thread({
+            try {
+                val sock = DatagramSocket(null).apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(41236))
+                }
+                udpSocket = sock
+                val buf = ByteArray(1024)
+                while (udpRunning && !sock.isClosed) {
+                    val pkt = DatagramPacket(buf, buf.size)
+                    sock.receive(pkt)
+                    val msg = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8).trim()
+                    if (!msg.startsWith("LABDROP_FIND:")) continue
+                    val targetCode = msg.removePrefix("LABDROP_FIND:").trim().uppercase()
+                    if (targetCode.isEmpty()) continue
+                    val now = System.currentTimeMillis()
+                    val match = transfers.values.find {
+                        !it.expired && it.expiresAt > now && it.shortCode.equals(targetCode, ignoreCase = true)
+                    } ?: continue
+                    val localIp = NetworkUtils.getLocalIpAddress(context)
+                    val directUrl = "http://$localIp:8080/t/${match.id}"
+                    val replyBytes = JSONObject().apply {
+                        put("found", true)
+                        put("id", match.id)
+                        put("shortCode", match.shortCode)
+                        put("url", directUrl)
+                    }.toString().toByteArray(Charsets.UTF_8)
+                    val replyPkt = DatagramPacket(replyBytes, replyBytes.size, pkt.address, pkt.port)
+                    try { sock.send(replyPkt) } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {
+                // Socket closed cleanly on shutdown or port busy
+            } finally {
+                udpRunning = false
+                try { udpSocket?.close() } catch (_: Exception) {}
+                udpSocket = null
+            }
+        }, "LabDropUdpDiscovery").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
     fun createShareSession(
         files: List<ShareSessionFile>,
         text: String = "",
@@ -236,6 +307,7 @@ class LabDropServer(
     override fun serve(session: IHTTPSession): Response {
         val response = serveInternal(session)
         response.addHeader("Access-Control-Allow-Origin", "*")
+        response.addHeader("Access-Control-Allow-Private-Network", "true")
         response.addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         response.addHeader("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, x-transfer-pin, x-receiver-lat, x-receiver-lon, x-space-pin, x-labdrop-device")
         if ((session.uri.startsWith("/api/") || session.uri.startsWith("/online-proxy/api/")) && !session.uri.endsWith("/events")) {
@@ -253,14 +325,20 @@ class LabDropServer(
             return newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "")
         }
 
+        val hostHdr = (session.headers["host"] ?: "").lowercase()
+        val isLocalWebViewHost = hostHdr.startsWith("127.0.0.1") || hostHdr.startsWith("localhost") || hostHdr.isEmpty()
+
         // 1. Static Configuration for Frontend
         if (uri == "/js/site-config.js") {
             val onlineBase = HubNotificationHelper.DEFAULT_ONLINE_BASE
             val (appVer, appVerCode) = HubNotificationHelper.getAppVersionInfo(context)
             val safeVer = JSONObject.quote(appVer)
             val safeOnline = JSONObject.quote(onlineBase)
-            val dynamicConfigJs =
+            val dynamicConfigJs = if (isLocalWebViewHost) {
                 "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, appVersion: $safeVer, appVersionCode: $appVerCode, onlineApiBase: $safeOnline, onlineProxyBase: '/online-proxy' };"
+            } else {
+                "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: false };"
+            }
             return newFixedLengthResponse(Response.Status.OK, "application/javascript; charset=UTF-8", dynamicConfigJs)
         }
 
@@ -271,13 +349,23 @@ class LabDropServer(
             val config = JSONObject().apply {
                 put("contactEmail", "yuvaan.creates@gmail.com")
                 put("portfolioUrl", "")
-                put("isAndroidApp", true)
-                put("appVersion", appVer)
-                put("appVersionCode", appVerCode)
-                put("onlineApiBase", onlineBase)
-                put("onlineProxyBase", "/online-proxy")
+                put("isAndroidApp", isLocalWebViewHost)
+                if (isLocalWebViewHost) {
+                    put("appVersion", appVer)
+                    put("appVersionCode", appVerCode)
+                    put("onlineApiBase", onlineBase)
+                    put("onlineProxyBase", "/online-proxy")
+                }
             }
             return newJsonResponse(config.toString())
+        }
+
+        // 2c. LAN Peer Offline Discovery & Reachability Probe (only from local WebView)
+        if (uri == "/api/offline/discover" && method == Method.GET && isLocalWebViewHost) {
+            return handleOfflineDiscover(session)
+        }
+        if (uri == "/api/offline/probe" && method == Method.GET && isLocalWebViewHost) {
+            return handleOfflineProbe(session)
         }
 
         // 2b. Same-origin reverse proxy to https://labdrop.online (avoids browser CORS issues in WebView)
@@ -1493,6 +1581,132 @@ class LabDropServer(
                 put("error", "Could not connect to labdrop.online. Please check your internet connection.")
             }.toString()
             newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "application/json; charset=UTF-8", errJson)
+        }
+    }
+
+    private fun handleOfflineDiscover(session: IHTTPSession): Response {
+        val code = (session.parameters["code"]?.firstOrNull() ?: "").trim().uppercase()
+        if (code.length < 3 || !Regex("^[A-Z0-9]{3,20}$").matches(code)) {
+            return newJsonResponse("{\"found\":false}")
+        }
+        val targets = NetworkUtils.getLanDiscoveryTargets(context)
+        val resultRef = AtomicReference<JSONObject?>(null)
+        val latch = CountDownLatch(1)
+
+        // 1. Parallel HTTP probes against Wi-Fi gateway and common hotspot hosts
+        for (host in targets.candidateHosts) {
+            if (targets.selfIps.contains(host)) continue
+            Thread({
+                var conn: HttpURLConnection? = null
+                try {
+                    val probeUrl = URL("http://$host:8080/api/transfer/code/$code")
+                    conn = (probeUrl.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 650
+                        readTimeout = 700
+                    }
+                    if (conn.responseCode == 200) {
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val parsed = JSONObject(body)
+                        val id = parsed.optString("id", "")
+                        if (id.isNotEmpty()) {
+                            val hit = JSONObject().apply {
+                                put("found", true)
+                                put("id", id)
+                                put("shortCode", parsed.optString("shortCode", code))
+                                put("url", "http://$host:8080/t/$id")
+                            }
+                            if (resultRef.compareAndSet(null, hit)) latch.countDown()
+                        }
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    try { conn?.disconnect() } catch (_: Exception) {}
+                }
+            }, "LabDropPeerHttpProbe").start()
+        }
+
+        // 2. UDP broadcast ping across local interfaces
+        Thread({
+            var sock: DatagramSocket? = null
+            try {
+                sock = DatagramSocket().apply {
+                    broadcast = true
+                    soTimeout = 700
+                }
+                val payload = "LABDROP_FIND:$code".toByteArray(Charsets.UTF_8)
+                for (bcast in targets.broadcastAddresses) {
+                    try {
+                        val addr = InetAddress.getByName(bcast)
+                        sock.send(DatagramPacket(payload, payload.size, addr, 41236))
+                    } catch (_: Exception) {}
+                }
+                val deadline = System.currentTimeMillis() + 700L
+                val buf = ByteArray(1024)
+                while (resultRef.get() == null && System.currentTimeMillis() < deadline) {
+                    val pkt = DatagramPacket(buf, buf.size)
+                    sock.receive(pkt)
+                    val senderIp = pkt.address?.hostAddress ?: ""
+                    if (targets.selfIps.contains(senderIp)) continue
+                    val text = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8).trim()
+                    val parsed = try { JSONObject(text) } catch (_: Exception) { null } ?: continue
+                    if (parsed.optBoolean("found", false) && parsed.optString("id", "").isNotEmpty()) {
+                        val resolvedUrl = parsed.optString("url", "").ifEmpty {
+                            "http://$senderIp:8080/t/${parsed.optString("id")}"
+                        }
+                        val hit = JSONObject().apply {
+                            put("found", true)
+                            put("id", parsed.optString("id"))
+                            put("shortCode", parsed.optString("shortCode", code))
+                            put("url", resolvedUrl)
+                        }
+                        if (resultRef.compareAndSet(null, hit)) latch.countDown()
+                        break
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                try { sock?.close() } catch (_: Exception) {}
+            }
+        }, "LabDropUdpDiscover").start()
+
+        try {
+            latch.await(800, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {}
+
+        val hit = resultRef.get()
+        return newJsonResponse(hit?.toString() ?: "{\"found\":false}")
+    }
+
+    private fun handleOfflineProbe(session: IHTTPSession): Response {
+        val rawUrl = (session.parameters["url"]?.firstOrNull() ?: "").trim()
+        if (!rawUrl.startsWith("http://", ignoreCase = true)) {
+            return newJsonResponse("{\"reachable\":false,\"error\":\"Only local http:// probe URLs supported\"}")
+        }
+        val parsed = try { Uri.parse(rawUrl) } catch (_: Exception) { null }
+        val host = parsed?.host?.lowercase() ?: ""
+        val isPrivateLan = Regex("^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)").containsMatchIn(host)
+        if (!isPrivateLan) {
+            return newJsonResponse("{\"reachable\":false,\"error\":\"Non-LAN host rejected\"}")
+        }
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(rawUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 1800
+                readTimeout = 2000
+                instanceFollowRedirects = false
+            }
+            val code = conn.responseCode
+            newJsonResponse(JSONObject().apply {
+                put("reachable", code in 200..499)
+                put("status", code)
+            }.toString())
+        } catch (e: Exception) {
+            newJsonResponse(JSONObject().apply {
+                put("reachable", false)
+                put("error", e.message ?: "Unreachable")
+            }.toString())
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
         }
     }
 

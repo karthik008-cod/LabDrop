@@ -102,6 +102,9 @@ class MainActivity : AppCompatActivity() {
     private var localRecoveryAttempted = false
 
     @Volatile
+    private var currentWebOrigin: String = "http://127.0.0.1:8080"
+
+    @Volatile
     private var pendingShareSessionId: String? = null
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -273,6 +276,72 @@ class MainActivity : AppCompatActivity() {
         } else {
             Toast.makeText(this, "Allow notifications so LabDrop can alert you when files are uploaded.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private val localNetworkPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val allGranted = results.values.all { it }
+        if (webViewInitialized && !isFinishing && !isDestroyed) {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('labdrop:android-local-network-permission',{detail:{granted:$allGranted}}));",
+                null
+            )
+        }
+        if (!allGranted) {
+            val anyPermanentDeny = results.entries.any { (perm, ok) ->
+                !ok && !shouldShowRequestPermissionRationale(perm)
+            }
+            if (anyPermanentDeny) {
+                AlertDialog.Builder(this)
+                    .setTitle("Allow Local Network Access")
+                    .setMessage("Android requires 'Nearby devices' / 'Local network' permission for offline LAN transfers. Allow it in App Settings -> Permissions.")
+                    .setPositiveButton("Open App Settings") { _, _ -> openAppPermissionSettingsScreen() }
+                    .setNegativeButton("Not Now", null)
+                    .show()
+            } else {
+                Toast.makeText(this, "Allow Nearby Devices / Local Network access for offline transfers.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun openAppPermissionSettingsScreen() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        } catch (_: Exception) {}
+    }
+
+    private fun getMissingLocalNetworkPermissions(): List<String> {
+        val missing = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(Manifest.permission.NEARBY_WIFI_DEVICES)
+            }
+        }
+        val localNetPerm = "android.permission.ACCESS_LOCAL_NETWORK"
+        val supportsLocalNetPerm = try {
+            packageManager.getPermissionInfo(localNetPerm, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (supportsLocalNetPerm &&
+            ContextCompat.checkSelfPermission(this, localNetPerm) != PackageManager.PERMISSION_GRANTED
+        ) {
+            missing.add(localNetPerm)
+        }
+        return missing
+    }
+
+    private fun ensureLocalNetworkPermissions(): Boolean {
+        val missing = getMissingLocalNetworkPermissions()
+        if (missing.isEmpty()) return true
+        mainHandler.post {
+            try {
+                localNetworkPermissionLauncher.launch(missing.toTypedArray())
+            } catch (_: Exception) {}
+        }
+        return false
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -677,8 +746,14 @@ class MainActivity : AppCompatActivity() {
                 return super.shouldInterceptRequest(view, request)
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                updateCurrentWebOrigin(url)
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                updateCurrentWebOrigin(url)
                 swipeRefresh.isRefreshing = false
                 if (startupReady && !splashDismissed) {
                     pageFinishedForSplash = true
@@ -744,6 +819,10 @@ class MainActivity : AppCompatActivity() {
                         return true
                     }
                 }
+                if (url == "labdrop://open-app-settings") {
+                    openAppPermissionSettingsScreen()
+                    return true
+                }
                 if (url.contains("/download/") && !url.contains("inline=1") && !url.startsWith("blob:")) {
                     startFileDownload(url)
                     return true
@@ -806,6 +885,10 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 val errDesc = error?.description?.toString()?.takeIf { it.isNotBlank() } ?: "Connection failed or timed out"
+                val isLocalNetErr = errDesc.contains("LOCAL_NETWORK", ignoreCase = true)
+                if (isLocalNetErr) {
+                    ensureLocalNetworkPermissions()
+                }
                 val safeUrl = failedUrl
                     .replace("&", "&amp;")
                     .replace("<", "&lt;")
@@ -815,6 +898,16 @@ class MainActivity : AppCompatActivity() {
                     .replace("&", "&amp;")
                     .replace("<", "&lt;")
                     .replace(">", "&gt;")
+                val bodyHelpText = if (isLocalNetErr) {
+                    "Android blocked local network access ($safeDesc). Tap 'Grant Local Network Permission' -> Permissions -> Nearby devices / Local network -> Allow, then Retry."
+                } else {
+                    "$safeDesc. Make sure you are on the same Wi-Fi/hotspot as the sender (or check internet access)."
+                }
+                val extraPermBtn = if (isLocalNetErr) {
+                    "<a class=\"btn btn-primary\" href=\"labdrop://open-app-settings\">Open App Permissions</a>"
+                } else {
+                    ""
+                }
                 val html = """
                     <!DOCTYPE html>
                     <html>
@@ -834,9 +927,10 @@ class MainActivity : AppCompatActivity() {
                     <body>
                       <div class="card">
                         <h2>Could Not Reach Page</h2>
-                        <p>$safeDesc. Make sure you are on the same Wi-Fi/hotspot as the sender (or check internet access).</p>
+                        <p>$bodyHelpText</p>
                         <div class="url">$safeUrl</div>
-                        <a class="btn btn-primary" href="$safeUrl">Retry</a>
+                        $extraPermBtn
+                        <a class="btn ${if (isLocalNetErr) "btn-outline" else "btn-primary"}" href="$safeUrl">Retry</a>
                         <a class="btn btn-outline" href="http://127.0.0.1:8080/">Back to LabDrop Home</a>
                       </div>
                     </body>
@@ -1345,11 +1439,34 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+        @JavascriptInterface
+        fun requestLocalNetworkAccess(): Boolean {
+            return activity.ensureLocalNetworkPermissions()
+        }
+
+        @JavascriptInterface
+        fun openAppPermissionSettings() {
+            activity.mainHandler.post { activity.openAppPermissionSettingsScreen() }
+        }
+    }
+
+    private fun updateCurrentWebOrigin(url: String?) {
+        if (url.isNullOrBlank()) return
+        try {
+            val parsed = Uri.parse(url)
+            val scheme = parsed.scheme?.lowercase() ?: return
+            val authority = parsed.authority?.takeIf { it.isNotBlank() } ?: return
+            if (scheme == "http" || scheme == "https") {
+                currentWebOrigin = "$scheme://$authority"
+            }
+        } catch (_: Exception) {}
     }
 
     private fun normalizeDownloadUrl(rawUrl: String): String {
         val trimmed = rawUrl.trim()
         val onlineBase = HubNotificationHelper.DEFAULT_ONLINE_BASE
+        val activeBase = currentWebOrigin.trimEnd('/').ifEmpty { "http://127.0.0.1:8080" }
         return when {
             trimmed.startsWith("http://127.0.0.1:8080/online-proxy/") ->
                 "$onlineBase/" + trimmed.removePrefix("http://127.0.0.1:8080/online-proxy/")
@@ -1358,7 +1475,7 @@ class MainActivity : AppCompatActivity() {
             trimmed.startsWith("/online-proxy/") ->
                 "$onlineBase/" + trimmed.removePrefix("/online-proxy/")
             trimmed.startsWith("/") ->
-                "http://127.0.0.1:8080$trimmed"
+                "$activeBase$trimmed"
             else -> trimmed
         }
     }

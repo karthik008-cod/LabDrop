@@ -17,8 +17,9 @@ import java.util.EnumMap
 object NetworkUtils {
 
     private val EXCLUDED_PREFIXES = listOf(
-        "rmnet", "ccmni", "iwlan", "epdg", "tun", "tap", "ppp", "wg",
-        "clat", "v4-", "ipsec", "dummy", "lo", "sit", "p2p"
+        "rmnet", "r_rmnet", "ccmni", "iwlan", "epdg", "tun", "tunl", "tap", "ppp", "wg",
+        "clat", "v4-", "ipsec", "dummy", "lo", "sit", "p2p", "wwan", "pdp", "radio", "ims",
+        "vti", "ip_vti", "usb", "ncm"
     )
 
     private val HOTSPOT_PREFIXES = listOf(
@@ -32,7 +33,8 @@ object NetworkUtils {
                 lower.contains("rmnet") ||
                 lower.contains("clat") ||
                 lower.contains("epdg") ||
-                lower.contains("iwlan")
+                lower.contains("iwlan") ||
+                lower.contains("ccmni")
         }
     }
 
@@ -59,7 +61,7 @@ object NetworkUtils {
             val interfaces = NetworkInterface.getNetworkInterfaces()
             while (interfaces.hasMoreElements()) {
                 val iface = interfaces.nextElement()
-                if (iface.isLoopback || !iface.isUp) continue
+                if (iface.isLoopback || !iface.isUp || iface.isPointToPoint) continue
                 val ifName = iface.name?.lowercase() ?: ""
                 if (isExcludedInterface(ifName)) continue
 
@@ -120,6 +122,67 @@ object NetworkUtils {
         otherLan.firstOrNull()?.let { return it }
 
         return "192.168.43.1"
+    }
+
+    data class LanDiscoveryTargets(
+        val broadcastAddresses: List<String>,
+        val candidateHosts: List<String>,
+        val selfIps: Set<String>
+    )
+
+    fun getLanDiscoveryTargets(context: Context? = null): LanDiscoveryTargets {
+        val broadcasts = linkedSetOf<String>()
+        val hosts = linkedSetOf<String>()
+        val selfIps = linkedSetOf<String>()
+
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()
+            while (interfaces.hasMoreElements()) {
+                val iface = interfaces.nextElement()
+                if (iface.isLoopback || !iface.isUp || iface.isPointToPoint) continue
+                val ifName = iface.name?.lowercase() ?: ""
+                if (isExcludedInterface(ifName)) continue
+
+                for (ifaceAddr in iface.interfaceAddresses) {
+                    val addr = ifaceAddr.address
+                    if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                        addr.hostAddress?.let { selfIps.add(it) }
+                        ifaceAddr.broadcast?.hostAddress?.let { b ->
+                            if (b != "0.0.0.0") broadcasts.add(b)
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        broadcasts.add("255.255.255.255")
+
+        if (context != null) {
+            try {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                if (cm != null) {
+                    @Suppress("DEPRECATION")
+                    for (network in cm.allNetworks) {
+                        val caps = cm.getNetworkCapabilities(network) ?: continue
+                        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
+                        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
+                        val lp = cm.getLinkProperties(network) ?: continue
+                        for (route in lp.routes) {
+                            val gw = route.gateway
+                            if (gw is Inet4Address && !gw.isLoopbackAddress && gw.isSiteLocalAddress) {
+                                gw.hostAddress?.let { hosts.add(it) }
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        // Fallback common Android / Windows / iOS hotspot gateway hosts
+        listOf("192.168.43.1", "192.168.137.1", "192.168.49.1", "172.20.10.1", "10.42.0.1")
+            .forEach { if (!selfIps.contains(it)) hosts.add(it) }
+
+        return LanDiscoveryTargets(broadcasts.toList(), hosts.toList(), selfIps)
     }
 
     fun generateQrBitmap(content: String, size: Int = 512): Bitmap {

@@ -1919,6 +1919,9 @@
   if (wizardTypeOfflineBtn) {
     wizardTypeOfflineBtn.addEventListener('click', () => {
       if (!IS_OFFLINE_CAPABLE) return;
+      if (window.AndroidBridge && typeof window.AndroidBridge.requestLocalNetworkAccess === 'function') {
+        try { window.AndroidBridge.requestLocalNetworkAccess(); } catch (_) {}
+      }
       setTransferMode('offline');
       updateSelectedModeChip();
       if (modalCustomCodeInput && modalCustomCodeInput.value.trim()) {
@@ -3327,17 +3330,26 @@
   async function performCodeLookup(inputCode) {
     const cleanCode = encodeURIComponent(inputCode.trim().toUpperCase());
     if (IS_ANDROID_APP) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.requestLocalNetworkAccess === 'function') {
+        try { window.AndroidBridge.requestLocalNetworkAccess(); } catch (_) {}
+      }
       try {
-        const onRes = await fetch(`${ONLINE_API_BASE}/api/transfer/code/${cleanCode}`);
-        if (onRes.ok) {
-          const onData = await onRes.json().catch(() => ({}));
-          if (onData && onData.id) {
-            const localPath = `/t/${onData.id}`;
-            return {
-              ok: true,
-              targetUrl: IS_LOCAL_APK_ORIGIN ? localPath : `${ONLINE_PUBLIC_ORIGIN}${localPath}`
-            };
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3500);
+        try {
+          const onRes = await fetch(`${ONLINE_API_BASE}/api/transfer/code/${cleanCode}`, { signal: ctrl.signal });
+          if (onRes.ok) {
+            const onData = await onRes.json().catch(() => ({}));
+            if (onData && onData.id) {
+              const localPath = `/t/${onData.id}`;
+              return {
+                ok: true,
+                targetUrl: IS_LOCAL_APK_ORIGIN ? localPath : `${ONLINE_PUBLIC_ORIGIN}${localPath}`
+              };
+            }
           }
+        } finally {
+          clearTimeout(t);
         }
       } catch (_) {}
       try {
@@ -3346,7 +3358,16 @@
         if (locRes.ok && locData && locData.id) {
           return { ok: true, targetUrl: `/t/${locData.id}` };
         }
-        return { ok: false, error: locData.error || 'Transfer not found or has expired.' };
+        if (IS_LOCAL_APK_ORIGIN) {
+          try {
+            const discRes = await fetch(`/api/offline/discover?code=${cleanCode}`, { cache: 'no-store' });
+            const discData = await discRes.json().catch(() => ({}));
+            if (discRes.ok && discData && discData.found && discData.url) {
+              return { ok: true, targetUrl: discData.url };
+            }
+          } catch (_) {}
+        }
+        return { ok: false, error: locData.error || 'Transfer not found on online server or nearby Wi-Fi/hotspot.' };
       } catch (e) {
         return { ok: false, error: 'Could not connect to server. Please check your network.' };
       }
@@ -6146,6 +6167,9 @@
       const isRemoteLabDropHost = (parsed.hostname === 'labdrop.online' || parsed.hostname === 'www.labdrop.online');
       const useLocalProxyForQr = IS_LOCAL_APK_ORIGIN && isRemoteLabDropHost;
       const probeBase = useLocalProxyForQr ? ONLINE_API_BASE : parsed.origin;
+      if (!useLocalProxyForQr && window.AndroidBridge && typeof window.AndroidBridge.requestLocalNetworkAccess === 'function') {
+        try { window.AndroidBridge.requestLocalNetworkAccess(); } catch (_) {}
+      }
 
       let probeUrl = `${probeBase}/api/config`;
       const tMatch = parsed.pathname.match(/\/(?:t|r)\/([^/?#]+)/i);
@@ -6215,6 +6239,18 @@
         return;
       } catch (probeErr) {
         clearTimeout(timeoutId);
+        // If running inside LabDrop Android APK, verify LAN reachability via native Kotlin socket probe (immune to WebView LNA/CORS quirks)
+        if (IS_LOCAL_APK_ORIGIN && !useLocalProxyForQr && parsed.protocol === 'http:') {
+          try {
+            const nativeProbe = await fetch(`/api/offline/probe?url=${encodeURIComponent(probeUrl)}`, { cache: 'no-store' });
+            const probeJson = await nativeProbe.json().catch(() => ({}));
+            if (nativeProbe.ok && probeJson && probeJson.reachable) {
+              closeScannerModal();
+              window.location.href = parsed.href;
+              return;
+            }
+          } catch (_) {}
+        }
         // If aborted by timeout, skip no-cors probe and report unreachable immediately
         if (!controller.signal.aborted && !useLocalProxyForQr) {
           const pingController = new AbortController();
@@ -6238,7 +6274,7 @@
         const isLanHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(parsed.hostname);
         const portLabel = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
         const msg = isLanHost
-          ? `Could not connect to ${parsed.host}. Make sure your phone is on the same Wi-Fi/hotspot as the sender and that Windows Firewall / router allows port ${portLabel}.`
+          ? `Could not connect to ${parsed.host}. Make sure both devices are on the same Hotspot/Wi-Fi, and that Nearby Devices / Local Network permission is enabled in App Settings (port ${portLabel}).`
           : `Could not reach ${parsed.host}. Please check your internet connection and try again.`;
         showFallbackCard(
           `Cannot Reach ${parsed.host}`,
@@ -6564,6 +6600,9 @@
     }
 
     function openScanner() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.requestLocalNetworkAccess === 'function') {
+        try { window.AndroidBridge.requestLocalNetworkAccess(); } catch (_) {}
+      }
       isScannerOpen = true;
       isHandlingScan = false;
       qrScannerModalOverlay.style.display = 'flex';
