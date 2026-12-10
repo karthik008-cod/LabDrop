@@ -2560,12 +2560,10 @@
     const offlineGuideBox = document.getElementById('offlineHowToReceiveBox');
     const offlineGuideDetails = document.getElementById('offlineHowToReceiveDetails');
     const offlineGuideRootUrl = document.getElementById('offlineGuideRootUrl');
-    const offlineGuideMdnsUrl = document.getElementById('offlineGuideMdnsUrl');
     if (offlineGuideBox) {
       offlineGuideBox.style.display = isOffline ? 'block' : 'none';
       if (offlineGuideDetails) offlineGuideDetails.open = false;
-      if (offlineGuideRootUrl) offlineGuideRootUrl.textContent = resolvedRootUrl || resolvedUrl;
-      if (offlineGuideMdnsUrl) offlineGuideMdnsUrl.textContent = 'http://labdrop.local:8080';
+      if (offlineGuideRootUrl) offlineGuideRootUrl.textContent = resolvedHostOnly || resolvedRootUrl || resolvedUrl;
     }
 
     showSection(qrSection);
@@ -2603,15 +2601,12 @@
 
     const offlineLaptopLinksBox = document.getElementById('offlineLaptopLinksBox');
     const offlineRootIpText = document.getElementById('offlineRootIpText');
-    const offlineMdnsText = document.getElementById('offlineMdnsText');
     const offlineCopyRootIpBtn = document.getElementById('offlineCopyRootIpBtn');
-    const offlineCopyMdnsBtn = document.getElementById('offlineCopyMdnsBtn');
     if (offlineLaptopLinksBox) {
       offlineLaptopLinksBox.style.display = isOffline ? 'block' : 'none';
       const displayRoot = resolvedHostOnly || '192.168.43.1:8080';
       const fullRoot = resolvedRootUrl || `http://${displayRoot}`;
       if (offlineRootIpText) offlineRootIpText.textContent = displayRoot;
-      if (offlineMdnsText) offlineMdnsText.textContent = 'labdrop.local:8080';
       const bindOfflinePillCopy = (btn, copyVal) => {
         if (!btn) return;
         btn.onclick = () => {
@@ -2630,7 +2625,6 @@
         };
       };
       bindOfflinePillCopy(offlineCopyRootIpBtn, fullRoot);
-      bindOfflinePillCopy(offlineCopyMdnsBtn, 'http://labdrop.local:8080');
     }
     statFiles.textContent = data.fileCount + (data.linkCount > 0 ? ` (+${data.linkCount} links)` : '');
     statSize.textContent = formatBytes(data.totalSize);

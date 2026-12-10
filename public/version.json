@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.1",
-  "versionCode": 19,
+  "version": "1.3.2",
+  "versionCode": 20,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "Instant offline transfers with no codes: open IP:8080 or labdrop.local:8080 directly on laptop, tiny 4-char links, and 1-tap Nearby Wi-Fi discovery.",
-  "sizeBytes": 5727068,
-  "sha256": "278adecba70e96b4dd7575d6abf3a627fdadca3923b38641df9a7fa469290c27",
+  "releaseNotes": "Cleaner offline screen: shows only the live hotspot IP link with clearer step-by-step instructions and 1-tap Nearby discovery.",
+  "sizeBytes": 5727120,
+  "sha256": "4ced5bbe4138e843d25cd1dd3d188a71c3f42bd20967fb8c35b17672eb6331c5",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

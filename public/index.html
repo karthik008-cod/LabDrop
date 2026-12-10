@@ -839,15 +839,15 @@
                 <div class="offline-receive-guide__steps">
                   <div class="offline-receive-step">
                     <span class="offline-receive-step__num">1</span>
-                    <div><strong>Connect to Hotspot or Same Wi-Fi:</strong> Connect the receiver's phone or laptop to <strong>this phone's Mobile Hotspot</strong> (recommended — many campus/office Wi-Fi networks block direct device-to-device connections). No internet data needed.</div>
+                    <div>Connect to the sender's mobile hotspot.</div>
                   </div>
                   <div class="offline-receive-step">
                     <span class="offline-receive-step__num">2</span>
-                    <div><strong>Open Effortlessly on Laptop or Phone:</strong> On a laptop browser, simply type <code id="offlineGuideRootUrl">http://...</code> or <code id="offlineGuideMdnsUrl">http://labdrop.local:8080</code> &mdash; it opens your files directly without any long path or code! On Android, tap <strong>Nearby</strong> on the Home screen or scan the QR code with <strong>LabDrop Scan</strong>.</div>
+                    <div>On the receiver's phone, open LabDrop Home and tap <strong>Nearby</strong>, or scan this QR code.</div>
                   </div>
                   <div class="offline-receive-step">
                     <span class="offline-receive-step__num">3</span>
-                    <div><strong>If Chrome shows <code>ERR_LOCAL_NETWORK_PERMISSION_MISSING</code>:</strong> Android blocks browsers from local IPs by default. On the receiver phone go to <strong>Settings &rarr; Apps &rarr; Chrome &rarr; Permissions &rarr; Nearby devices (or Local network) &rarr; Allow</strong> (or tap the address bar settings icon &rarr; <strong>Local network access &rarr; Allow</strong>), then reload &mdash; or tap <strong>Nearby</strong> / <strong>Scan</strong> inside <strong>LabDrop App</strong>.</div>
+                    <div>On a laptop, open <code id="offlineGuideRootUrl">...</code> in the browser.</div>
                   </div>
                 </div>
               </div>
@@ -879,17 +879,12 @@
                   <span>Open on Laptop</span>
                 </div>
                 <div class="offline-laptop-links-grid" style="flex-direction:column;align-items:stretch;gap:8px;">
-                  <button type="button" id="offlineCopyMdnsBtn" class="offline-laptop-pill" title="Copy address for laptop" style="justify-content:center;padding:14px 12px;">
-                    <span id="offlineMdnsText" style="font-size:1.5rem;font-weight:800;letter-spacing:0.5px;">labdrop.local:8080</span>
-                    <span class="offline-laptop-pill__badge">Copy</span>
-                  </button>
-                  <button type="button" id="offlineCopyRootIpBtn" class="offline-laptop-pill" title="Copy IP address for laptop" style="justify-content:center;">
-                    <span style="color:var(--color-text-muted);font-size:0.75rem;">If that fails:</span>
-                    <span id="offlineRootIpText">...</span>
+                  <button type="button" id="offlineCopyRootIpBtn" class="offline-laptop-pill" title="Copy link for laptop" style="justify-content:center;padding:14px 12px;">
+                    <span id="offlineRootIpText" style="font-size:1.5rem;font-weight:800;letter-spacing:0.5px;">...</span>
                     <span class="offline-laptop-pill__badge">Copy</span>
                   </button>
                 </div>
-                <div class="offline-laptop-links-hint">Type the first address once on the laptop. Your browser remembers it next time.</div>
+                <div class="offline-laptop-links-hint">Open this link in the laptop browser.</div>
               </div>
             </div>
 

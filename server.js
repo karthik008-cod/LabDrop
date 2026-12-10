@@ -480,10 +480,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.1',
-  versionCode: 19,
+  version: '1.3.2',
+  versionCode: 20,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Instant offline transfers with no codes: open IP:8080 or labdrop.local:8080 directly on laptop, tiny 4-char links, and 1-tap Nearby Wi-Fi discovery.'
+  releaseNotes: 'Cleaner offline screen: shows only the live hotspot IP link with clearer step-by-step instructions and 1-tap Nearby discovery.'
 };
 
 function buildAppReleasePayload(req) {
