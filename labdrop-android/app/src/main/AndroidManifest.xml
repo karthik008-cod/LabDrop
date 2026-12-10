@@ -50,6 +50,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+
+            <!-- Lab Hub class invite links (labdrop.online/space/CODE) open straight in the app.
+                 Verified via https://labdrop.online/.well-known/assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="labdrop.online" />
+                <data android:host="www.labdrop.online" />
+                <data android:pathPrefix="/space/" />
+                <data android:path="/community.html" />
+                <data android:path="/my-classes.html" />
+                <data android:path="/my-classes" />
+            </intent-filter>
         </activity>
 
         <service

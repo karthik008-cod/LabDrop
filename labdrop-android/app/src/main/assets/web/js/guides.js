@@ -67,9 +67,9 @@
     hub: {
       id: 'hub',
       steps: [
-        { num: '1', title: 'Public Library or Private Class', text: 'Browse shared labs or log in to create/join a PIN-protected friend space saved in My Classes.' },
-        { num: '2', title: 'Request & Instant Alerts', text: 'Ask batchmates for missing experiments or tap Waiting—get instant browser/Android push alerts on upload.' },
-        { num: '3', title: 'Health Shield & Gemini Remix', text: 'Every drop is syntax-checked automatically; tap Personalize & Remix to adapt code for your Roll No.' }
+        { num: '1', title: 'Find a Lab', text: 'Search the board for your experiment and download it.' },
+        { num: '2', title: 'Ask for a Lab', text: 'Missing? Ask for it and get a notification when someone uploads it.' },
+        { num: '3', title: 'Private Classes', text: 'A separate board just for your section. Join with a code a classmate shares.' }
       ],
       frames: [
         {
@@ -518,6 +518,8 @@
     }
 
     if (isDismissed()) return;
+    // Let first-time users see the simple 3-step welcome card first; app tips come after it is dismissed.
+    if (!isFirstRunDone('home')) return;
 
     function mountHomeCoach() {
       const selectSection = document.getElementById('selectSection');
@@ -603,54 +605,71 @@
       selectSection.insertBefore(box, dropzone);
     }
 
-    function mountHubCoach() {
-      const hubShell = document.querySelector('.hub-shell');
-      const mainBoard = document.getElementById('hubMainBoard');
-      if (!hubShell || !mainBoard || document.getElementById('appHubCoachBar')) return;
+    mountHomeCoach();
+  }
 
-      const hubTips = [
-        { icon: 'bell', badge: 'Hub Tip 1/3 · Alerts', html: '<strong>Instant Notifications:</strong> Post a request or tap <strong>Waiting</strong> to get instant Android lock-screen alerts when uploaded.' },
-        { icon: 'sparkles', badge: 'Hub Tip 2/3 · AI Remix', html: '<strong>1-Click Personalize:</strong> Tap <strong>Personalize &amp; Remix</strong> on any verified pack to adapt variables and Roll No automatically.' },
-        { icon: 'lock', badge: 'Hub Tip 3/3 · Private Spaces', html: '<strong>Batch Privacy:</strong> Create or join a PIN class space—your joined spaces stay synced in the <strong>My Classes</strong> menu.' }
-      ];
-      let idx = 0;
-      const box = document.createElement('aside');
-      box.id = 'appHubCoachBar';
-      box.className = 'app-only-prompt app-coach-card';
+  // ------------------------------------------------------------
+  // Learn-by-using hints for everyone (web + app): short, one-time,
+  // dismissible explainers that sit right where the action happens.
+  // ------------------------------------------------------------
+  const FIRST_RUN_KEY = 'labdrop_first_run_done_';
 
-      function renderHubTip() {
-        const t = hubTips[idx];
-        box.innerHTML = `
-          <div class="app-coach-top">
-            <span class="app-coach-badge">${svgIcon(t.icon, 12)} <span>${escapeHtml(t.badge)}</span></span>
-            <div style="display:inline-flex;align-items:center;gap:8px;">
-              <button type="button" class="app-coach-next-btn" data-hub-next style="padding:2px 8px;font-size:0.72rem;">Next &rarr;</button>
-              <button type="button" class="app-coach-dismiss" data-hub-dismiss>Got it &times;</button>
-            </div>
-          </div>
-          <div class="app-coach-body">${t.html}</div>
-        `;
-        box.querySelector('[data-hub-next]').addEventListener('click', () => {
-          idx = (idx + 1) % hubTips.length;
-          renderHubTip();
-        });
-        box.querySelector('[data-hub-dismiss]').addEventListener('click', () => {
-          setDismissed(true);
-          box.remove();
-        });
-      }
+  function isFirstRunDone(name) {
+    try { return localStorage.getItem(FIRST_RUN_KEY + name) === '1'; } catch (_) { return true; }
+  }
 
-      renderHubTip();
-      hubShell.insertBefore(box, mainBoard);
+  function markFirstRunDone(name) {
+    try { localStorage.setItem(FIRST_RUN_KEY + name, '1'); } catch (_) {}
+  }
+
+  function initFirstRunHints() {
+    // Home: 3-step "how sending works" card above the drop zone.
+    const selectSection = document.getElementById('selectSection');
+    const dropzone = document.getElementById('dropzone');
+    if (selectSection && dropzone && !isFirstRunDone('home') && !document.getElementById('homeWelcomeSteps')) {
+      const card = document.createElement('aside');
+      card.id = 'homeWelcomeSteps';
+      card.className = 'welcome-steps';
+      card.setAttribute('aria-label', 'How LabDrop works');
+      card.innerHTML = `
+        <div class="welcome-steps__head">
+          <strong>Send files to any phone or PC in 3 steps</strong>
+          <button type="button" class="welcome-steps__close" data-welcome-close>Got it</button>
+        </div>
+        <ol class="welcome-steps__list">
+          <li><span class="welcome-steps__num">1</span><span><b>Add files</b> &mdash; drop, select or paste them below</span></li>
+          <li><span class="welcome-steps__num">2</span><span><b>Tap Create Transfer</b> &mdash; you get a QR code and a short code</span></li>
+          <li><span class="welcome-steps__num">3</span><span><b>On the other device</b> &mdash; scan the QR, or type the code in <em>Receive Transfer</em></span></li>
+        </ol>`;
+      card.querySelector('[data-welcome-close]').addEventListener('click', () => {
+        markFirstRunDone('home');
+        card.remove();
+      });
+      selectSection.insertBefore(card, dropzone);
+      // Using the app is the best tutorial: once files are added, the card has done its job.
+      const fileInput = document.getElementById('fileInput');
+      if (fileInput) fileInput.addEventListener('change', () => markFirstRunDone('home'), { once: true });
     }
 
-    mountHomeCoach();
-    mountHubCoach();
+    // Create-class forms: explain the selected visibility in one plain sentence.
+    const VIS_HINTS = {
+      class_pin: 'Shows up in Browse. Members need a free LabDrop account.',
+      unlisted: "Won't show up anywhere. Share the code with people you want in.",
+      public: 'Anyone can see the files, even without an account.'
+    };
+    document.querySelectorAll('select[data-visibility-hint]').forEach((sel) => {
+      const hint = document.getElementById(sel.getAttribute('data-visibility-hint'));
+      if (!hint) return;
+      const update = () => { hint.textContent = VIS_HINTS[sel.value] || ''; };
+      sel.addEventListener('change', update);
+      update();
+    });
   }
 
   function boot() {
     document.querySelectorAll('[data-lab-explorer]').forEach(initInteractiveExplorer);
     initSearchableCheatSheet();
+    initFirstRunHints();
     initAndroidQuickPrompts();
   }
 

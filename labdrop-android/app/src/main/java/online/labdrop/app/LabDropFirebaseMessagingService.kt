@@ -46,7 +46,7 @@ class LabDropFirebaseMessagingService : FirebaseMessagingService() {
             return
         }
 
-        HubNotificationHelper.showHubNotification(applicationContext, title, message, targetUrl)
+        HubNotificationHelper.showHubNotification(applicationContext, title, message, targetUrl, data["kind"])
 
         if (!isTest && ackTokensJson.isNotBlank()) {
             HubNotificationHelper.ackPushTokens(applicationContext, ackTokensJson)

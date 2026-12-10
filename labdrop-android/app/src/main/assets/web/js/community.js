@@ -68,6 +68,11 @@
     alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline>',
     sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>',
+    globe: '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
+    share: '<circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>',
+    bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>'
   };
 
@@ -157,7 +162,10 @@
     currentRemixPack: null,
     currentRemixedFiles: [],
     activeRemixIdx: 0,
-    pendingDownload: null
+    pendingDownload: null,
+    myClasses: [],
+    notifyPrefs: { publicRequests: true, mutedSpaces: [] },
+    pendingHashTarget: (window.location.hash || '').replace(/^#/, '')
   };
 
   // ---- Elements ----
@@ -167,14 +175,8 @@
   const statOpenRequests = $('#statOpenRequests');
   const statListedClasses = $('#statListedClasses');
   const statStorageUsed = $('#statStorageUsed');
-  const browseClassesCount = $('#browseClassesCount');
-  const quickClassCountChip = $('#quickClassCountChip');
-  const quickClassSearchInput = $('#quickClassSearchInput');
-  const quickClassStripList = $('#quickClassStripList');
-  const hubClassesModal = $('#hubClassesModal');
-  const dirClassSearchInput = $('#dirClassSearchInput');
-  const dirClassFilterTabs = $('#dirClassFilterTabs');
-  const dirClassesList = $('#dirClassesList');
+  const hubBoardTabs = $('#hubBoardTabs');
+  const hubAudienceBar = $('#hubAudienceBar');
   const hubViewTabs = $('#hubViewTabs');
   const hubTotalBoardChip = $('#hubTotalBoardChip');
   const requestsCountBadge = $('#requestsCountBadge');
@@ -189,7 +191,6 @@
   const hubFilterLabel = $('#hubFilterLabel');
   const hubFilterSearchInput = $('#hubFilterSearchInput');
   const hubFilterOptions = $('#hubFilterOptions');
-  const hubFilterCreateBtn = $('#hubFilterCreateBtn');
   const hubSortDropdown = $('#hubSortDropdown');
   const hubSortTrigger = $('#hubSortTrigger');
   const hubSortLabel = $('#hubSortLabel');
@@ -201,14 +202,8 @@
   const hubQuarantineSummary = $('#hubQuarantineSummary');
   const hubQuarantineContainer = $('#hubQuarantineContainer');
 
-  const tabPublicLibraryBtn = $('#tabPublicLibraryBtn');
-  const tabCreateSpaceBtn = $('#tabCreateSpaceBtn');
-  const joinSpaceForm = $('#joinSpaceForm');
-  const joinSpaceCodeInput = $('#joinSpaceCodeInput');
 
   // Modals
-  const hubSpaceModal = $('#hubSpaceModal');
-  const hubCreateSpaceForm = $('#hubCreateSpaceForm');
   const hubRequestModal = $('#hubRequestModal');
   const hubCreateRequestForm = $('#hubCreateRequestForm');
   const hubPublishModal = $('#hubPublishModal');
@@ -249,7 +244,6 @@
   const hubAuthSubmitBtn = $('#hubAuthSubmitBtn');
   const hubAuthSwitchText = $('#hubAuthSwitchText');
   const hubAuthToggleBtn = $('#hubAuthToggleBtn');
-  const scopeMyClassesCount = $('#scopeMyClassesCount');
 
   let hubAuthMode = 'login';
   let pendingAfterAuth = null;
@@ -297,25 +291,18 @@
     if (!hubFilterOptions) return;
     const q = (hubFilterSearchInput ? hubFilterSearchInput.value : '').trim().toLowerCase();
     const matchedClasses = (state.availableClasses || []).filter(c => !q || c.toLowerCase().includes(q));
-    const matchedSpaces = (state.listedSpaces || []).filter(sp =>
-      !q ||
-      (sp.name || '').toLowerCase().includes(q) ||
-      (sp.spaceCode || '').toLowerCase().includes(q) ||
-      (sp.description || '').toLowerCase().includes(q)
-    );
-
     const parts = [];
-    if (!q || 'all classes'.includes(q)) {
+    if (!q || 'all subjects'.includes(q)) {
       parts.push(`
         <button type="button" class="hub-dd-option${state.subjectFilter === 'All' ? ' active' : ''}" data-filter-type="all">
-          <span>All Classes</span>
+          <span>All subjects</span>
           <span class="hub-dd-check" aria-hidden="true">✓</span>
         </button>
       `);
     }
 
     if (matchedClasses.length > 0) {
-      parts.push(`<div class="hub-dd-group-label">Classes / Subjects</div>`);
+      parts.push(`<div class="hub-dd-group-label">Subjects</div>`);
       for (const cls of matchedClasses) {
         const isActive = state.subjectFilter.toLowerCase() === cls.toLowerCase();
         parts.push(`
@@ -327,22 +314,8 @@
       }
     }
 
-    if (matchedSpaces.length > 0) {
-      parts.push(`<div class="hub-dd-group-label">Private / Listed Class Spaces</div>`);
-      for (const sp of matchedSpaces) {
-        const isCurrent = state.spaceCode === sp.spaceCode;
-        const lock = sp.requirePin ? hubIconSvg('lock', 13) : hubIconSvg('unlock', 13);
-        parts.push(`
-          <button type="button" class="hub-dd-option${isCurrent ? ' active' : ''}" data-filter-type="space" data-space-code="${escapeHtml(sp.spaceCode)}">
-            <span style="display:inline-flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lock} ${escapeHtml(sp.name)} <small style="color:#6B7280;font-weight:500;">(${escapeHtml(sp.spaceCode)})</small></span>
-            <span class="hub-dd-check" aria-hidden="true">→</span>
-          </button>
-        `);
-      }
-    }
-
     if (parts.length === 0) {
-      parts.push(`<div class="hub-dd-empty">No classes match "${escapeHtml(hubFilterSearchInput.value.trim())}".</div>`);
+      parts.push(`<div class="hub-dd-empty">No subjects match "${escapeHtml(hubFilterSearchInput.value.trim())}".</div>`);
     }
     hubFilterOptions.innerHTML = parts.join('');
   }
@@ -377,7 +350,7 @@
         closeAllDropdowns();
         if (type === 'all') {
           state.subjectFilter = 'All';
-          if (hubFilterLabel) hubFilterLabel.textContent = 'All Classes';
+          if (hubFilterLabel) hubFilterLabel.textContent = 'All subjects';
           renderFilterOptions();
           loadHubData();
         } else if (type === 'subject') {
@@ -393,12 +366,6 @@
       });
     }
 
-    if (hubFilterCreateBtn) {
-      hubFilterCreateBtn.addEventListener('click', () => {
-        closeAllDropdowns();
-        openModal(hubSpaceModal);
-      });
-    }
 
     if (hubSortTrigger && hubSortDropdown) {
       hubSortTrigger.addEventListener('click', (e) => {
@@ -440,6 +407,7 @@
   }
 
   function openModal(el) {
+    if (el === hubRequestModal || el === hubPublishModal) renderPostingTo();
     if (el) el.classList.add('active');
   }
 
@@ -503,13 +471,11 @@
     }
   }
 
-  wireModalClose(hubSpaceModal, 'hubSpaceModalClose');
   wireModalClose(hubRequestModal, 'hubRequestModalClose');
   wireModalClose(hubPublishModal, 'hubPublishModalClose', () => { cancelPublishModal(); });
   wireModalClose(hubRemixModal, 'hubRemixModalClose');
   wireModalClose(hubPreviewModal, 'hubPreviewClose');
   wireModalClose(downloadModal, 'hubDlClose');
-  wireModalClose(hubClassesModal, 'hubClassesModalClose');
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && hubPublishModal && hubPublishModal.classList.contains('active')) {
@@ -571,8 +537,8 @@
     hubAuthError.style.display = 'none';
     const rememberChk = $('#hubAuthRememberCheck');
     if (rememberChk) rememberChk.checked = false;
-    hubAuthTitle.textContent = hubAuthMode === 'login' ? 'Log In to Join Private Class' : 'Create Account to Join Private Class';
-    hubAuthSubtitle.textContent = customMsg || 'Joining or creating private friend and batch classes requires a LabDrop account so all your joined classes stay listed in My Classes.';
+    hubAuthTitle.textContent = hubAuthMode === 'login' ? 'Log In to Join a Class' : 'Create a Free Account';
+    hubAuthSubtitle.textContent = customMsg || 'Log in once and your classes stay saved under My Classes — no need to re-enter codes.';
     hubAuthSubmitBtn.textContent = hubAuthMode === 'login' ? 'Log In & Continue' : 'Sign Up & Continue';
     hubAuthSwitchText.textContent = hubAuthMode === 'login' ? 'New to LabDrop?' : 'Already have an account?';
     hubAuthToggleBtn.textContent = hubAuthMode === 'login' ? 'Create Account' : 'Log In';
@@ -869,18 +835,13 @@
     if (nextCode !== prevCode) {
       state.spacePin = '';
       state.subjectFilter = 'All';
-      if (hubFilterLabel) hubFilterLabel.textContent = 'All Classes';
+      if (hubFilterLabel) hubFilterLabel.textContent = 'All subjects';
     }
     state.spaceCode = nextCode;
-    const spaceBadge = $('#tabCurrentSpaceBadge');
     if (state.spaceCode === 'PUBLIC') {
       state.spacePin = '';
       state.spaceMeta = null;
-      tabPublicLibraryBtn.classList.add('active');
-      if (spaceBadge) spaceBadge.style.display = 'none';
-      hubActiveHeading.textContent = 'Public Lab Library';
-      if (hubActiveSub) hubActiveSub.textContent = '';
-      renderQuickClassesStrip();
+      renderBoardContext();
       await loadHubData();
       connectHubSse();
       return;
@@ -900,7 +861,7 @@
         }
         if (!promptPinIfNeeded) return;
         const entered = window.LabDialog
-          ? await window.LabDialog.prompt(`Enter PIN to join private class "${state.spaceCode}":`, '')
+          ? await window.LabDialog.prompt(`This class is PIN-protected. Enter the PIN (ask whoever created it):`, '')
           : window.prompt(`Enter PIN for Class Space "${state.spaceCode}":`);
         if (entered === null) return enterSpace('PUBLIC', false);
         state.spacePin = entered.trim();
@@ -928,15 +889,11 @@
         return enterSpace('PUBLIC', false);
       }
       state.spaceMeta = data.space;
-      tabPublicLibraryBtn.classList.remove('active');
-      if (spaceBadge) {
-        spaceBadge.textContent = `Space: ${data.space.spaceCode}`;
-        spaceBadge.style.display = 'inline-flex';
+      // Opening a private class (e.g. from an invite link) joins it — refresh the tab list.
+      if (isPrivateMeta(data.space) && !state.myClasses.some(c => c.spaceCode === data.space.spaceCode)) {
+        loadMyClasses();
       }
-      hubActiveHeading.textContent = `${data.space.name} (${data.space.spaceCode})`;
-      if (hubActiveSub) hubActiveSub.textContent = '';
-      if (joinSpaceCodeInput) joinSpaceCodeInput.value = data.space.spaceCode;
-      renderQuickClassesStrip();
+      renderBoardContext();
       await loadHubData();
       connectHubSse();
     } catch (err) {
@@ -944,100 +901,212 @@
     }
   }
 
-  function renderQuickClassesStrip() {
-    if (!quickClassStripList) return;
-    const all = Array.isArray(state.listedSpaces) ? state.listedSpaces : [];
-    const q = (state.classSearchQuery || '').trim().toLowerCase();
-    const filtered = q
-      ? all.filter(s =>
-          (s.name || '').toLowerCase().includes(q) ||
-          (s.spaceCode || '').toLowerCase().includes(q) ||
-          (s.description || '').toLowerCase().includes(q)
-        )
-      : all;
+  // ---- Board context: tabs (Everyone + your classes), "Visible to" bar, invite link ----
+  const PUBLIC_ORIGIN = (window.LABDROP_CONFIG && window.LABDROP_CONFIG.onlineApiBase) ||
+    (IS_ANDROID_APP ? 'https://labdrop.online' : window.location.origin);
 
-    if (browseClassesCount) browseClassesCount.textContent = String(all.length);
-    if (quickClassCountChip) quickClassCountChip.textContent = String(all.length);
-
-    if (all.length === 0) {
-      quickClassStripList.innerHTML = `<div style="font-size:0.8rem;color:#6B7280;padding:2px 0;">No public or listed private classes created yet. Click <strong>+ Create Space</strong> above to start one for your batch.</div>`;
-      return;
-    }
-    if (filtered.length === 0) {
-      quickClassStripList.innerHTML = `<div style="font-size:0.8rem;color:#6B7280;padding:2px 0;">No class spaces match "${escapeHtml(state.classSearchQuery)}".</div>`;
-      return;
-    }
-
-    quickClassStripList.innerHTML = filtered.map(sp => {
-      const isCurrent = state.spaceCode === sp.spaceCode;
-      const lockIcon = sp.requirePin ? hubIconSvg('lock', 12) : hubIconSvg('unlock', 12);
-      const pCount = sp.packCount || 0;
-      return `
-        <button type="button" class="hub-class-chip${isCurrent ? ' active' : ''}" data-join-space-code="${escapeHtml(sp.spaceCode)}" title="${sp.requirePin ? 'PIN-protected class space' : 'Open class space'}">
-          <span>${lockIcon}</span>
-          <strong>${escapeHtml(sp.name)}</strong>
-          <span class="hub-class-chip-code">${escapeHtml(sp.spaceCode)}</span>
-          <span class="hub-class-chip-meta">${pCount} pack${pCount === 1 ? '' : 's'}</span>
-        </button>
-      `;
-    }).join('');
+  function isPrivateMeta(meta) {
+    return Boolean(meta && meta.visibility && meta.visibility !== 'public');
   }
 
-  async function refreshClassesDirectory(useBackendSearch = false) {
-    if (!dirClassesList) return;
-    let spaces = state.listedSpaces || [];
-    if (useBackendSearch) {
-      try {
-        const qs = new URLSearchParams({
-          q: state.dirSearchQuery || '',
-          filter: state.dirFilter || 'all'
-        });
-        const res = await fetch(`${API_BASE}/api/hub/spaces?${qs.toString()}`, { headers: getAuthHeaders() });
-        if (res.ok) {
-          const data = await readJsonSafe(res);
-          spaces = data.spaces || [];
-        }
-      } catch (_) {}
-    } else {
-      const q = (state.dirSearchQuery || '').trim().toLowerCase();
-      if (state.dirFilter === 'open') spaces = spaces.filter(s => !s.requirePin);
-      else if (state.dirFilter === 'pin') spaces = spaces.filter(s => s.requirePin);
-      if (q) {
-        spaces = spaces.filter(s =>
-          (s.name || '').toLowerCase().includes(q) ||
-          (s.spaceCode || '').toLowerCase().includes(q) ||
-          (s.description || '').toLowerCase().includes(q)
-        );
+  function inviteLinkFor(code) {
+    return `${PUBLIC_ORIGIN}/space/${encodeURIComponent(code)}`;
+  }
+
+  function currentBoardLabel() {
+    if (state.spaceCode === 'PUBLIC') return 'Everyone';
+    return (state.spaceMeta && state.spaceMeta.name) || state.spaceCode;
+  }
+
+  function renderBoardTabs() {
+    if (!hubBoardTabs) return;
+    const tabs = [`
+      <button type="button" class="hub-board-tab${state.spaceCode === 'PUBLIC' ? ' active' : ''}" data-board="PUBLIC" role="tab" aria-selected="${state.spaceCode === 'PUBLIC'}">
+        ${hubIconSvg('globe', 14)}<span>Everyone</span>
+      </button>`];
+    const classes = state.myClasses.slice();
+    if (state.spaceCode !== 'PUBLIC' && state.spaceMeta && !classes.some(c => c.spaceCode === state.spaceCode)) {
+      classes.unshift(state.spaceMeta);
+    }
+    for (const c of classes) {
+      const active = c.spaceCode === state.spaceCode;
+      const icon = isPrivateMeta(c) ? hubIconSvg('lock', 13) : hubIconSvg('users', 13);
+      tabs.push(`
+        <button type="button" class="hub-board-tab${active ? ' active' : ''}" data-board="${escapeHtml(c.spaceCode)}" role="tab" aria-selected="${active}">
+          ${icon}<span>${escapeHtml(c.name || c.spaceCode)}</span>
+        </button>`);
+    }
+    tabs.push(`
+      <a href="/my-classes.html" class="hub-board-tab hub-board-tab--add">
+        <span aria-hidden="true">+</span><span>${state.myClasses.length ? 'Join / create' : 'Your class'}</span>
+      </a>`);
+    hubBoardTabs.innerHTML = tabs.join('');
+  }
+
+  // ---- Alerts bell: public board = "new requests" alerts; class board = everything in that class ----
+  function alertsOnForBoard() {
+    if (state.spaceCode === 'PUBLIC') return state.notifyPrefs.publicRequests !== false;
+    return !(state.notifyPrefs.mutedSpaces || []).includes(state.spaceCode);
+  }
+
+  function devicePermissionGranted() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.hasNotificationPermission === 'function') {
+      try { return Boolean(window.AndroidBridge.hasNotificationPermission()); } catch (_) { return false; }
+    }
+    return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  }
+
+  function alertsButtonHtml() {
+    const on = alertsOnForBoard() && devicePermissionGranted();
+    const what = state.spaceCode === 'PUBLIC' ? 'new requests' : 'new files & requests';
+    return `
+      <button type="button" class="hub-alert-toggle${on ? ' is-on' : ''}" id="hubAlertToggle" aria-pressed="${on}"
+        title="${on ? `You'll be notified about ${what}. Tap to turn off.` : `Get notified about ${what}.`}">
+        ${hubIconSvg(on ? 'bell' : 'bellOff', 14)}<span>${on ? 'Alerts on' : 'Alerts off'}</span>
+      </button>`;
+  }
+
+  function wireAlertsButton() {
+    const btn = $('#hubAlertToggle');
+    if (btn) btn.addEventListener('click', toggleBoardAlerts);
+  }
+
+  async function loadNotifyPrefs() {
+    try {
+      const res = await fetch(`${API_BASE}/api/hub/notify-prefs`, { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const data = await readJsonSafe(res);
+      if (data && !data._nonJson) {
+        state.notifyPrefs = {
+          publicRequests: data.publicRequests !== false,
+          mutedSpaces: Array.isArray(data.mutedSpaces) ? data.mutedSpaces : []
+        };
+        renderAudienceBar();
+      }
+    } catch (_) {}
+  }
+
+  async function toggleBoardAlerts() {
+    const wasOn = alertsOnForBoard() && devicePermissionGranted();
+    const turnOn = !wasOn;
+    if (turnOn && !devicePermissionGranted() && window.LabNotify) {
+      const perm = await window.LabNotify.requestPermissionAndSubscribe();
+      if (perm.permission === 'denied') {
+        showToast('Notifications are blocked for this site — allow them in your browser settings.');
+        return;
       }
     }
+    const body = state.spaceCode === 'PUBLIC'
+      ? { publicRequests: turnOn }
+      : { spaceCode: state.spaceCode, muted: !turnOn };
+    try {
+      const res = await fetch(`${API_BASE}/api/hub/notify-prefs`, {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body)
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Could not change alerts.');
+      state.notifyPrefs = { publicRequests: data.publicRequests !== false, mutedSpaces: data.mutedSpaces || [] };
+      renderAudienceBar();
+      const where = state.spaceCode === 'PUBLIC' ? 'new requests on Lab Hub' : `new files & requests in ${currentBoardLabel()}`;
+      showToast(turnOn ? `Alerts on: you'll be notified about ${where}.` : `Alerts off for ${where}.`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
 
-    if (spaces.length === 0) {
-      dirClassesList.innerHTML = `<div style="text-align:center;color:#6B7280;font-size:0.88rem;padding:24px 12px;">No listed class spaces found matching your search. Create a new Class Space or enter an unlisted code directly!</div>`;
+  function renderAudienceBar() {
+    if (!hubAudienceBar) return;
+    const meta = state.spaceMeta;
+    if (state.spaceCode === 'PUBLIC' || !meta) {
+      hubAudienceBar.className = 'hub-audience hub-audience--public';
+      hubAudienceBar.innerHTML = `
+        <span class="hub-audience__icon">${hubIconSvg('globe', 16)}</span>
+        <span class="hub-audience__text">Visible to <strong>everyone</strong></span>
+        ${alertsButtonHtml()}`;
+      wireAlertsButton();
       return;
     }
+    const priv = isPrivateMeta(meta);
+    hubAudienceBar.className = `hub-audience ${priv ? 'hub-audience--private' : 'hub-audience--public'}`;
+    hubAudienceBar.innerHTML = `
+      <span class="hub-audience__icon">${priv ? hubIconSvg('lock', 16) : hubIconSvg('users', 16)}</span>
+      <span class="hub-audience__text">Visible to ${priv ? `<strong>${escapeHtml(meta.name)}</strong> members only` : '<strong>everyone</strong>'}</span>
+      <span class="hub-audience__code" title="Class code">${escapeHtml(meta.spaceCode)}</span>
+      <button type="button" class="btn btn--primary btn--sm hub-audience__invite" id="hubInviteBtn">
+        ${hubIconSvg('share', 14)}<span>Invite</span>
+      </button>
+      ${priv ? alertsButtonHtml() : ''}`;
+    if (priv) wireAlertsButton();
+    const inviteBtn = $('#hubInviteBtn');
+    if (inviteBtn) inviteBtn.addEventListener('click', () => shareInvite(meta));
+  }
 
-    dirClassesList.innerHTML = spaces.map(sp => {
-      const isCurrent = state.spaceCode === sp.spaceCode;
-      const badge = sp.requirePin
-        ? `<span class="hub-badge hub-badge--warn">${hubIconSvg('lock', 11)} PIN Protected</span>`
-        : `<span class="hub-badge hub-badge--ok">${hubIconSvg('unlock', 11)} Open Join</span>`;
-      return `
-        <article class="hub-dir-card${isCurrent ? ' active' : ''}">
-          <div style="min-width:0;flex:1 1 240px;">
-            <div class="hub-dir-card-title">
-              <span>${escapeHtml(sp.name)}</span>
-              <span class="hub-class-chip-code">${escapeHtml(sp.spaceCode)}</span>
-              ${badge}
-            </div>
-            ${sp.description ? `<div style="font-size:0.8rem;color:#4B5563;margin-top:3px;">${escapeHtml(sp.description)}</div>` : ''}
-            <div class="hub-dir-card-meta">${sp.packCount || 0} active pack(s) &bull; ${sp.openRequestCount || 0} open request(s)</div>
-          </div>
-          <button type="button" class="btn ${isCurrent ? 'btn--secondary' : 'btn--primary'} btn--sm hub-dir-join-btn" data-join-space-code="${escapeHtml(sp.spaceCode)}">
-            ${isCurrent ? 'Active ✓' : (sp.requirePin ? 'Enter PIN & Join' : 'Join Class →')}
-          </button>
-        </article>
-      `;
-    }).join('');
+  async function shareInvite(meta) {
+    const link = inviteLinkFor(meta.spaceCode);
+    const text = `Join "${meta.name}" on LabDrop to get our lab files`;
+    // Android app: native share sheet (WhatsApp, Telegram, ...). WebView has no navigator.share.
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+      window.AndroidBridge.shareText(`Invite to ${meta.name}`, text, link);
+      return;
+    }
+    if (navigator.share) {
+      try { await navigator.share({ title: meta.name, text, url: link }); return; } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Invite link copied — send it to your classmates.');
+    } catch (_) {
+      if (window.LabDialog) window.LabDialog.prompt('Copy this invite link:', link);
+      else window.prompt('Copy this invite link:', link);
+    }
+  }
+
+  function renderPostingTo() {
+    const priv = state.spaceCode !== 'PUBLIC' && isPrivateMeta(state.spaceMeta);
+    const html = `${priv ? hubIconSvg('lock', 13) : hubIconSvg('globe', 13)}<span>Posting to <strong>${escapeHtml(currentBoardLabel())}</strong>${priv ? ' (members only)' : ''}</span>`;
+    document.querySelectorAll('[data-posting-to]').forEach(el => {
+      el.className = `hub-posting-to${priv ? ' hub-posting-to--private' : ''}`;
+      el.innerHTML = html;
+    });
+  }
+
+  function syncBoardUrl() {
+    try {
+      const url = new URL(window.location.href);
+      if (state.spaceCode === 'PUBLIC') url.searchParams.delete('space');
+      else url.searchParams.set('space', state.spaceCode);
+      if (/^\/space\//i.test(url.pathname)) url.pathname = '/community.html';
+      if (!state.pendingHashTarget) url.hash = '';
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (_) {}
+  }
+
+  function renderBoardContext() {
+    if (hubActiveHeading) hubActiveHeading.textContent = currentBoardLabel();
+    document.documentElement.classList.toggle('hub-in-class', state.spaceCode !== 'PUBLIC' && isPrivateMeta(state.spaceMeta));
+    renderBoardTabs();
+    renderAudienceBar();
+    renderPostingTo();
+    syncBoardUrl();
+  }
+
+  async function loadMyClasses() {
+    if (!getStoredToken()) {
+      state.myClasses = [];
+      renderBoardTabs();
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/hub/my-classes`, { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const data = await readJsonSafe(res);
+      state.myClasses = Array.isArray(data.classes) ? data.classes : [];
+      renderBoardTabs();
+    } catch (_) {}
   }
 
   async function loadOverview() {
@@ -1051,14 +1120,9 @@
       if (statActivePacks) statActivePacks.textContent = `Active Packs: ${d.activePackCount || 0}`;
       if (statOpenRequests) statOpenRequests.textContent = `Open Requests: ${d.openRequestCount || 0}`;
       if (statListedClasses) statListedClasses.textContent = `Classes: ${d.listedClassesCount ?? state.listedSpaces.length}`;
-      if (scopeMyClassesCount) scopeMyClassesCount.textContent = String(d.myClassesCount || 0);
       if (statStorageUsed) {
         const mb = ((d.storageUsedBytes || 0) / (1024 * 1024)).toFixed(1);
         statStorageUsed.textContent = `Hub Storage: ${mb} MB / 8.5 GB`;
-      }
-      renderQuickClassesStrip();
-      if (hubClassesModal && hubClassesModal.classList.contains('active')) {
-        refreshClassesDirectory(false);
       }
     } catch (_) {}
   }
@@ -1118,10 +1182,22 @@
       }
       if (discovered.length > 0) mergeAvailableClasses(discovered);
       renderBoardFeed();
+      focusHashTarget();
       loadOverview();
     } catch (err) {
       showToast('Could not refresh Hub data.');
     }
+  }
+
+  function focusHashTarget() {
+    const id = state.pendingHashTarget;
+    if (!id || !/^(reqCard|packCard)_[\w-]+$/.test(id)) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    state.pendingHashTarget = '';
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('hub-card--flash');
+    setTimeout(() => el.classList.remove('hub-card--flash'), 2600);
   }
 
   function renderBoardFeed() {
@@ -1144,7 +1220,7 @@
       if (hubPacksSectionWrap) hubPacksSectionWrap.style.display = 'none';
       if (hubUnifiedEmpty) {
         hubUnifiedEmpty.style.display = 'block';
-        hubUnifiedEmpty.innerHTML = `No matching requests or lab packs here yet. Click <strong>+ Add Lab Pack</strong> to upload a solution, or <strong>+ Request Lab</strong> if you need an experiment.`;
+        hubUnifiedEmpty.innerHTML = `No matching requests or lab packs here yet. Tap <strong>Share a Lab</strong> to upload one, or <strong>Ask for a Lab</strong> and get notified when someone does.`;
       }
       return;
     }
@@ -1198,7 +1274,7 @@
         `;
 
       return `
-        <article class="${cardClass}">
+        <article class="${cardClass}" id="reqCard_${escapeHtml(req.id)}">
           <div class="hub-req-top-row">
             <div class="hub-req-badges">
               <span class="hub-badge hub-badge--subject">${escapeHtml(req.subject)}</span>
@@ -1314,7 +1390,7 @@
 
   function renderPacks() {
     if (state.packs.length === 0) {
-      hubPacksContainer.innerHTML = `<div style="color:#6B7280;font-size:0.92rem;text-align:center;padding:24px 12px;">No active lab packs match your filter yet. Click <strong>+ Add Lab Pack</strong> above to share verified outputs!</div>`;
+      hubPacksContainer.innerHTML = `<div style="color:#6B7280;font-size:0.92rem;text-align:center;padding:24px 12px;">No active lab packs match your filter yet. Tap <strong>Share a Lab</strong> to add the first one!</div>`;
     } else if (state.sort === 'verified') {
       // Group cleanly by Subject + Experiment when prioritizing verified packs
       const groups = new Map();
@@ -1346,8 +1422,14 @@
   }
 
   // ---- Event Listeners: Spaces, Class Directory, Board Views, Requests, Voting, Preview, Remix, Download ----
-  tabPublicLibraryBtn.addEventListener('click', () => enterSpace('PUBLIC'));
-  tabCreateSpaceBtn.addEventListener('click', () => openModal(hubSpaceModal));
+  if (hubBoardTabs) {
+    hubBoardTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-board]');
+      if (!btn) return;
+      const code = btn.getAttribute('data-board');
+      if (code && code !== state.spaceCode) enterSpace(code, true);
+    });
+  }
   $('#openRequestModalBtn').addEventListener('click', () => openModal(hubRequestModal));
   $('#inlineNewRequestBtn').addEventListener('click', () => openModal(hubRequestModal));
 
@@ -1370,115 +1452,6 @@
       renderBoardFeed();
     });
   }
-
-  if (quickClassSearchInput) {
-    quickClassSearchInput.addEventListener('input', () => {
-      state.classSearchQuery = quickClassSearchInput.value.trim();
-      renderQuickClassesStrip();
-    });
-  }
-
-  if (quickClassStripList) {
-    quickClassStripList.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-join-space-code]');
-      if (!btn) return;
-      enterSpace(btn.getAttribute('data-join-space-code'), true);
-    });
-  }
-
-  async function openClassesDirectory() {
-    openModal(hubClassesModal);
-    await refreshClassesDirectory(true);
-  }
-  if ($('#openClassesDirBtn')) $('#openClassesDirBtn').addEventListener('click', openClassesDirectory);
-  if ($('#quickClassMoreBtn')) $('#quickClassMoreBtn').addEventListener('click', openClassesDirectory);
-  if ($('#dirOpenCreateSpaceBtn')) {
-    $('#dirOpenCreateSpaceBtn').addEventListener('click', () => {
-      closeModal(hubClassesModal);
-      openModal(hubSpaceModal);
-    });
-  }
-
-  if (dirClassSearchInput) {
-    let dirDebounce = null;
-    dirClassSearchInput.addEventListener('input', () => {
-      state.dirSearchQuery = dirClassSearchInput.value.trim();
-      refreshClassesDirectory(false);
-      clearTimeout(dirDebounce);
-      dirDebounce = setTimeout(() => refreshClassesDirectory(true), 220);
-    });
-  }
-
-  if (dirClassFilterTabs) {
-    dirClassFilterTabs.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-dir-filter]');
-      if (!btn) return;
-      state.dirFilter = btn.getAttribute('data-dir-filter') || 'all';
-      dirClassFilterTabs.querySelectorAll('.hub-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-      refreshClassesDirectory(true);
-    });
-  }
-
-  if (dirClassesList) {
-    dirClassesList.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-join-space-code]');
-      if (!btn) return;
-      const code = btn.getAttribute('data-join-space-code');
-      closeModal(hubClassesModal);
-      if (code && code !== state.spaceCode) {
-        enterSpace(code, true);
-      }
-    });
-  }
-
-  joinSpaceForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const code = (joinSpaceCodeInput.value || '').trim().toUpperCase();
-    if (!code) return enterSpace('PUBLIC');
-    enterSpace(code, true);
-  });
-
-  async function submitCreateSpace() {
-    const btn = $('#btnSubmitCreateSpace');
-    btn.disabled = true;
-    try {
-      const res = await fetch(`${API_BASE}/api/hub/spaces`, {
-        method: 'POST',
-        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          name: $('#spaceNameInput').value.trim(),
-          spaceCode: $('#spaceCodeInput').value.trim(),
-          visibility: $('#spaceVisibilitySelect').value,
-          pin: $('#spacePinInput').value.trim()
-        })
-      });
-      const data = await readJsonSafe(res);
-      if (res.status === 401 && data.requireAuth) {
-        closeModal(hubSpaceModal);
-        openHubAuthModal(
-          'login',
-          'Log in or sign up to create a private class space so it appears in your My Classes list.',
-          () => submitCreateSpace()
-        );
-        return;
-      }
-      if (!res.ok) throw new Error(data.error || 'Could not create Space');
-      state.spacePin = $('#spacePinInput').value.trim();
-      closeModal(hubSpaceModal);
-      hubCreateSpaceForm.reset();
-      showToast(`Created Class Space: ${data.space.spaceCode}`);
-      await enterSpace(data.space.spaceCode, false);
-    } catch (err) {
-      showToast(err.message);
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  hubCreateSpaceForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await submitCreateSpace();
-  });
 
   hubCreateRequestForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1977,7 +1950,8 @@
 
   // Initialize
   initDropdownsAndFilters();
-  checkHubAuth();
+  renderBoardContext();
+  checkHubAuth().then(() => { loadMyClasses(); loadNotifyPrefs(); });
   if (state.spaceCode !== 'PUBLIC') loadOverview();
   enterSpace(state.spaceCode, true);
 })();

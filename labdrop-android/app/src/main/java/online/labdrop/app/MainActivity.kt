@@ -401,13 +401,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Where an incoming intent wants to land: a notification's EXTRA_OPEN_PATH, or a
+     * Lab Hub link such as https://labdrop.online/space/CSE4B (class invite).
+     */
+    private fun resolveOpenPath(intent: Intent?): String? {
+        intent?.getStringExtra(EXTRA_OPEN_PATH)?.trim()?.takeIf { it.startsWith("/") }?.let { return it }
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val data = intent.data ?: return null
+        val host = data.host?.lowercase() ?: return null
+        if (host != "labdrop.online" && host != "www.labdrop.online") return null
+        val path = data.path ?: return null
+        val spaceMatch = Regex("^/space/([A-Za-z0-9_-]{1,24})/?$", RegexOption.IGNORE_CASE).find(path)
+        if (spaceMatch != null) {
+            return "/community.html?space=" + Uri.encode(spaceMatch.groupValues[1].uppercase())
+        }
+        val allowed = setOf("/community.html", "/my-classes.html", "/my-classes")
+        if (path.lowercase() !in allowed) return null
+        val query = data.encodedQuery?.takeIf { it.isNotBlank() }?.let { "?$it" } ?: ""
+        return path + query
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (::appUpdateManager.isInitialized) {
             appUpdateManager.configureQaOverridesFromIntent(intent)
         }
-        val openPath = intent.getStringExtra(EXTRA_OPEN_PATH)?.trim()?.takeIf { it.startsWith("/") }
+        val openPath = resolveOpenPath(intent)
         backgroundExecutor.execute {
             if (!LabDropServer.isServerAlive()) {
                 startOfflineServer()
@@ -435,7 +456,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startBackgroundInitialization(initialIntent: Intent?) {
-        val openPath = initialIntent?.getStringExtra(EXTRA_OPEN_PATH)?.trim()?.takeIf { it.startsWith("/") }
+        val openPath = resolveOpenPath(initialIntent)
         backgroundExecutor.execute {
             startOfflineServer()
             val shareSessionId = extractShareSessionFromIntent(initialIntent)

@@ -10121,3 +10121,419 @@ html:not(.is-android-app) .lab-app-drawer-update {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ============================================================
+   Learn-by-using hints (first visit only, dismissible)
+   ============================================================ */
+.welcome-steps,
+
+.welcome-steps__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
+.welcome-steps__close {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border: none;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.welcome-steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.welcome-steps__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.welcome-steps__list b {
+  color: var(--color-text);
+}
+
+.welcome-steps__num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hub-hero-lede {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: var(--color-text-secondary);
+  max-width: 520px;
+}
+
+.hub-micro-hint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #9CA3AF;
+}
+
+.form-intro {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #4B5563;
+}
+
+.form-hint {
+  margin-top: 5px;
+  font-size: 0.78rem;
+  color: #6B7280;
+}
+
+.form-more summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+@media (max-width: 720px) {
+  .welcome-steps__list {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .hub-micro-hint {
+    display: block;
+    margin-top: 2px;
+  }
+}
+
+/* ============================================================
+   Lab Hub boards: tabs (Everyone + your classes), audience bar,
+   "Posting to" chip. A class board gets its own accent so users
+   can tell at a glance they are inside a private space.
+   ============================================================ */
+.hub-board-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.hub-board-tabs::-webkit-scrollbar { display: none; }
+
+.hub-board-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 220px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hub-board-tab span { overflow: hidden; text-overflow: ellipsis; }
+.hub-board-tab:hover { border-color: var(--color-primary-dark); }
+.hub-board-tab.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary-dark);
+  color: var(--color-primary-text);
+}
+.hub-board-tab--add {
+  border-style: dashed;
+  color: var(--color-text-secondary);
+}
+
+.hub-audience {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+.hub-audience__icon { display: inline-flex; color: #059669; }
+.hub-audience--private .hub-audience__icon { color: #7C3AED; }
+.hub-audience__text strong { color: var(--color-text); }
+.hub-audience__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+}
+.hub-audience__invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+}
+
+/* Inside a private class: violet accent on the hero + active tab */
+.hub-in-class .hub-hero {
+  border-color: rgba(124, 58, 237, 0.35);
+  box-shadow: inset 4px 0 0 #7C3AED;
+}
+.hub-in-class .hub-board-tab.active {
+  background: #7C3AED;
+  border-color: #6D28D9;
+  color: #FFFFFF;
+}
+
+.hub-posting-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: #065F46;
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+}
+.hub-posting-to--private {
+  color: #5B21B6;
+  background: #F5F3FF;
+  border-color: #DDD6FE;
+}
+.hub-posting-to:empty { display: none; }
+
+/* ============================================================
+   Classes page: Join / Create cards, Everyone-vs-Class compare,
+   class cards and the post-create invite step
+   ============================================================ */
+.cls-back-link {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.cls-back-link:hover { color: var(--color-primary-dark); }
+
+.cls-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.cls-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+}
+.cls-action-card__head { display: flex; align-items: center; gap: 10px; }
+.cls-action-card__head h2 { margin: 0; font-size: 1.08rem; }
+.cls-action-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cls-action-card__icon--join { background: #F5F3FF; color: #7C3AED; }
+.cls-action-card__icon--create { background: #FEF3C7; color: #B45309; }
+
+.cls-join-form { display: flex; gap: 8px; }
+.cls-join-form .form-input { flex: 1; min-width: 0; }
+
+.cls-listed__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cls-listed__chips .hub-board-tab { padding: 5px 11px; font-size: 0.8rem; }
+
+.cls-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+.cls-steps span:not([aria-hidden]) {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.cls-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: var(--color-surface);
+}
+.cls-compare[hidden] { display: none; }
+.cls-compare__col { padding: 12px 16px; }
+.cls-compare__col--class { background: #FAF8FF; border-left: 1.5px solid var(--color-border); }
+.cls-compare__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.cls-compare dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.84rem;
+}
+.cls-compare dt { color: var(--color-text-muted); }
+.cls-compare dd { margin: 0; font-weight: 600; color: var(--color-text); }
+.cls-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cls-dot--public { background: #10B981; }
+.cls-dot--class { background: #7C3AED; }
+
+.cls-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cls-search { max-width: 220px; }
+.cls-empty {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.cls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+.cls-card {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--color-border);
+  border-left: 4px solid #7C3AED;
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+.cls-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
+}
+.cls-card__main:hover { background: #FAF8FF; }
+.cls-card__name { font-weight: 700; font-size: 1rem; color: var(--color-text); display: flex; align-items: center; gap: 6px; }
+.cls-card__name svg { color: #7C3AED; }
+.cls-card__stats { font-size: 0.8rem; color: var(--color-text-secondary); }
+.cls-card__role { margin-left: 4px; color: #7C3AED; font-weight: 600; }
+.cls-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--color-border);
+}
+.cls-card__pin { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; color: #B45309; font-weight: 600; }
+
+.cls-invite-step { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+.cls-invite-step__num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #7C3AED;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cls-invite-link { display: flex; gap: 8px; }
+.cls-invite-link .form-input { flex: 1; min-width: 0; font-size: 0.84rem; }
+.cls-invite-meta { font-size: 0.82rem; color: var(--color-text-secondary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .cls-actions, .cls-compare { grid-template-columns: 1fr; }
+  .cls-compare__col--class { border-left: none; border-top: 1.5px solid var(--color-border); }
+}
+
+/* Lab Hub alerts bell (public board, class boards, class cards) */
+.hub-alert-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  min-height: 30px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hub-alert-toggle.is-on {
+  border-color: #FCD34D;
+  background: #FFFBEB;
+  color: #B45309;
+}
+.hub-alert-toggle--icon { padding: 4px 8px; }
+
+.hub-card--flash {
+  animation: hubCardFlash 2.4s ease;
+}
+@keyframes hubCardFlash {
+  0%, 30% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}

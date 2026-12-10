@@ -22,6 +22,7 @@ const storage = require('./storage');
 const mongoose = require('mongoose');
 const aiService = require('./ai-service');
 const hubHealth = require('./hub-health');
+const { buildHubAdminStats } = require('./hub-admin-stats');
 const { createHubModule } = require('./hub-service');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'labdrop-super-secret-jwt-key';
@@ -432,6 +433,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// Android App Links: lets labdrop.online/space/CODE (class invite links) open directly in the
+// LabDrop app. Defaults to the release signing cert (CN=LabDrop); override with
+// ANDROID_APP_CERT_SHA256 (comma-separated "AB:CD:..." fingerprints) if the key changes.
+const DEFAULT_ANDROID_CERT_SHA256 = 'E1:47:4B:FC:D1:9D:67:17:53:23:1B:A6:C1:F9:4C:4C:3B:60:36:11:69:EA:40:73:4C:96:0A:58:C6:8E:CD:1B';
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const fingerprints = String(process.env.ANDROID_APP_CERT_SHA256 || DEFAULT_ANDROID_CERT_SHA256)
+    .split(',')
+    .map(f => f.trim().toUpperCase())
+    .filter(f => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f));
+  res.type('application/json');
+  res.json(fingerprints.length === 0 ? [] : [{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: 'online.labdrop.app', sha256_cert_fingerprints: fingerprints }
+  }]);
+});
+
 // Explicit SEO & Monetization routes for robots.txt, sitemap.xml, and ads.txt
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain; charset=utf-8');
@@ -839,6 +856,23 @@ app.get(['/admin', '/admin/stats'], (req, res) => {
     `);
   }
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+// Admin: Lab Hub counts & analysis (classes, packs, requests, alerts)
+app.get('/api/admin/hub-data', async (req, res) => {
+  const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminKey = process.env.ADMIN_KEY || 'admin';
+  const providedKey = req.query.pass || req.headers['x-admin-key'] || req.query.key;
+  if (providedKey !== adminPass && providedKey !== adminKey) {
+    return res.status(401).json({ error: 'Unauthorized: Invalid admin passkey.' });
+  }
+  try {
+    const snapshot = await storage.hubAdmin.snapshot();
+    res.json(buildHubAdminStats(snapshot, Date.now()));
+  } catch (err) {
+    console.error('[Admin Hub] Failed to build hub stats:', err);
+    res.status(500).json({ error: 'Could not load Lab Hub stats.' });
+  }
 });
 
 // Admin Data API for the interactive dashboard — 100% Genuine Data

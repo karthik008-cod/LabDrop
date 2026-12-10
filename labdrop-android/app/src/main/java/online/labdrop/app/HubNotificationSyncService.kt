@@ -38,6 +38,8 @@ object HubNotificationHelper {
     private const val KEY_SEEN_NOTIF_IDS = "hub_seen_notif_ids"
     private const val KEY_TEST_NOTIF_TOKEN = "hub_test_notif_token"
     private const val CHANNEL_ID = "labdrop_hub_alerts"
+    private const val CHANNEL_CLASS = "labdrop_class_alerts"
+    private const val CHANNEL_PUBLIC_REQUESTS = "labdrop_public_requests"
     private const val JOB_ID = 7401
     internal const val JOB_ID_FAST = 7402
     internal const val JOB_ID_TEST = 7403
@@ -80,7 +82,34 @@ object HubNotificationHelper {
                 }
                 nm.createNotificationChannel(ch)
             }
+            // Separate channels so people can tune each kind of alert in Android settings.
+            if (nm.getNotificationChannel(CHANNEL_CLASS) == null) {
+                nm.createNotificationChannel(NotificationChannel(
+                    CHANNEL_CLASS,
+                    "Class updates",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "New files and requests in your private classes."
+                    enableVibration(true)
+                })
+            }
+            if (nm.getNotificationChannel(CHANNEL_PUBLIC_REQUESTS) == null) {
+                nm.createNotificationChannel(NotificationChannel(
+                    CHANNEL_PUBLIC_REQUESTS,
+                    "New requests on Lab Hub",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "When someone asks for a lab file on the public Lab Hub."
+                })
+            }
         }
+    }
+
+    /** Maps a server alert kind (request_fulfilled, class_pack, class_request, public_request) to a channel. */
+    private fun channelForKind(kind: String?): String = when (kind) {
+        "class_pack", "class_request" -> CHANNEL_CLASS
+        "public_request" -> CHANNEL_PUBLIC_REQUESTS
+        else -> CHANNEL_ID
     }
 
     fun hasNotificationPermission(context: Context): Boolean {
@@ -93,7 +122,7 @@ object HubNotificationHelper {
         }
     }
 
-    fun showHubNotification(context: Context, title: String, message: String, targetPath: String) {
+    fun showHubNotification(context: Context, title: String, message: String, targetPath: String, kind: String? = null) {
         if (!hasNotificationPermission(context)) return
         ensureNotificationChannel(context)
 
@@ -110,12 +139,13 @@ object HubNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val channelId = channelForKind(kind)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title.ifBlank { "LabDrop Hub: Resource Uploaded" })
             .setContentText(message.ifBlank { "Someone uploaded the requested lab resource!" })
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(if (channelId == CHANNEL_PUBLIC_REQUESTS) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
@@ -268,7 +298,8 @@ object HubNotificationHelper {
                     context,
                     n.optString("title", "LabDrop Hub Update"),
                     n.optString("message", "Someone uploaded a requested resource!"),
-                    n.optString("url", "/community.html")
+                    n.optString("url", "/community.html"),
+                    n.optString("kind", "request_fulfilled")
                 )
                 dispatchedCount += 1
             }

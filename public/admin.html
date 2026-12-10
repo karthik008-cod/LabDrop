@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Admin Theme Styles -->
-  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/admin.css?v=2">
 
   <!-- ApexCharts (Local first, CDN fallback) -->
   <script src="/js/apexcharts.min.js"></script>
@@ -25,7 +25,7 @@
   </script>
 
   <!-- Admin Dashboard Logic -->
-  <script src="/js/admin.js" defer></script>
+  <script src="/js/admin.js?v=4" defer></script>
 </head>
 <body>
 
@@ -276,6 +276,167 @@
         </div>
       </article>
 
+    </section>
+
+    <!-- ================= Lab Hub Analytics ================= -->
+    <section class="hub-admin-head" id="hubAdmin">
+      <h2 class="chart-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg> Lab Hub</h2>
+      <p class="section-desc">Classes, shared labs, requests and alerts — live data</p>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card" style="--kpi-accent: var(--royal-purple);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span> Classes</span>
+          <span class="kpi-delta delta-neutral" id="hubClassesDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubClassesVal">0</span></div>
+        <div class="kpi-subtext" id="hubClassesSub">Loading...</div>
+        <div class="kpi-sparkline" id="hubSparkClasses"></div>
+      </article>
+      <article class="kpi-card" style="--kpi-accent: var(--sunset-rose);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> Class Members</span>
+          <span class="kpi-delta delta-neutral" id="hubMembersDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubMembersVal">0</span></div>
+        <div class="kpi-subtext" id="hubMembersSub">Loading...</div>
+        <div class="kpi-sparkline" id="hubSparkMembers"></div>
+      </article>
+      <article class="kpi-card" style="--kpi-accent: var(--accent-gold);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg></span> Labs Shared</span>
+          <span class="kpi-delta delta-neutral" id="hubPacksDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubPacksVal">0</span></div>
+        <div class="kpi-subtext" id="hubPacksSub">Loading...</div>
+        <div class="kpi-sparkline" id="hubSparkPacks"></div>
+      </article>
+      <article class="kpi-card" style="--kpi-accent: var(--cyber-blue);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span> Lab Requests</span>
+          <span class="kpi-delta delta-neutral" id="hubRequestsDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubRequestsVal">0</span></div>
+        <div class="kpi-subtext" id="hubRequestsSub">Loading...</div>
+        <div class="kpi-sparkline" id="hubSparkRequests"></div>
+      </article>
+      <article class="kpi-card" style="--kpi-accent: var(--emerald-green);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span> Hub Downloads</span>
+          <span class="kpi-delta delta-neutral" id="hubDownloadsDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubDownloadsVal">0</span></div>
+        <div class="kpi-subtext" id="hubDownloadsSub">Loading...</div>
+        <div class="hub-split" id="hubSplitDownloads"></div>
+      </article>
+      <article class="kpi-card" style="--kpi-accent: var(--coral-orange);">
+        <div class="kpi-header">
+          <span class="kpi-title"><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span> Alert Reach</span>
+          <span class="kpi-delta delta-neutral" id="hubAlertsDelta">● 0 this week</span>
+        </div>
+        <div class="kpi-main-stat"><span class="kpi-value" id="hubAlertsVal">0</span></div>
+        <div class="kpi-subtext" id="hubAlertsSub">Loading...</div>
+        <div class="hub-split" id="hubSplitAlerts"></div>
+      </article>
+    </section>
+
+    <section class="chart-card-master">
+      <div class="chart-card-header">
+        <div class="chart-heading-group">
+          <h2 class="chart-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg> Hub Activity — Last 30 Days</h2>
+        </div>
+        <div class="series-toggle-strip">
+          <button class="toggle-pill active" data-hub-metric="packs" style="--pill-color: var(--accent-gold);"><span class="pill-dot"></span> Labs Shared</button>
+          <button class="toggle-pill active" data-hub-metric="requests" style="--pill-color: var(--cyber-blue);"><span class="pill-dot"></span> Requests</button>
+          <button class="toggle-pill active" data-hub-metric="joins" style="--pill-color: var(--sunset-rose);"><span class="pill-dot"></span> Class Joins</button>
+          <button class="toggle-pill active" data-hub-metric="classes" style="--pill-color: var(--royal-purple);"><span class="pill-dot"></span> New Classes</button>
+        </div>
+      </div>
+      <div class="chart-container-master" id="hubActivityChart" style="min-height: 340px;"></div>
+    </section>
+
+    <section class="hub-two-col">
+      <article class="table-card">
+        <div class="table-header">
+          <div>
+            <h3 class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> Request Funnel</h3>
+            <p class="section-desc">How many asks get answered</p>
+          </div>
+        </div>
+        <div id="hubFunnelChart" style="min-height: 250px;"></div>
+        <div class="hub-mini-stats">
+          <div class="hub-mini-stat"><span class="hub-mini-label">Fulfil rate</span><span class="hub-mini-val" id="hubFulfilRate">0%</span></div>
+          <div class="hub-mini-stat"><span class="hub-mini-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Median wait</span><span class="hub-mini-val" id="hubMedianWait">—</span></div>
+          <div class="hub-mini-stat"><span class="hub-mini-label">People waiting</span><span class="hub-mini-val" id="hubPeopleWaiting">0</span></div>
+        </div>
+      </article>
+
+      <article class="table-card">
+        <div class="table-header">
+          <div>
+            <h3 class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg> Top Subjects</h3>
+            <p class="section-desc">Labs shared vs. still requested</p>
+          </div>
+        </div>
+        <div id="hubSubjectsChart" style="min-height: 300px;"></div>
+      </article>
+    </section>
+
+    <section class="data-section-grid">
+      <article class="table-card table-card--full-width">
+        <div class="table-header">
+          <div>
+            <h3 class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Classes</h3>
+            <p class="section-desc">Ranked by members and uploads</p>
+          </div>
+          <input type="text" id="hubClassSearch" class="table-search-input" placeholder="Filter by name or code...">
+        </div>
+        <div class="table-wrapper" style="max-height: 420px; overflow-y: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Class</th>
+                <th>Access</th>
+                <th>Creator</th>
+                <th>Members</th>
+                <th>Labs</th>
+                <th>Open Asks</th>
+                <th>Downloads</th>
+                <th>Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="hubClassesBody"></tbody>
+          </table>
+          <div id="hubClassesEmpty" class="empty-state" style="display: none;"><span>No classes yet.</span></div>
+        </div>
+      </article>
+
+      <article class="table-card table-card--full-width">
+        <div class="table-header">
+          <div>
+            <h3 class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Recent Hub Activity</h3>
+            <p class="section-desc">Latest uploads and requests</p>
+          </div>
+        </div>
+        <div class="table-wrapper" style="max-height: 420px; overflow-y: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Subject</th>
+                <th>Where</th>
+                <th>Details</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody id="hubRecentBody"></tbody>
+          </table>
+          <div id="hubRecentEmpty" class="empty-state" style="display: none;"><span>No hub activity yet.</span></div>
+        </div>
+      </article>
     </section>
 
   </main>

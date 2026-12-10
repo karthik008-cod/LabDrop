@@ -1052,8 +1052,9 @@ function createHubModule({
           return res.status(429).json({ error: 'Too many requests posted. Please wait a few minutes.' });
         }
         const spaceCode = normalizeSpaceCode(req.body.spaceCode, 'PUBLIC');
+        let space = null;
         if (spaceCode !== 'PUBLIC') {
-          const space = await storage.labSpaces.getByCode(spaceCode);
+          space = await storage.labSpaces.getByCode(spaceCode);
           if (!space || space.expiresAt <= Date.now()) return res.status(404).json({ error: 'Space not found.' });
           if (!(await ensureSpaceAccess(req, res, space))) return;
         }
@@ -1088,6 +1089,9 @@ function createHubModule({
         const publicReq = sanitizePublicRequest(reqDoc);
         broadcastHubEvent(spaceCode, 'request_created', { request: publicReq });
         res.json({ success: true, request: publicReq });
+        notifyNewRequest(reqDoc, space, req).catch(err => {
+          console.warn('[HubAlert] New request notify error:', err && err.message ? err.message : err);
+        });
       } catch (err) {
         res.status(500).json({ error: 'Could not post lab request.' });
       }
@@ -1318,7 +1322,8 @@ function createHubModule({
               ttl: '86400s'
             },
             data: {
-              type: payloadObj.isTest ? 'LAB_PUSH_TEST' : 'LAB_REQUEST_UPLOADED',
+              type: payloadObj.isTest ? 'LAB_PUSH_TEST' : String(payloadObj.type || 'LAB_REQUEST_UPLOADED'),
+              kind: String(payloadObj.kind || 'request_fulfilled'),
               title: String(payloadObj.title || 'LabDrop Hub: Resource Uploaded'),
               message: String(payloadObj.message || 'Someone uploaded a requested lab resource!'),
               url: String(payloadObj.url || '/community.html'),
@@ -1362,6 +1367,155 @@ function createHubModule({
         }
       }));
       return summary;
+    }
+
+    /**
+     * Fan a Lab Hub alert out over Web Push (website) and Firebase Cloud Messaging (Android app).
+     *  - recipientKeys: targeted alert (e.g. members of a class); also stored in each recipient's inbox
+     *    so the in-app poller and Android sync job pick it up even if a push is missed.
+     *  - broadcast: true -> every registered browser/device that hasn't opted out of public request alerts.
+     *  - excludeKeys: never notify these (the person who triggered the event).
+     */
+    async function dispatchHubAlert(opts) {
+      const exclude = new Set((opts.excludeKeys || []).filter(Boolean));
+      const now = Date.now();
+      const pushPayloadObj = {
+        type: opts.type,
+        kind: opts.kind,
+        title: opts.title,
+        message: opts.message,
+        url: opts.url,
+        requestId: opts.requestId || '',
+        packId: opts.packId || '',
+        spaceCode: opts.spaceCode || 'PUBLIC',
+        tag: `labdrop-${opts.kind}-${opts.packId || opts.requestId || now}`,
+        notificationIds: []
+      };
+
+      let subs = [];
+      let tokens = [];
+      if (opts.broadcast) {
+        const optedOut = await storage.notifyPrefs.listOptOutKeys('');
+        const blocked = (k) => exclude.has(k) || optedOut.has(k);
+        const [allSubs, allTokens] = await Promise.all([
+          storage.pushSubscriptions.listAll(),
+          storage.devicePushTokens.listAll()
+        ]);
+        // A browser/device can be bound to several keys (account + device); skip it if any of them is blocked.
+        const blockedEndpoints = new Set(allSubs.filter(x => blocked(x.recipientKey)).map(x => x.endpoint));
+        const blockedTokens = new Set(allTokens.filter(x => blocked(x.recipientKey)).map(x => x.token));
+        subs = allSubs.filter(x => !blockedEndpoints.has(x.endpoint));
+        tokens = allTokens.filter(x => !blockedTokens.has(x.token));
+        pushPayloadObj.notificationIds = [uuidv4()]; // shared id lets clients de-duplicate repeats
+      } else {
+        const recipientKeys = Array.from(new Set(opts.recipientKeys || [])).filter(k => k && !exclude.has(k));
+        if (recipientKeys.length === 0) return;
+        const ackByRecipientKey = {};
+        await Promise.allSettled(recipientKeys.map(recipientKey => {
+          const notifId = uuidv4();
+          pushPayloadObj.notificationIds.push(notifId);
+          ackByRecipientKey[recipientKey] = { id: notifId, recipientKey, sig: signPushAckToken(notifId, recipientKey) };
+          return storage.hubNotifications.add({
+            id: notifId,
+            recipientKey,
+            kind: opts.kind,
+            requestId: opts.requestId || '',
+            packId: opts.packId || '',
+            spaceCode: opts.spaceCode || 'PUBLIC',
+            subject: opts.subject || '',
+            experimentLabel: opts.experimentLabel || '',
+            requestTitle: opts.requestTitle || '',
+            packTitle: opts.packTitle || '',
+            title: opts.title,
+            message: opts.message,
+            url: opts.url,
+            read: false,
+            createdAt: now,
+            expiresAt: now + HUB_NOTIFICATION_TTL_MS
+          });
+        }));
+        pushPayloadObj._ackByRecipientKey = ackByRecipientKey;
+        [subs, tokens] = await Promise.all([
+          storage.pushSubscriptions.listByKeys(recipientKeys),
+          storage.devicePushTokens.listByKeys(recipientKeys)
+        ]);
+      }
+
+      const tasks = [];
+      if (subs.length > 0 && webPush && initWebPushVapid()) {
+        tasks.push(sendWebPushToSubscriptions(subs, pushPayloadObj)
+          .catch(err => console.warn(`[HubPush] ${opts.kind} dispatch failed:`, err.message)));
+      }
+      if (tokens.length > 0 && loadFirebaseServiceAccount()) {
+        tasks.push(sendFcmToTokens(tokens, pushPayloadObj)
+          .catch(err => console.warn(`[HubFCM] ${opts.kind} dispatch failed:`, err.message)));
+      }
+      await Promise.allSettled(tasks);
+      const uniqueEndpoints = new Set(subs.map(x => x.endpoint)).size;
+      const uniqueTokens = new Set(tokens.map(x => x.token)).size;
+      console.log(`[HubAlert] ${opts.kind} -> ${uniqueEndpoints} browser(s), ${uniqueTokens} Android device(s)`);
+    }
+
+    // Members of a private class who haven't muted it, as recipient keys.
+    async function listClassAlertKeys(spaceCode) {
+      const [members, muted] = await Promise.all([
+        storage.spaceMemberships.listBySpace(spaceCode),
+        storage.notifyPrefs.listOptOutKeys(spaceCode)
+      ]);
+      return members
+        .map(m => `u:${m.userId}`)
+        .filter(k => !muted.has(k));
+    }
+
+    function shortText(str, max) {
+      const t = String(str || '').trim();
+      return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+    }
+
+    async function notifyNewRequest(reqDoc, space, req) {
+      const isClass = reqDoc.spaceCode !== 'PUBLIC' && space;
+      const where = isClass ? space.name : 'Lab Hub';
+      const label = [reqDoc.subject, reqDoc.experimentLabel].filter(x => x && x !== 'General').join(' · ');
+      const base = {
+        type: 'LAB_REQUEST_CREATED',
+        kind: isClass ? 'class_request' : 'public_request',
+        title: `${shortText(where, 40)}: someone needs "${shortText(reqDoc.title, 60)}"`,
+        message: `${label ? `${label}. ` : ''}Have it? Tap to share it.`,
+        url: isClass
+          ? `/community.html?space=${encodeURIComponent(reqDoc.spaceCode)}#reqCard_${reqDoc.id}`
+          : `/community.html#reqCard_${reqDoc.id}`,
+        requestId: reqDoc.id,
+        spaceCode: reqDoc.spaceCode,
+        subject: reqDoc.subject,
+        experimentLabel: reqDoc.experimentLabel,
+        requestTitle: reqDoc.title,
+        excludeKeys: resolveWatcherKeys(req)
+      };
+      if (isClass) {
+        if (!isPrivateSpace(space)) return; // open class boards behave like the public board's sub-feed
+        await dispatchHubAlert({ ...base, recipientKeys: await listClassAlertKeys(reqDoc.spaceCode) });
+      } else {
+        await dispatchHubAlert({ ...base, broadcast: true });
+      }
+    }
+
+    async function notifyClassPackPublished(pack, space, req, alreadyNotifiedKeys = []) {
+      if (!space || !isPrivateSpace(space)) return;
+      const label = [pack.subject, pack.experimentLabel].filter(x => x && x !== 'General').join(' · ');
+      await dispatchHubAlert({
+        type: 'CLASS_PACK_PUBLISHED',
+        kind: 'class_pack',
+        title: `New in ${shortText(space.name, 40)}: ${shortText(pack.title, 60)}`,
+        message: `${pack.displayAuthor || 'A classmate'} shared ${pack.files.length} file${pack.files.length === 1 ? '' : 's'}${label ? ` for ${label}` : ''}.`,
+        url: `/community.html?space=${encodeURIComponent(pack.spaceCode)}#packCard_${pack.id}`,
+        packId: pack.id,
+        spaceCode: pack.spaceCode,
+        subject: pack.subject,
+        experimentLabel: pack.experimentLabel,
+        packTitle: pack.title,
+        recipientKeys: await listClassAlertKeys(pack.spaceCode),
+        excludeKeys: [...resolveWatcherKeys(req), ...alreadyNotifiedKeys]
+      });
     }
 
     async function dispatchRequestFulfilledNotifications(reqDoc, pack, uploaderReq) {
@@ -1641,6 +1795,15 @@ function createHubModule({
 
             const publicPack = sanitizePublicPack(pack);
             broadcastHubEvent(spaceCode, 'pack_published', { pack: publicPack });
+
+            // Class members hear about every new upload; requesters already got the "Uploaded" alert above.
+            const fulfilledReq = targetRequestId ? await storage.labRequests.get(targetRequestId).catch(() => null) : null;
+            const alreadyNotified = fulfilledReq
+              ? [fulfilledReq.requesterKey, ...(fulfilledReq.waitingKeys || []), ...(fulfilledReq.watcherKeys || [])]
+              : [];
+            notifyClassPackPublished(pack, space, req, alreadyNotified).catch(err => {
+              console.warn('[HubAlert] Class upload notify error:', err && err.message ? err.message : err);
+            });
 
             return {
               status: 200,
@@ -2010,6 +2173,36 @@ function createHubModule({
       }
     });
 
+    // ---- Alert preferences: public "new request" alerts on/off, per-class mute ----
+    app.get('/api/hub/notify-prefs', optionalAuth, async (req, res) => {
+      try {
+        res.json(await storage.notifyPrefs.getForKeys(resolveWatcherKeys(req)));
+      } catch (_) {
+        res.status(500).json({ error: 'Could not load alert settings.' });
+      }
+    });
+
+    app.post('/api/hub/notify-prefs', optionalAuth, async (req, res) => {
+      try {
+        const body = req.body || {};
+        const patch = {};
+        if (typeof body.publicRequests === 'boolean') patch.publicRequests = body.publicRequests;
+        if (body.spaceCode) {
+          const code = normalizeSpaceCode(body.spaceCode, '');
+          if (!code || code === 'PUBLIC') return res.status(400).json({ error: 'Invalid class code.' });
+          // Class alerts go to account keys, so muting needs the account key too.
+          if (!req.user || !req.user.userId) return res.status(401).json({ error: 'Log in to change class alerts.', requireAuth: true });
+          patch.spaceCode = code;
+          patch.muted = Boolean(body.muted);
+        }
+        const keys = resolveWatcherKeys(req);
+        await storage.notifyPrefs.update(keys, patch);
+        res.json(await storage.notifyPrefs.getForKeys(keys));
+      } catch (_) {
+        res.status(500).json({ error: 'Could not save alert settings.' });
+      }
+    });
+
     app.get('/api/hub/push/status', optionalAuth, async (req, res) => {
       try {
         const keys = resolveWatcherKeys(req);
@@ -2150,6 +2343,7 @@ function createHubModule({
             grouped.set(dedupKey, {
               id: n.id,
               ackIds: [n.id],
+              kind: n.kind || 'request_fulfilled',
               requestId: n.requestId,
               packId: n.packId,
               spaceCode: n.spaceCode,

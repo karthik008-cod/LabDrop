@@ -120,8 +120,8 @@
     })();
   </script>
 
-  <link rel="preload" as="style" href="/css/style.css?v=9.5" />
-  <link rel="stylesheet" href="/css/style.css?v=9.5" />
+  <link rel="preload" as="style" href="/css/style.css?v=9.7" />
+  <link rel="stylesheet" href="/css/style.css?v=9.7" />
   <script src="/js/site-config.js"></script>
 </head>
 <body>
@@ -172,8 +172,8 @@
                 <div class="dropdown-menu-list">
                   <a href="/my-classes.html" class="dropdown-item">
                     <div class="dropdown-item-content">
-                      <span class="dropdown-item-title">My Private Classes</span>
-                      <span class="dropdown-item-subtitle">All joined friend &amp; batch spaces</span>
+                      <span class="dropdown-item-title">My Classes</span>
+                      <span class="dropdown-item-subtitle">Your section &amp; friend boards</span>
                     </div>
                   </a>
                   <a href="/my-files.html" class="dropdown-item">
@@ -202,59 +202,23 @@
       <div class="hub-shell">
 
         <!-- Hub Hero & Mode Switcher -->
-        <section class="hub-hero" aria-label="Lab Hub Overview">
+        <section class="hub-hero" aria-label="Lab Hub board">
+          <div class="hub-board-tabs" id="hubBoardTabs" role="tablist" aria-label="Choose a board"></div>
+
           <div class="hub-hero-top">
-            <div>
-              <div class="guide-kicker">Community Library &amp; Class Spaces</div>
-              <h1 class="hub-hero-title" id="hubActiveHeading">Public Lab Library</h1>
+            <div style="min-width: 0;">
+              <h1 class="hub-hero-title" id="hubActiveHeading">Everyone</h1>
+              <div class="hub-audience hub-audience--public" id="hubAudienceBar"></div>
             </div>
             <div class="hub-hero-actions">
               <button type="button" class="btn qr-add-more-btn" id="openPublishPackBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                <span>Publish Lab Pack</span>
+                <span>Share a Lab</span>
               </button>
               <button type="button" class="btn btn--outline" id="openRequestModalBtn" style="min-height: 42px; font-weight: 600;">
-                Need a Lab? Request
+                Ask for a Lab
               </button>
             </div>
-          </div>
-
-          <!-- Clearly Labeled Scope Switcher (Public vs Class Spaces) -->
-          <div class="hub-scope-bar">
-            <div class="hub-scope-group">
-              <div class="hub-micro-label">Current Feed</div>
-              <div class="hub-segmented">
-                <button type="button" class="hub-tab-btn active" id="tabPublicLibraryBtn">Public Community</button>
-                <span class="hub-tab-btn hub-tab-btn--status" id="tabCurrentSpaceBadge" style="display: none;"></span>
-                <a href="/my-classes.html" class="hub-tab-btn" id="scopeMyClassesBtn" style="text-decoration: none;">My Classes (<span id="scopeMyClassesCount">0</span>)</a>
-              </div>
-            </div>
-
-            <div class="hub-scope-divider" aria-hidden="true"></div>
-
-            <div class="hub-scope-group hub-scope-group--right">
-              <div class="hub-micro-label">Private &amp; Open Class Spaces</div>
-              <div class="hub-space-controls">
-                <form class="hub-space-join-bar" id="joinSpaceForm">
-                  <input type="text" id="joinSpaceCodeInput" class="form-input" placeholder="ENTER CODE..." maxlength="24" aria-label="Enter Class Space Code" />
-                  <button type="submit" class="btn btn--secondary btn--sm">Join</button>
-                </form>
-                <button type="button" class="btn btn--secondary btn--sm" id="openClassesDirBtn">Browse Classes (<span id="browseClassesCount">0</span>)</button>
-                <button type="button" class="btn btn--outline btn--sm" id="tabCreateSpaceBtn">+ Create Space</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Inline Scrollable / Searchable Class Directory Strip -->
-          <div class="hub-class-strip" id="hubClassQuickStrip">
-            <div class="hub-class-strip-head">
-              <div class="hub-micro-label" style="margin-bottom: 0;">Available Class Spaces (<span id="quickClassCountChip">0</span>) &mdash; Click to Join</div>
-              <div class="hub-class-strip-tools">
-                <input type="text" id="quickClassSearchInput" class="form-input hub-mini-search" placeholder="Search class name or code..." aria-label="Search class spaces by name or code" />
-                <button type="button" class="btn btn--outline btn--sm" id="quickClassMoreBtn">Full Directory</button>
-              </div>
-            </div>
-            <div class="hub-class-strip-list" id="quickClassStripList"></div>
           </div>
         </section>
 
@@ -282,20 +246,17 @@
               <div class="hub-dropdown" id="hubFilterDropdown">
                 <button type="button" class="hub-dd-trigger" id="hubFilterTrigger" aria-haspopup="listbox" aria-expanded="false">
                   <div class="hub-dd-text">
-                    <span class="hub-dd-kicker">Filter Class</span>
-                    <span class="hub-dd-value" id="hubFilterLabel">All Classes</span>
+                    <span class="hub-dd-kicker">Subject</span>
+                    <span class="hub-dd-value" id="hubFilterLabel">All subjects</span>
                   </div>
                   <svg class="hub-dd-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
-                <div class="hub-dd-menu" id="hubFilterMenu" role="listbox" aria-label="Filter by class">
+                <div class="hub-dd-menu" id="hubFilterMenu" role="listbox" aria-label="Filter by subject">
                   <div class="hub-dd-search-wrap">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" id="hubFilterSearchInput" class="hub-dd-search" placeholder="Search classes or spaces..." autocomplete="off" />
+                    <input type="text" id="hubFilterSearchInput" class="hub-dd-search" placeholder="Search subjects..." autocomplete="off" />
                   </div>
                   <div class="hub-dd-options" id="hubFilterOptions"></div>
-                  <div class="hub-dd-footer">
-                    <button type="button" class="hub-dd-footer-btn" id="hubFilterCreateBtn">+ Create New Class Space</button>
-                  </div>
                 </div>
               </div>
 
@@ -340,8 +301,8 @@
 
             <!-- Line 3: Requesting and Adding actions -->
             <div class="hub-toolbar-line3">
-              <button type="button" class="btn btn--outline" id="inlineNewRequestBtn">+ Request Lab</button>
-              <button type="button" class="btn btn--primary" id="inlinePublishPackBtn">+ Add Lab Pack</button>
+              <button type="button" class="btn btn--outline" id="inlineNewRequestBtn">+ Ask for a Lab</button>
+              <button type="button" class="btn btn--primary" id="inlinePublishPackBtn">+ Share a Lab</button>
             </div>
           </div>
 
@@ -349,7 +310,7 @@
 
           <div id="hubRequestsPanel" style="margin-top: 16px;">
             <div class="hub-group-bar" id="hubRequestsGroupBar">
-              <span class="hub-group-title">Live Requests &amp; Upload Claims</span>
+              <span class="hub-group-title">Labs people are asking for</span>
               <span class="hub-count-chip" id="requestsGroupChip">0</span>
             </div>
             <div id="hubRequestsContainer" class="hub-requests-grid"></div>
@@ -369,78 +330,18 @@
     </main>
   </div>
 
-  <!-- Browse & Search Class Spaces Modal -->
-  <div class="modal-overlay" id="hubClassesModal">
-    <div class="modal" style="max-width: 660px;" role="dialog" aria-modal="true" aria-labelledby="hubClassesModalTitle">
-      <div class="modal__header">
-        <div class="modal__title" id="hubClassesModalTitle">Browse &amp; Search Class Spaces</div>
-        <button type="button" class="modal__close" id="hubClassesModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
-        <p style="margin: 0; font-size: 0.85rem; color: #4B5563;">
-          Scroll through listed private &amp; open class hubs or search by class name or code. PIN-locked classes verify your PIN before showing files.
-        </p>
-        <div class="hub-search-row">
-          <input type="text" id="dirClassSearchInput" class="form-input" placeholder="Search class by name, description, or code..." aria-label="Search class directory" />
-          <div class="hub-segmented" id="dirClassFilterTabs">
-            <button type="button" class="hub-tab-btn active" data-dir-filter="all">All</button>
-            <button type="button" class="hub-tab-btn" data-dir-filter="pin">PIN Locked</button>
-            <button type="button" class="hub-tab-btn" data-dir-filter="open">Open Join</button>
-          </div>
-        </div>
-        <div id="dirClassesList" class="hub-dir-list"></div>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--color-border); padding-top: 10px;">
-          <span style="font-size: 0.78rem; color: #6B7280;">Can't find an unlisted secret group? Enter its exact code above.</span>
-          <button type="button" class="btn btn--outline btn--sm" id="dirOpenCreateSpaceBtn">+ Create New Class Space</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Create Class Space Modal -->
-  <div class="modal-overlay" id="hubSpaceModal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hubSpaceModalTitle">
-      <div class="modal__header">
-        <div class="modal__title" id="hubSpaceModalTitle">Create Class / Friend Lab Space</div>
-        <button type="button" class="modal__close" id="hubSpaceModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <form id="hubCreateSpaceForm" class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
-        <div>
-          <label class="form-label" for="spaceNameInput">Class / Group Name *</label>
-          <input type="text" id="spaceNameInput" class="form-input" placeholder="e.g. CSE Section B — Sem 4 Labs" maxlength="60" required />
-        </div>
-        <div>
-          <label class="form-label" for="spaceCodeInput">Custom Space Code (4-24 chars)</label>
-          <input type="text" id="spaceCodeInput" class="form-input" placeholder="e.g. CSESEM4 (blank = auto)" maxlength="24" style="text-transform: uppercase;" />
-        </div>
-        <div>
-          <label class="form-label" for="spaceVisibilitySelect">Visibility</label>
-          <select id="spaceVisibilitySelect" class="form-input">
-            <option value="class_pin">Private Class Space (Login Required — Listed by Name, Optional PIN)</option>
-            <option value="unlisted">Secret Private Space (Login Required — Hidden, Code Join Only)</option>
-            <option value="public">Open Public Class Space (Listed Openly — No Login Needed)</option>
-          </select>
-        </div>
-        <div>
-          <label class="form-label" for="spacePinInput">Optional Access PIN (4-6 digits)</label>
-          <input type="password" id="spacePinInput" class="form-input" placeholder="Leave blank for link-only access" maxlength="6" inputmode="numeric" />
-        </div>
-        <button type="submit" class="btn btn--primary btn--block" id="btnSubmitCreateSpace">Create Lab Space</button>
-      </form>
-    </div>
-  </div>
-
   <!-- Post Request Modal -->
   <div class="modal-overlay" id="hubRequestModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hubRequestModalTitle">
       <div class="modal__header">
-        <div class="modal__title" id="hubRequestModalTitle">Request a Lab File / Output</div>
+        <div class="modal__title" id="hubRequestModalTitle">Ask for a Lab</div>
         <button type="button" class="modal__close" id="hubRequestModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="hubCreateRequestForm" class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div data-posting-to></div>
         <div>
-          <label class="form-label" for="reqSubjectInput">Class / Subject *</label>
-          <input type="text" id="reqSubjectInput" class="form-input" list="hubClassDatalist" placeholder="Type any class/subject (e.g. Compiler Design, SE Lab)" maxlength="48" required />
+          <label class="form-label" for="reqSubjectInput">Subject *</label>
+          <input type="text" id="reqSubjectInput" class="form-input" list="hubClassDatalist" placeholder="e.g. Compiler Design, SE Lab" maxlength="48" required />
         </div>
         <div>
           <label class="form-label" for="reqExpInput">Experiment / Week</label>
@@ -454,6 +355,7 @@
           <label class="form-label" for="reqNotesInput">Extra details (optional)</label>
           <textarea id="reqNotesInput" class="form-input" rows="2" placeholder="Compiler / problem statement notes..." maxlength="240"></textarea>
         </div>
+        <div class="form-hint" style="margin-top: -4px;">We'll notify you as soon as someone uploads it.</div>
         <button type="submit" class="btn btn--primary btn--block" id="btnSubmitRequest">Post Request</button>
       </form>
     </div>
@@ -463,11 +365,12 @@
   <div class="modal-overlay" id="hubPublishModal">
     <div class="modal" style="max-width: 520px;" role="dialog" aria-modal="true" aria-labelledby="hubPublishModalTitle">
       <div class="modal__header">
-        <div class="modal__title" id="hubPublishModalTitle">Publish Lab Pack</div>
+        <div class="modal__title" id="hubPublishModalTitle">Share a Lab</div>
         <button type="button" class="modal__close" id="hubPublishModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="hubPublishForm" class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
         <input type="hidden" id="pubRequestIdInput" value="" />
+        <div data-posting-to></div>
         <div id="pubFulfillBanner" style="display: none; background: #ECFDF5; border: 1px solid #6EE7B7; border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; color: #065F46; font-weight: 600;"></div>
 
         <div>
@@ -478,8 +381,8 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div>
-            <label class="form-label" for="pubSubjectInput">Class / Subject (Auto or Custom)</label>
-            <input type="text" id="pubSubjectInput" class="form-input" list="hubClassDatalist" placeholder="Leave blank for Auto or type any class" maxlength="48" />
+            <label class="form-label" for="pubSubjectInput">Subject</label>
+            <input type="text" id="pubSubjectInput" class="form-input" list="hubClassDatalist" placeholder="Auto-detected if blank" maxlength="48" />
           </div>
           <div>
             <label class="form-label" for="pubExpInput">Experiment / Week</label>
@@ -617,12 +520,12 @@
   <div class="modal-overlay" id="hubAuthModal">
     <div class="modal" style="max-width: 410px;" role="dialog" aria-modal="true" aria-labelledby="hubAuthTitle">
       <div class="modal__header">
-        <div class="modal__title" id="hubAuthTitle">Log In to Join Private Class</div>
+        <div class="modal__title" id="hubAuthTitle">Log In to Open This Class</div>
         <button type="button" class="modal__close" id="hubAuthClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="hubAuthForm" class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
         <p id="hubAuthSubtitle" style="margin: 0; font-size: 0.85rem; color: #4B5563;">
-          Joining or creating private friend and batch classes requires a LabDrop account so all your joined classes stay listed in My Classes.
+          Log in once and your classes stay saved under My Classes &mdash; no need to re-enter codes.
         </p>
         <div id="hubAuthError" class="alert alert--error" style="display: none; margin: 0;"></div>
         <div>
@@ -679,7 +582,7 @@
   <script src="/js/jszip.min.js"></script>
   <script src="/js/dialogs.js?v=1.7" defer></script>
   <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/community.js?v=2.1" defer></script>
-  <script src="/js/guides.js?v=1.0" defer></script>
+  <script src="/js/community.js?v=2.4" defer></script>
+  <script src="/js/guides.js?v=1.2" defer></script>
 </body>
 </html>

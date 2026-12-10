@@ -297,8 +297,9 @@ const SpaceMembership = mongoose.model('SpaceMembership', spaceMembershipSchema)
 const hubNotificationSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
   recipientKey: { type: String, required: true, index: true },
-  requestId: { type: String, required: true, index: true },
-  packId: { type: String, required: true },
+  requestId: { type: String, default: '', index: true },
+  packId: { type: String, default: '' },
+  kind: { type: String, default: 'request_fulfilled' },
   spaceCode: { type: String, default: 'PUBLIC' },
   subject: { type: String, default: '' },
   experimentLabel: { type: String, default: '' },
@@ -336,7 +337,16 @@ const devicePushTokenSchema = new mongoose.Schema({
 });
 devicePushTokenSchema.index({ recipientKey: 1, token: 1 }, { unique: true });
 
+// Per-recipient alert preferences: public "new request" alerts and muted class boards.
+const notifyPrefSchema = new mongoose.Schema({
+  recipientKey: { type: String, required: true, unique: true },
+  publicRequests: { type: Boolean, default: true },
+  mutedSpaces: { type: [String], default: [] },
+  updatedAt: { type: Number, default: Date.now }
+});
+
 const HubNotification = mongoose.model('HubNotification', hubNotificationSchema);
+const NotifyPref = mongoose.model('NotifyPref', notifyPrefSchema);
 const PushSubscription = mongoose.model('PushSubscription', pushSubscriptionSchema);
 const DevicePushToken = mongoose.model('DevicePushToken', devicePushTokenSchema);
 
@@ -354,6 +364,7 @@ const memorySpaceMemberships = new Map(); // `${userId}:${spaceCode}` -> doc
 const memoryHubNotifications = new Map(); // id -> doc
 const memoryPushSubscriptions = new Map(); // `${recipientKey}:${endpoint}` -> doc
 const memoryDevicePushTokens = new Map(); // `${recipientKey}:${token}` -> doc
+const memoryNotifyPrefs = new Map(); // recipientKey -> { recipientKey, publicRequests, mutedSpaces }
 
 module.exports = {
   isDbConnected,
@@ -1213,6 +1224,18 @@ module.exports = {
         .filter(m => m.userId === userId)
         .sort((a, b) => ((b.lastVisitedAt || b.joinedAt || 0) - (a.lastVisitedAt || a.joinedAt || 0)));
     },
+    listBySpace: async (spaceCode) => {
+      if (!spaceCode) return [];
+      const code = String(spaceCode).trim().toUpperCase();
+      if (await ensureDbConnected(5000)) {
+        try {
+          const docs = await SpaceMembership.find({ spaceCode: code }).lean();
+          docs.forEach(d => memorySpaceMemberships.set(`${d.userId}:${d.spaceCode}`, d));
+          return docs;
+        } catch (_) {}
+      }
+      return Array.from(memorySpaceMemberships.values()).filter(m => m.spaceCode === code);
+    },
     delete: async (userId, spaceCode) => {
       if (!userId || !spaceCode) return;
       const code = String(spaceCode).trim().toUpperCase();
@@ -1236,6 +1259,41 @@ module.exports = {
       }
     }
   },
+  // Read-only snapshot of every Lab Hub collection for the admin dashboard (small, projected fields only).
+  hubAdmin: {
+    snapshot: async () => {
+      if (isDbConnected()) {
+        try {
+          const [spaces, members, packs, requests, notifications, blobs, subs, tokens, prefs] = await Promise.all([
+            LabSpace.find({}, { pinHash: 0, description: 0 }).lean(),
+            SpaceMembership.find({}).lean(),
+            HubPack.find({}, { 'files.textSnippet': 0, description: 0, externalLink: 0 }).lean(),
+            LabRequest.find({}, { notes: 0, waitingKeys: 0, watcherKeys: 0 }).lean(),
+            HubNotification.find({}, { kind: 1, read: 1, createdAt: 1, spaceCode: 1 }).lean(),
+            HubBlob.find({}, { size: 1, refCount: 1 }).lean(),
+            PushSubscription.find({}, { endpoint: 1, recipientKey: 1 }).lean(),
+            DevicePushToken.find({}, { token: 1, recipientKey: 1 }).lean(),
+            NotifyPref.find({}).lean()
+          ]);
+          return { spaces, members, packs, requests, notifications, blobs, subs, tokens, prefs };
+        } catch (err) {
+          console.warn('[Storage] Hub admin snapshot failed, using memory:', err.message);
+        }
+      }
+      return {
+        spaces: Array.from(memoryLabSpaces.values()),
+        members: Array.from(memorySpaceMemberships.values()),
+        packs: Array.from(memoryHubPacks.values()),
+        requests: Array.from(memoryLabRequests.values()),
+        notifications: Array.from(memoryHubNotifications.values()),
+        blobs: Array.from(memoryHubBlobs.values()),
+        subs: Array.from(memoryPushSubscriptions.values()),
+        tokens: Array.from(memoryDevicePushTokens.values()),
+        prefs: Array.from(memoryNotifyPrefs.values())
+      };
+    }
+  },
+
   hubNotifications: {
     add: async (notif) => {
       if (!notif || !notif.id) return null;
@@ -1347,6 +1405,14 @@ module.exports = {
       }
       return Array.from(memoryPushSubscriptions.values()).filter(s => cleanKeys.includes(s.recipientKey));
     },
+    listAll: async () => {
+      if (isDbConnected()) {
+        try {
+          return await PushSubscription.find({}).lean();
+        } catch (_) {}
+      }
+      return Array.from(memoryPushSubscriptions.values());
+    },
     deleteByEndpoint: async (endpoint) => {
       if (!endpoint) return;
       for (const [k, s] of memoryPushSubscriptions.entries()) {
@@ -1389,6 +1455,14 @@ module.exports = {
       }
       return Array.from(memoryDevicePushTokens.values()).filter(t => cleanKeys.includes(t.recipientKey));
     },
+    listAll: async () => {
+      if (isDbConnected()) {
+        try {
+          return await DevicePushToken.find({}).lean();
+        } catch (_) {}
+      }
+      return Array.from(memoryDevicePushTokens.values());
+    },
     deleteByToken: async (token) => {
       if (!token) return;
       for (const [k, t] of memoryDevicePushTokens.entries()) {
@@ -1399,6 +1473,66 @@ module.exports = {
           await DevicePushToken.deleteMany({ token });
         } catch (_) {}
       }
+    }
+  },
+  notifyPrefs: {
+    // Merged view across a requester's keys (account + device). Muted if muted on any key.
+    getForKeys: async (keys = []) => {
+      const cleanKeys = Array.from(new Set((keys || []).map(k => String(k || '').trim()).filter(Boolean)));
+      let docs = [];
+      if (cleanKeys.length > 0 && isDbConnected()) {
+        try {
+          docs = await NotifyPref.find({ recipientKey: { $in: cleanKeys } }).lean();
+          docs.forEach(d => memoryNotifyPrefs.set(d.recipientKey, d));
+        } catch (_) { docs = []; }
+      }
+      if (docs.length === 0) docs = cleanKeys.map(k => memoryNotifyPrefs.get(k)).filter(Boolean);
+      return {
+        publicRequests: !docs.some(d => d.publicRequests === false),
+        mutedSpaces: Array.from(new Set(docs.flatMap(d => d.mutedSpaces || [])))
+      };
+    },
+    update: async (keys = [], patch = {}) => {
+      const cleanKeys = Array.from(new Set((keys || []).map(k => String(k || '').trim()).filter(Boolean)));
+      const now = Date.now();
+      for (const recipientKey of cleanKeys) {
+        const prev = memoryNotifyPrefs.get(recipientKey) ||
+          (isDbConnected() ? await NotifyPref.findOne({ recipientKey }).lean().catch(() => null) : null) ||
+          { recipientKey, publicRequests: true, mutedSpaces: [] };
+        const muted = new Set(prev.mutedSpaces || []);
+        if (patch.spaceCode) {
+          const code = String(patch.spaceCode).trim().toUpperCase();
+          if (patch.muted) muted.add(code); else muted.delete(code);
+        }
+        const next = {
+          recipientKey,
+          publicRequests: typeof patch.publicRequests === 'boolean' ? patch.publicRequests : prev.publicRequests !== false,
+          mutedSpaces: Array.from(muted),
+          updatedAt: now
+        };
+        memoryNotifyPrefs.set(recipientKey, next);
+        if (isDbConnected()) {
+          try {
+            await NotifyPref.findOneAndUpdate({ recipientKey }, next, { upsert: true });
+          } catch (err) {
+            console.warn('[Storage] NotifyPref upsert failed:', err.message);
+          }
+        }
+      }
+    },
+    // Keys that opted out of public request alerts, and keys that muted a given class.
+    listOptOutKeys: async (spaceCode = '') => {
+      const code = String(spaceCode || '').trim().toUpperCase();
+      const query = code ? { mutedSpaces: code } : { publicRequests: false };
+      if (isDbConnected()) {
+        try {
+          const docs = await NotifyPref.find(query, { recipientKey: 1 }).lean();
+          return new Set(docs.map(d => d.recipientKey));
+        } catch (_) {}
+      }
+      return new Set(Array.from(memoryNotifyPrefs.values())
+        .filter(d => code ? (d.mutedSpaces || []).includes(code) : d.publicRequests === false)
+        .map(d => d.recipientKey));
     }
   }
 };

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>My Private Classes — LabDrop</title>
+  <title>Classes — LabDrop</title>
 
-  <meta name="title" content="My Private Classes — LabDrop" />
-  <meta name="description" content="Access all the private LabDrop class spaces you have joined across desktop and mobile." />
+  <meta name="title" content="Classes — LabDrop" />
+  <meta name="description" content="Join or create a private LabDrop class board for your section, and invite classmates with a link." />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="canonical" href="https://labdrop.online/my-classes.html" />
 
@@ -119,8 +119,8 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=9.4" />
-  <link rel="stylesheet" href="/css/style.css?v=9.4" />
+  <link rel="preload" as="style" href="/css/style.css?v=9.7" />
+  <link rel="stylesheet" href="/css/style.css?v=9.7" />
   <script src="/js/site-config.js"></script>
 </head>
 <body>
@@ -147,7 +147,7 @@
           </a>
           <a href="/my-classes.html" class="nav-link" style="text-decoration: none; font-weight: 700; color: var(--color-primary-dark);">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            <span>My Classes</span>
+            <span>Classes</span>
           </a>
 
           <div id="authLoggedOut" style="display: flex; gap: 8px; align-items: center;">
@@ -194,103 +194,142 @@
     <main class="main-area" style="width: 100%; max-width: 100%; min-width: 0;">
       <div class="hub-shell">
 
-        <!-- Unauthenticated Card -->
-        <section id="classesUnauthCard" class="hub-section-block" style="display: none; text-align: center; padding: 36px 22px;">
-          <div style="color: var(--color-primary-dark); margin-bottom: 12px;">
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <!-- Breadcrumb back to the boards -->
+        <a href="/community.html" class="cls-back-link">&larr; Lab Hub</a>
+
+        <!-- Two actions, side by side: this is the whole page's job -->
+        <section class="cls-actions" aria-label="Join or create a class">
+          <div class="cls-action-card">
+            <div class="cls-action-card__head">
+              <span class="cls-action-card__icon cls-action-card__icon--join" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+              </span>
+              <h2>Join a class</h2>
+            </div>
+            <form class="cls-join-form" id="myClassesQuickJoinForm">
+              <input type="text" id="myClassesJoinCodeInput" class="form-input" placeholder="Class code or invite link" maxlength="200" autocomplete="off" aria-label="Class code or invite link" />
+              <button type="submit" class="btn btn--primary">Join</button>
+            </form>
+            <div class="cls-listed" id="clsListedWrap" hidden>
+              <div class="hub-micro-label">Or pick one</div>
+              <div class="cls-listed__chips" id="clsListedChips"></div>
+            </div>
           </div>
-          <h1 class="hub-hero-title" style="margin-bottom: 8px;">Log In to View Your Private Classes</h1>
-          <p class="hub-hero-sub" style="margin: 0 auto 20px;">
-            Joining or creating private friend and batch classes requires your LabDrop account so all your joined classes stay synced across devices.
-          </p>
-          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-            <button type="button" class="btn btn--primary" id="btnPromptLogin">Log In to Continue</button>
-            <button type="button" class="btn btn--outline" id="btnPromptSignup">Create Free Account</button>
-            <a href="/community.html" class="btn btn--secondary" style="text-decoration: none;">Browse Public Hub</a>
+
+          <div class="cls-action-card">
+            <div class="cls-action-card__head">
+              <span class="cls-action-card__icon cls-action-card__icon--create" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+              <h2>Create a class</h2>
+            </div>
+            <div class="cls-steps" aria-label="How creating a class works">
+              <span>Name it</span><span aria-hidden="true">&rarr;</span><span>Get an invite link</span><span aria-hidden="true">&rarr;</span><span>Send to classmates</span>
+            </div>
+            <button type="button" class="btn btn--outline btn--block" id="btnOpenCreateClass">+ New Class</button>
           </div>
         </section>
 
-        <!-- Authenticated Private Classes Workspace -->
-        <div id="classesAuthedWrap" style="display: none; flex-direction: column; gap: 18px;">
-          <section class="hub-hero">
-            <div class="hub-hero-top">
-              <div>
-                <div class="guide-kicker">Joined Class Spaces</div>
-                <h1 class="hub-hero-title">My Joined Private Classes</h1>
-              </div>
-              <div class="hub-hero-actions">
-                <a href="/community.html" class="btn qr-add-more-btn" style="text-decoration: none;">Browse Classes Directory</a>
-                <button type="button" class="btn btn--outline" id="btnOpenCreateClass" style="min-height: 42px; font-weight: 600;">+ Create Private Class</button>
-              </div>
-            </div>
+        <!-- Everyone vs Class, as a comparison (shown until you have a class) -->
+        <section class="cls-compare" id="clsCompare" aria-label="Everyone board compared with a class board">
+          <div class="cls-compare__col">
+            <div class="cls-compare__title"><span class="cls-dot cls-dot--public"></span>Everyone</div>
+            <dl>
+              <dt>Who sees posts</dt><dd>Anyone</dd>
+              <dt>How to get in</dt><dd>Already in</dd>
+              <dt>Good for</dt><dd>Common labs</dd>
+            </dl>
+          </div>
+          <div class="cls-compare__col cls-compare__col--class">
+            <div class="cls-compare__title"><span class="cls-dot cls-dot--class"></span>A class</div>
+            <dl>
+              <dt>Who sees posts</dt><dd>Only members</dd>
+              <dt>How to get in</dt><dd>Invite link or code</dd>
+              <dt>Good for</dt><dd>Your section's labs</dd>
+            </dl>
+          </div>
+        </section>
 
-            <div class="hub-scope-bar">
-              <div class="hub-scope-group" style="flex: 1 1 260px;">
-                <div class="hub-micro-label">Filter Your Joined Classes</div>
-                <input type="text" id="myClassesSearchInput" class="form-input" placeholder="Search your joined classes by name or code..." aria-label="Search joined classes" />
-              </div>
-
-              <div class="hub-scope-divider" aria-hidden="true"></div>
-
-              <div class="hub-scope-group">
-                <div class="hub-micro-label">Join Another Class By Code</div>
-                <form class="hub-space-join-bar" id="myClassesQuickJoinForm">
-                  <input type="text" id="myClassesJoinCodeInput" class="form-input" placeholder="ENTER CODE..." maxlength="24" aria-label="Enter Class Space Code" />
-                  <button type="submit" class="btn btn--secondary btn--sm">Join Class</button>
-                </form>
-              </div>
-            </div>
-          </section>
-
-          <section class="hub-section-block" aria-label="Joined Private Class Cards">
-            <div id="myClassesLoading" style="text-align: center; padding: 24px; color: #6B7280; font-size: 0.92rem;">Loading your joined private classes...</div>
-            <div id="myClassesList" class="hub-requests-grid"></div>
-            <div id="myClassesEmpty" style="display: none; text-align: center; padding: 30px 16px;">
-              <h2 style="font-size: 1.15rem; margin: 0 0 8px 0; color: #1F2937;">No Private Classes Joined Yet</h2>
-              <p style="font-size: 0.88rem; color: #6B7280; max-width: 440px; margin: 0 auto 16px;">
-                Join a friend or batch private class using its code, browse listed classes in the Lab Hub, or create one for your class.
-              </p>
-              <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                <a href="/community.html" class="btn btn--primary" style="text-decoration: none;">Find Classes in Lab Hub →</a>
-                <button type="button" class="btn btn--outline" id="btnEmptyCreateClass">+ Create Private Class</button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <!-- Your classes -->
+        <section class="hub-section-block" aria-label="Your classes">
+          <div class="cls-section-head">
+            <h1 class="hub-zone-title" style="margin: 0;">Your classes <span class="hub-count-chip" id="myClassesCountChip" hidden>0</span></h1>
+            <input type="text" id="myClassesSearchInput" class="form-input cls-search" placeholder="Search" aria-label="Search your classes" hidden />
+          </div>
+          <div id="classesUnauthCard" class="cls-empty" style="display: none;">
+            <button type="button" class="btn btn--primary btn--sm" id="btnPromptLogin">Log in</button>
+            <button type="button" class="btn btn--outline btn--sm" id="btnPromptSignup">Create free account</button>
+          </div>
+          <div id="classesAuthedWrap" style="display: none;">
+            <div id="myClassesLoading" class="cls-empty">Loading&hellip;</div>
+            <div id="myClassesList" class="cls-grid"></div>
+            <div id="myClassesEmpty" class="cls-empty" style="display: none;">None yet &mdash; join or create one above.</div>
+          </div>
+        </section>
 
       </div>
     </main>
   </div>
 
-  <!-- Create Private Class Modal -->
+  <!-- Create Class Modal -->
   <div class="modal-overlay" id="classesCreateModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="classesCreateTitle">
       <div class="modal__header">
-        <div class="modal__title" id="classesCreateTitle">Create Private Class Space</div>
+        <div class="modal__title" id="classesCreateTitle">New Class</div>
         <button type="button" class="modal__close" id="classesCreateClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="classesCreateForm" class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
         <div>
-          <label class="form-label" for="clsNameInput">Class / Group Name *</label>
-          <input type="text" id="clsNameInput" class="form-input" placeholder="e.g. CSE Section B — Sem 4 Labs" maxlength="60" required />
+          <label class="form-label" for="clsNameInput">Class name *</label>
+          <input type="text" id="clsNameInput" class="form-input" placeholder="e.g. CSE Section B — Sem 4" maxlength="60" required />
         </div>
         <div>
-          <label class="form-label" for="clsCodeInput">Custom Space Code (4-24 chars)</label>
-          <input type="text" id="clsCodeInput" class="form-input" placeholder="e.g. CSESEM4 (blank = auto)" maxlength="24" style="text-transform: uppercase;" />
-        </div>
-        <div>
-          <label class="form-label" for="clsVisSelect">Visibility</label>
-          <select id="clsVisSelect" class="form-input">
-            <option value="class_pin">Private Class Space (Listed by Name — PIN Protected if set)</option>
-            <option value="unlisted">Secret / Unlisted Space (Hidden from Directory — Join by Code only)</option>
+          <label class="form-label" for="clsVisSelect">Who can find it?</label>
+          <select id="clsVisSelect" class="form-input" data-visibility-hint="clsVisHint">
+            <option value="class_pin">Listed — classmates can find it by name (recommended)</option>
+            <option value="unlisted">Hidden — only people with the code can join</option>
           </select>
+          <div class="form-hint" id="clsVisHint">Shows up in Browse. Members need a free LabDrop account.</div>
         </div>
-        <div>
-          <label class="form-label" for="clsPinInput">Optional Access PIN (4-6 digits)</label>
-          <input type="password" id="clsPinInput" class="form-input" placeholder="Optional 4-6 digit PIN" maxlength="6" inputmode="numeric" />
-        </div>
-        <button type="submit" class="btn btn--primary btn--block" id="btnSubmitCreateClass">Create &amp; Join Class</button>
+        <details class="form-more">
+          <summary>More options (code &amp; PIN)</summary>
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+            <div>
+              <label class="form-label" for="clsCodeInput">Class code (optional)</label>
+              <input type="text" id="clsCodeInput" class="form-input" placeholder="e.g. CSESEM4 — leave blank to auto-create" maxlength="24" style="text-transform: uppercase;" />
+            </div>
+            <div>
+              <label class="form-label" for="clsPinInput">PIN (optional, 4–6 digits)</label>
+              <input type="password" id="clsPinInput" class="form-input" placeholder="Leave blank for no PIN" maxlength="6" inputmode="numeric" />
+              <div class="form-hint">If set, people must enter this PIN once to join.</div>
+            </div>
+          </div>
+        </details>
+        <button type="submit" class="btn btn--primary btn--block" id="btnSubmitCreateClass">Create Class</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Class Created: invite step -->
+  <div class="modal-overlay" id="classesInviteModal">
+    <div class="modal" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="classesInviteTitle">
+      <div class="modal__header">
+        <div class="modal__title" id="classesInviteTitle">Class created</div>
+        <button type="button" class="modal__close" id="classesInviteClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <div class="modal__body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="cls-invite-step"><span class="cls-invite-step__num">✓</span><span>Created <strong id="clsInviteName"></strong></span></div>
+        <div class="cls-invite-step"><span class="cls-invite-step__num">2</span><span>Send this link to your classmates</span></div>
+        <div class="cls-invite-link">
+          <input type="text" id="clsInviteLinkInput" class="form-input" readonly aria-label="Invite link" />
+          <button type="button" class="btn btn--primary" id="clsInviteCopyBtn">Copy</button>
+        </div>
+        <div class="cls-invite-meta">Code <span class="hub-audience__code" id="clsInviteCode"></span><span id="clsInvitePinNote" hidden> &middot; they'll also need your PIN</span></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn--secondary" id="clsInviteShareBtn" hidden>Share&hellip;</button>
+          <a href="/community.html" class="btn btn--outline" id="clsInviteOpenBtn" style="text-decoration: none; flex: 1; justify-content: center;">Open class board &rarr;</a>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -354,6 +393,7 @@
 
   <script src="/js/dialogs.js?v=1.7" defer></script>
   <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/my-classes.js?v=1.2" defer></script>
+  <script src="/js/my-classes.js?v=1.5" defer></script>
+  <script src="/js/guides.js?v=1.2" defer></script>
 </body>
 </html>
