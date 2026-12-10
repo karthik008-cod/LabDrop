@@ -490,7 +490,23 @@
     mStatSize.textContent = formatBytes(data.totalSize);
     
     if (mTransferName) mTransferName.textContent = data.transferName || 'Lab Files';
-    if (mStatCodeBadge) mStatCodeBadge.textContent = data.shortCode || '----';
+    if (mStatCodeBadge) {
+      if (data.isOffline || !data.shortCode) {
+        mStatCodeBadge.textContent = 'Offline LAN';
+        mStatCodeBadge.style.letterSpacing = '0.02em';
+        mStatCodeBadge.style.fontFamily = 'inherit';
+        mStatCodeBadge.style.background = '#ECFDF5';
+        mStatCodeBadge.style.borderColor = '#A7F3D0';
+        mStatCodeBadge.style.color = '#047857';
+      } else {
+        mStatCodeBadge.textContent = data.shortCode;
+        mStatCodeBadge.style.letterSpacing = '2.5px';
+        mStatCodeBadge.style.fontFamily = 'monospace';
+        mStatCodeBadge.style.background = '#FEF3C7';
+        mStatCodeBadge.style.borderColor = '#FCD34D';
+        mStatCodeBadge.style.color = '#92400E';
+      }
+    }
 
     // Build URL query params
     const params = new URLSearchParams();
@@ -741,7 +757,7 @@
   // ---- Rename ZIP ----
   renameZipBtn.addEventListener('click', async () => {
     if (!activeTransferData) return;
-    const defaultName = customZipName || activeTransferData.transferName || activeTransferData.shortCode;
+    const defaultName = customZipName || activeTransferData.transferName || (activeTransferData.shortCode ? `LabDrop_${activeTransferData.shortCode}` : 'LabDrop_Offline_Files');
     const newName = await window.LabDialog.prompt('Enter a name for the ZIP file:', defaultName);
     if (newName !== null && newName.trim() !== '') {
       customZipName = newName.trim();
@@ -1334,7 +1350,9 @@
       await openFallbackShareSheet({
         title: `Share ${transferLabel}`,
         subtitle: `Direct browser share is restricted on local HTTP connections. Copy the link, send on WhatsApp, or download directly:`,
-        shareText: `Download "${transferLabel}" (Code: ${activeTransferData?.shortCode || ''}) on LabDrop:\n${singleFileDownloadUrl}`,
+        shareText: activeTransferData?.shortCode && !activeTransferData?.isOffline
+          ? `Download "${transferLabel}" (Code: ${activeTransferData.shortCode}) on LabDrop:\n${singleFileDownloadUrl}`
+          : `Download "${transferLabel}" on LabDrop:\n${singleFileDownloadUrl}`,
         shareUrl: singleFileDownloadUrl,
         downloadUrl: singleFileDownloadUrl
       });

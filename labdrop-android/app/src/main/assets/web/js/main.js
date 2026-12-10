@@ -1621,6 +1621,10 @@
   }
 
   function updateSelectedModeChip() {
+    const customCodeGroup = document.getElementById('wizardCustomCodeGroup');
+    if (customCodeGroup) {
+      customCodeGroup.style.display = (transferMode === 'offline') ? 'none' : '';
+    }
     if (!wizardSelectedModeChip) return;
     if (transferMode === 'offline') {
       wizardSelectedModeChip.innerHTML = `
@@ -1669,8 +1673,12 @@
       if (wizardViewport) wizardViewport.scrollLeft = 0;
       if (targetIdx === 1 && wizardAuthEmail) {
         wizardAuthEmail.focus({ preventScroll: true });
-      } else if (targetIdx === 2 && modalCustomCodeInput) {
-        modalCustomCodeInput.focus({ preventScroll: true });
+      } else if (targetIdx === 2) {
+        if (transferMode === 'offline' && modalTransferName) {
+          modalTransferName.focus({ preventScroll: true });
+        } else if (modalCustomCodeInput) {
+          modalCustomCodeInput.focus({ preventScroll: true });
+        }
       } else if (targetIdx === 3 && modalCustomPin) {
         modalCustomPin.focus({ preventScroll: true });
       }
@@ -2050,7 +2058,7 @@
   // --- Stage 2 Two Buttons (With PIN vs Without PIN) ---
   if (wizardBtnWithPin) {
     wizardBtnWithPin.addEventListener('click', async () => {
-      const validCode = await validateCustomCodeInput();
+      const validCode = (transferMode === 'offline') ? '' : await validateCustomCodeInput();
       if (validCode === null) return;
 
       if (modalTransferName && transferNameInput) {
@@ -2067,7 +2075,7 @@
 
   if (wizardBtnNoPin) {
     wizardBtnNoPin.addEventListener('click', async () => {
-      const validCode = await validateCustomCodeInput();
+      const validCode = (transferMode === 'offline') ? '' : await validateCustomCodeInput();
       if (validCode === null) return;
 
       if (modalTransferName && transferNameInput) {
@@ -2103,8 +2111,10 @@
     if (requirePinCheck) requirePinCheck.checked = true;
     if (customPinInput) customPinInput.value = pinVal;
 
-    const finalCode = (modalCustomCodeInput && modalCustomCodeInput.value.trim().toUpperCase()) || 
-                      (workbenchCustomCode && workbenchCustomCode.value.trim().toUpperCase()) || '';
+    const finalCode = (transferMode === 'offline')
+      ? ''
+      : ((modalCustomCodeInput && modalCustomCodeInput.value.trim().toUpperCase()) ||
+         (workbenchCustomCode && workbenchCustomCode.value.trim().toUpperCase()) || '');
 
     closeCustomCodeModal();
     executeTransferUpload(finalCode || null);
@@ -2539,13 +2549,23 @@
     const resolvedUrl = getShareableTransferUrl(data);
     let resolvedQr = data.qrCode || (data.transfer && data.transfer.qrCode) || '';
 
+    let resolvedRootUrl = '';
+    let resolvedHostOnly = '';
+    try {
+      const u = new URL(resolvedUrl);
+      resolvedRootUrl = u.origin;
+      resolvedHostOnly = u.host;
+    } catch (_) {}
+
     const offlineGuideBox = document.getElementById('offlineHowToReceiveBox');
     const offlineGuideDetails = document.getElementById('offlineHowToReceiveDetails');
-    const offlineGuideDirectUrl = document.getElementById('offlineGuideDirectUrl');
+    const offlineGuideRootUrl = document.getElementById('offlineGuideRootUrl');
+    const offlineGuideMdnsUrl = document.getElementById('offlineGuideMdnsUrl');
     if (offlineGuideBox) {
       offlineGuideBox.style.display = isOffline ? 'block' : 'none';
       if (offlineGuideDetails) offlineGuideDetails.open = false;
-      if (offlineGuideDirectUrl && resolvedUrl) offlineGuideDirectUrl.textContent = resolvedUrl;
+      if (offlineGuideRootUrl) offlineGuideRootUrl.textContent = resolvedRootUrl || resolvedUrl;
+      if (offlineGuideMdnsUrl) offlineGuideMdnsUrl.textContent = 'http://labdrop.local:8080';
     }
 
     showSection(qrSection);
@@ -2559,14 +2579,19 @@
         }
       });
     }
-    transferCode.textContent = resolvedCode;
+
+    const transferCodeBlock = document.getElementById('transferCodeBlock');
+    if (transferCodeBlock) {
+      transferCodeBlock.style.display = isOffline ? 'none' : '';
+    }
+    transferCode.textContent = isOffline ? '' : resolvedCode;
     transferUrl.textContent = resolvedUrl;
 
     const directLinkWrap = document.getElementById('transferDirectLinkWrap');
     const directLinkEl = document.getElementById('transferDirectLink');
     if (directLinkWrap && directLinkEl) {
       const link = resolvedUrl;
-      directLinkWrap.style.display = 'flex';
+      directLinkWrap.style.display = isOffline ? 'none' : 'flex';
       directLinkEl.href = link;
       try {
         const u = new URL(link);
@@ -2574,6 +2599,38 @@
       } catch (e) {
         directLinkEl.textContent = resolvedUrl;
       }
+    }
+
+    const offlineLaptopLinksBox = document.getElementById('offlineLaptopLinksBox');
+    const offlineRootIpText = document.getElementById('offlineRootIpText');
+    const offlineMdnsText = document.getElementById('offlineMdnsText');
+    const offlineCopyRootIpBtn = document.getElementById('offlineCopyRootIpBtn');
+    const offlineCopyMdnsBtn = document.getElementById('offlineCopyMdnsBtn');
+    if (offlineLaptopLinksBox) {
+      offlineLaptopLinksBox.style.display = isOffline ? 'block' : 'none';
+      const displayRoot = resolvedHostOnly || '192.168.43.1:8080';
+      const fullRoot = resolvedRootUrl || `http://${displayRoot}`;
+      if (offlineRootIpText) offlineRootIpText.textContent = displayRoot;
+      if (offlineMdnsText) offlineMdnsText.textContent = 'labdrop.local:8080';
+      const bindOfflinePillCopy = (btn, copyVal) => {
+        if (!btn) return;
+        btn.onclick = () => {
+          const badge = btn.querySelector('.offline-laptop-pill__badge');
+          const markCopied = () => {
+            if (badge) {
+              badge.textContent = 'Copied';
+              setTimeout(() => { badge.textContent = 'Copy'; }, 1800);
+            }
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(copyVal).then(markCopied).catch(() => fallbackCopyText(copyVal, markCopied));
+          } else {
+            fallbackCopyText(copyVal, markCopied);
+          }
+        };
+      };
+      bindOfflinePillCopy(offlineCopyRootIpBtn, fullRoot);
+      bindOfflinePillCopy(offlineCopyMdnsBtn, 'http://labdrop.local:8080');
     }
     statFiles.textContent = data.fileCount + (data.linkCount > 0 ? ` (+${data.linkCount} links)` : '');
     statSize.textContent = formatBytes(data.totalSize);
@@ -2875,7 +2932,10 @@
     if (!currentTransfer) return;
     const name = currentTransfer.transferName || 'Lab Files';
     const link = getShareableTransferUrl(currentTransfer);
-    const msg = `*${name}* — Download from LabDrop:\n${link}\n\nTransfer Code: *${currentTransfer.shortCode}*`;
+    const hasOnlineCode = currentTransfer.shortCode && !currentTransfer.isOffline && transferMode !== 'offline';
+    const msg = hasOnlineCode
+      ? `*${name}* — Download from LabDrop:\n${link}\n\nTransfer Code: *${currentTransfer.shortCode}*`
+      : `*${name}* — Download from LabDrop:\n${link}`;
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
       window.location.href = `whatsapp://send?text=${encodeURIComponent(msg)}`;
@@ -2896,7 +2956,10 @@
       const name = currentTransfer.transferName || 'Lab Files';
       const link = getShareableTransferUrl(currentTransfer);
       const title = `LabDrop: ${name}`;
-      const text = `Download "${name}" from LabDrop. Code: ${currentTransfer.shortCode}`;
+      const hasOnlineCode = currentTransfer.shortCode && !currentTransfer.isOffline && transferMode !== 'offline';
+      const text = hasOnlineCode
+        ? `Download "${name}" from LabDrop. Code: ${currentTransfer.shortCode}`
+        : `Download "${name}" from LabDrop.`;
       if (navigator.share) {
         navigator.share({ title, text, url: link }).catch(() => {});
       } else if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
@@ -3379,6 +3442,94 @@
       return { ok: true, targetUrl: `/t/${data.id}` };
     }
     return { ok: false, error: data.error || 'Transfer not found or has expired.' };
+  }
+
+  // ---- Nearby Wi-Fi / Hotspot Offline Transfer Discovery ----
+  const homeNearbyOfflineBtn = document.getElementById('homeNearbyOfflineBtn');
+  const nearbyOfflineResults = document.getElementById('nearbyOfflineResults');
+
+  async function scanNearbyOfflineTransfers() {
+    if (!nearbyOfflineResults) return;
+    if (receiveError) receiveError.style.display = 'none';
+    if (window.AndroidBridge && typeof window.AndroidBridge.requestLocalNetworkAccess === 'function') {
+      try { window.AndroidBridge.requestLocalNetworkAccess(); } catch (_) {}
+    }
+
+    nearbyOfflineResults.style.display = 'block';
+    nearbyOfflineResults.innerHTML = `
+      <div class="nearby-offline-header">
+        <span>Scanning Wi-Fi &amp; Hotspot for nearby transfers...</span>
+      </div>
+    `;
+    if (homeNearbyOfflineBtn) homeNearbyOfflineBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/offline/nearby', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      const list = Array.isArray(data.transfers) ? data.transfers : [];
+
+      if (list.length === 0) {
+        nearbyOfflineResults.innerHTML = `
+          <div class="nearby-offline-header">
+            <span>No nearby offline transfers found on this Wi-Fi or Hotspot.</span>
+            <button type="button" class="nearby-offline-refresh" id="nearbyOfflineRefreshBtn">Scan Again</button>
+          </div>
+        `;
+      } else {
+        const esc = (s) => String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+        const rowsHtml = list.map((item) => {
+          const filesLabel = item.fileCount === 1 ? '1 file' : `${item.fileCount || 0} files`;
+          const sizeLabel = item.totalSize ? formatBytes(item.totalSize) : '';
+          const metaParts = [filesLabel, sizeLabel, item.hostIp || ''].filter(Boolean).join(' • ');
+          const pinBadge = item.requirePin
+            ? '<span class="nearby-offline-pin">PIN</span>'
+            : '';
+          return `
+            <a href="${esc(item.url)}" class="nearby-offline-item">
+              <div class="nearby-offline-item__info">
+                <div class="nearby-offline-item__title">${esc(item.transferName || 'Offline Lab Transfer')} ${pinBadge}</div>
+                <div class="nearby-offline-item__meta">${esc(metaParts)}</div>
+              </div>
+              <span class="nearby-offline-open">Open &rarr;</span>
+            </a>
+          `;
+        }).join('');
+
+        nearbyOfflineResults.innerHTML = `
+          <div class="nearby-offline-header">
+            <span>Nearby Transfers (${list.length})</span>
+            <button type="button" class="nearby-offline-refresh" id="nearbyOfflineRefreshBtn">Refresh</button>
+          </div>
+          <div class="nearby-offline-list">${rowsHtml}</div>
+        `;
+      }
+
+      const refreshBtn = document.getElementById('nearbyOfflineRefreshBtn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', scanNearbyOfflineTransfers);
+      }
+    } catch (_) {
+      nearbyOfflineResults.innerHTML = `
+        <div class="nearby-offline-header">
+          <span>Could not scan local network. Ensure Wi-Fi or Hotspot is connected.</span>
+          <button type="button" class="nearby-offline-refresh" id="nearbyOfflineRefreshBtn">Retry</button>
+        </div>
+      `;
+      const refreshBtn = document.getElementById('nearbyOfflineRefreshBtn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', scanNearbyOfflineTransfers);
+      }
+    } finally {
+      if (homeNearbyOfflineBtn) homeNearbyOfflineBtn.disabled = false;
+    }
+  }
+
+  if (homeNearbyOfflineBtn) {
+    homeNearbyOfflineBtn.addEventListener('click', scanNearbyOfflineTransfers);
   }
 
   // ---- Initialize ----

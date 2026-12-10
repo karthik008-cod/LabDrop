@@ -698,12 +698,22 @@
                   </svg>
                   <span class="quick-receive-scan-label">Scan</span>
                 </button>
+                <button type="button" class="quick-receive-scan-btn app-only-prompt" id="homeNearbyOfflineBtn" title="Find nearby offline transfers on Wi-Fi or Hotspot" aria-label="Find nearby Wi-Fi transfers">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                  </svg>
+                  <span class="quick-receive-scan-label">Nearby</span>
+                </button>
                 <button type="submit" class="btn btn--primary quick-receive-submit-btn" id="homeReceiveBtn">
                   <span>Get Files</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                 </button>
               </form>
             </div>
+            <div id="nearbyOfflineResults" class="nearby-offline-results" style="display: none;"></div>
             <div id="receiveError" class="quick-receive-error" style="display: none;"></div>
           </div>
 
@@ -833,11 +843,11 @@
                   </div>
                   <div class="offline-receive-step">
                     <span class="offline-receive-step__num">2</span>
-                    <div><strong>Scan QR or Enter Code in LabDrop:</strong> Scan this QR code with Camera / Chrome / <strong>LabDrop Scan</strong>, type the 4-digit Transfer Code inside <strong>LabDrop App</strong> on the same network, or open <code id="offlineGuideDirectUrl">http://...</code>.</div>
+                    <div><strong>Open Effortlessly on Laptop or Phone:</strong> On a laptop browser, simply type <code id="offlineGuideRootUrl">http://...</code> or <code id="offlineGuideMdnsUrl">http://labdrop.local:8080</code> &mdash; it opens your files directly without any long path or code! On Android, tap <strong>Nearby</strong> on the Home screen or scan the QR code with <strong>LabDrop Scan</strong>.</div>
                   </div>
                   <div class="offline-receive-step">
                     <span class="offline-receive-step__num">3</span>
-                    <div><strong>If Chrome shows <code>ERR_LOCAL_NETWORK_PERMISSION_MISSING</code>:</strong> Android blocks browsers from local IPs by default. On the receiver phone go to <strong>Settings &rarr; Apps &rarr; Chrome &rarr; Permissions &rarr; Nearby devices (or Local network) &rarr; Allow</strong> (or tap the address bar settings icon &rarr; <strong>Local network access &rarr; Allow</strong>), then reload &mdash; or scan/enter the code inside <strong>LabDrop App</strong>.</div>
+                    <div><strong>If Chrome shows <code>ERR_LOCAL_NETWORK_PERMISSION_MISSING</code>:</strong> Android blocks browsers from local IPs by default. On the receiver phone go to <strong>Settings &rarr; Apps &rarr; Chrome &rarr; Permissions &rarr; Nearby devices (or Local network) &rarr; Allow</strong> (or tap the address bar settings icon &rarr; <strong>Local network access &rarr; Allow</strong>), then reload &mdash; or tap <strong>Nearby</strong> / <strong>Scan</strong> inside <strong>LabDrop App</strong>.</div>
                   </div>
                 </div>
               </div>
@@ -855,11 +865,31 @@
 
             <!-- Transfer Code & Direct Link -->
             <div>
-              <div style="font-size: var(--font-size-sm); color: var(--color-text-muted);">Transfer Code</div>
-              <div class="qr-code-text" id="transferCode"></div>
+              <div id="transferCodeBlock">
+                <div style="font-size: var(--font-size-sm); color: var(--color-text-muted);">Transfer Code</div>
+                <div class="qr-code-text" id="transferCode"></div>
+              </div>
               <div id="transferDirectLinkWrap" style="margin-top: 6px; font-size: 0.82rem; color: var(--color-text-secondary); display: none; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
                 <span style="color: var(--color-text-muted);">Direct Link:</span>
                 <a href="#" id="transferDirectLink" target="_blank" rel="noopener noreferrer" style="color: var(--color-primary-dark); font-weight: 700; text-decoration: underline; font-family: monospace; font-size: 0.92rem;"></a>
+              </div>
+              <div id="offlineLaptopLinksBox" class="offline-laptop-links-box" style="display: none;">
+                <div class="offline-laptop-links-title">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                  <span>Open on Laptop</span>
+                </div>
+                <div class="offline-laptop-links-grid" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <button type="button" id="offlineCopyMdnsBtn" class="offline-laptop-pill" title="Copy address for laptop" style="justify-content:center;padding:14px 12px;">
+                    <span id="offlineMdnsText" style="font-size:1.5rem;font-weight:800;letter-spacing:0.5px;">labdrop.local:8080</span>
+                    <span class="offline-laptop-pill__badge">Copy</span>
+                  </button>
+                  <button type="button" id="offlineCopyRootIpBtn" class="offline-laptop-pill" title="Copy IP address for laptop" style="justify-content:center;">
+                    <span style="color:var(--color-text-muted);font-size:0.75rem;">If that fails:</span>
+                    <span id="offlineRootIpText">...</span>
+                    <span class="offline-laptop-pill__badge">Copy</span>
+                  </button>
+                </div>
+                <div class="offline-laptop-links-hint">Type the first address once on the laptop. Your browser remembers it next time.</div>
               </div>
             </div>
 
@@ -1495,7 +1525,7 @@
             </div>
 
             <!-- Custom Transfer Code -->
-            <div class="wizard-field-group" style="margin-top: 10px;">
+            <div class="wizard-field-group" id="wizardCustomCodeGroup" style="margin-top: 10px;">
               <label class="wizard-field-label" for="modalCustomCodeInput">
                 <span>Custom Transfer Code</span>
                 <span class="wizard-field-opt">Optional</span>

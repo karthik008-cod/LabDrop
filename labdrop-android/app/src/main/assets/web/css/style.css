@@ -7466,6 +7466,10 @@ select.form-input option,
     justify-content: center !important;
   }
 
+  html.is-android-app .quick-receive-submit-btn {
+    flex: 1 1 100% !important;
+  }
+
   .file-list-header {
     width: 100% !important;
     max-width: 100% !important;
@@ -9962,4 +9966,158 @@ html:not(.is-android-app) .lab-app-drawer-update {
   font-weight: 600;
   cursor: pointer;
   padding: 4px 8px;
+}
+
+/* Offline Laptop Short Links & Nearby Wi-Fi Receiver Drawer */
+.offline-laptop-links-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FAF7F0;
+  border: 1px solid #E5DEC9;
+  text-align: center;
+}
+
+.offline-laptop-links-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #78350F;
+  margin-bottom: 8px;
+}
+
+.offline-laptop-links-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.offline-laptop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #D9CEB8;
+  color: #1E293B;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.offline-laptop-pill:hover {
+  border-color: #D97706;
+  background: #FFFDF8;
+}
+
+.offline-laptop-pill__badge {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.offline-laptop-links-hint {
+  margin-top: 7px;
+  font-size: 0.74rem;
+  color: #64748B;
+}
+
+.nearby-offline-results {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FAF7F0;
+  border: 1px solid #E5DEC9;
+}
+
+.nearby-offline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.nearby-offline-refresh {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid #D9CEB8;
+  background: #FFFFFF;
+  color: #92400E;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nearby-offline-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nearby-offline-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E2D9C8;
+  text-decoration: none;
+  color: #1E293B;
+}
+
+.nearby-offline-item__info {
+  min-width: 0;
+}
+
+.nearby-offline-item__title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nearby-offline-item__meta {
+  font-size: 0.75rem;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+.nearby-offline-pin {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.nearby-offline-open {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
 }

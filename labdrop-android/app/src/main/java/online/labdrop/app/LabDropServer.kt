@@ -2,10 +2,12 @@ package online.labdrop.app
 
 import android.content.Context
 import android.net.Uri
+import android.net.wifi.WifiManager
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -16,8 +18,11 @@ import java.io.PipedOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.MulticastSocket
+import java.net.NetworkInterface
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
@@ -183,16 +188,61 @@ class LabDropServer(
     @Volatile
     private var udpSocket: DatagramSocket? = null
 
+    @Volatile
+    private var mdnsRunning = false
+    @Volatile
+    private var mdnsSocket: MulticastSocket? = null
+    @Volatile
+    private var multicastLock: WifiManager.MulticastLock? = null
+
     override fun start(timeout: Int, daemon: Boolean) {
         super.start(timeout, daemon)
         startUdpDiscoveryResponder()
+        startMdnsResponder()
     }
 
     override fun stop() {
         udpRunning = false
         try { udpSocket?.close() } catch (_: Exception) {}
         udpSocket = null
+
+        mdnsRunning = false
+        try { mdnsSocket?.close() } catch (_: Exception) {}
+        mdnsSocket = null
+        try {
+            if (multicastLock?.isHeld == true) multicastLock?.release()
+        } catch (_: Exception) {}
+        multicastLock = null
+
         super.stop()
+    }
+
+    private fun getActiveTransfersNewestFirst(): List<TransferRecord> {
+        val now = System.currentTimeMillis()
+        return transfers.values
+            .filter { !it.expired && it.expiresAt > now }
+            .sortedByDescending { it.createdAt }
+    }
+
+    private fun buildActiveSummaryJson(transfer: TransferRecord, baseOrigin: String): JSONObject {
+        val fileCount: Int
+        val linkCount: Int
+        synchronized(transfer.updateLock) {
+            fileCount = transfer.files.size
+            linkCount = transfer.links.size
+        }
+        return JSONObject().apply {
+            put("id", transfer.id)
+            put("transferName", transfer.transferName)
+            put("fileCount", fileCount)
+            put("linkCount", linkCount)
+            put("totalSize", transfer.totalSize)
+            put("requirePin", transfer.pin != null)
+            put("hasPin", transfer.pin != null)
+            put("createdAt", transfer.createdAt)
+            put("expiresAt", transfer.expiresAt)
+            put("url", "${baseOrigin.trimEnd('/')}/t/${transfer.id}")
+        }
     }
 
     private fun startUdpDiscoveryResponder() {
@@ -210,15 +260,34 @@ class LabDropServer(
                     val pkt = DatagramPacket(buf, buf.size)
                     sock.receive(pkt)
                     val msg = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8).trim()
+                    val localIp = NetworkUtils.getLocalIpAddress(context)
+                    val baseOrigin = "http://$localIp:8080"
+
+                    if (msg == "LABDROP_NEARBY") {
+                        val active = getActiveTransfersNewestFirst()
+                        if (active.isEmpty()) continue
+                        val listArr = JSONArray()
+                        for (t in active) {
+                            listArr.put(buildActiveSummaryJson(t, baseOrigin))
+                        }
+                        val replyBytes = JSONObject().apply {
+                            put("found", true)
+                            put("hostIp", localIp)
+                            put("transfers", listArr)
+                        }.toString().toByteArray(Charsets.UTF_8)
+                        val replyPkt = DatagramPacket(replyBytes, replyBytes.size, pkt.address, pkt.port)
+                        try { sock.send(replyPkt) } catch (_: Exception) {}
+                        continue
+                    }
+
                     if (!msg.startsWith("LABDROP_FIND:")) continue
                     val targetCode = msg.removePrefix("LABDROP_FIND:").trim().uppercase()
                     if (targetCode.isEmpty()) continue
-                    val now = System.currentTimeMillis()
-                    val match = transfers.values.find {
-                        !it.expired && it.expiresAt > now && it.shortCode.equals(targetCode, ignoreCase = true)
+                    val match = getActiveTransfersNewestFirst().find {
+                        it.id.equals(targetCode, ignoreCase = true) ||
+                            (it.shortCode.isNotEmpty() && it.shortCode.equals(targetCode, ignoreCase = true))
                     } ?: continue
-                    val localIp = NetworkUtils.getLocalIpAddress(context)
-                    val directUrl = "http://$localIp:8080/t/${match.id}"
+                    val directUrl = "$baseOrigin/t/${match.id}"
                     val replyBytes = JSONObject().apply {
                         put("found", true)
                         put("id", match.id)
@@ -239,6 +308,222 @@ class LabDropServer(
             isDaemon = true
             start()
         }
+    }
+
+    private fun startMdnsResponder() {
+        if (mdnsRunning) return
+        mdnsRunning = true
+        Thread({
+            try {
+                try {
+                    val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                    val lock = wm?.createMulticastLock("LabDropMdns")?.apply {
+                        setReferenceCounted(false)
+                        acquire()
+                    }
+                    multicastLock = lock
+                } catch (_: Exception) {}
+
+                val mdnsGroup = InetAddress.getByName("224.0.0.251")
+                val sock = MulticastSocket(null).apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(5353))
+                    timeToLive = 255
+                }
+                mdnsSocket = sock
+
+                // Interfaces already joined (name -> NetworkInterface). Re-scanned every few seconds so a
+                // hotspot that is switched on AFTER the transfer starts still gets joined.
+                val joinedIfaces = HashMap<String, NetworkInterface>()
+                fun refreshMdnsMembership() {
+                    try {
+                        val seen = HashSet<String>()
+                        val ifaces = NetworkInterface.getNetworkInterfaces()
+                        while (ifaces != null && ifaces.hasMoreElements()) {
+                            val iface = ifaces.nextElement()
+                            if (!iface.isUp || iface.isLoopback || !iface.supportsMulticast()) continue
+                            val hasV4 = iface.interfaceAddresses.any { it.address is Inet4Address }
+                            if (!hasV4) continue
+                            seen.add(iface.name)
+                            if (joinedIfaces.containsKey(iface.name)) continue
+                            try {
+                                sock.joinGroup(InetSocketAddress(mdnsGroup, 5353), iface)
+                                joinedIfaces[iface.name] = iface
+                            } catch (_: Exception) {}
+                        }
+                        joinedIfaces.keys.retainAll(seen)
+                    } catch (_: Exception) {}
+                }
+                refreshMdnsMembership()
+                if (joinedIfaces.isEmpty()) {
+                    @Suppress("DEPRECATION")
+                    try { sock.joinGroup(mdnsGroup) } catch (_: Exception) {}
+                }
+                sock.soTimeout = 3000
+
+                val buf = ByteArray(1500)
+                while (mdnsRunning && !sock.isClosed) {
+                    val pkt = DatagramPacket(buf, buf.size)
+                    try {
+                        sock.receive(pkt)
+                    } catch (_: java.net.SocketTimeoutException) {
+                        refreshMdnsMembership()
+                        continue
+                    }
+                    if (pkt.length < 12) continue
+
+                    val txId = ((buf[0].toInt() and 0xFF) shl 8) or (buf[1].toInt() and 0xFF)
+                    val flags = ((buf[2].toInt() and 0xFF) shl 8) or (buf[3].toInt() and 0xFF)
+                    if ((flags and 0x8000) != 0) continue // Ignore DNS responses
+
+                    val qdCount = ((buf[4].toInt() and 0xFF) shl 8) or (buf[5].toInt() and 0xFF)
+                    if (qdCount <= 0 || qdCount > 16) continue
+
+                    var offset = 12
+                    var matchedLabDrop = false
+                    var preferUnicast = false
+                    for (q in 0 until qdCount) {
+                        val parsed = parseDnsName(buf, pkt.length, offset) ?: break
+                        val qName = parsed.first.lowercase()
+                        offset = parsed.second
+                        if (offset + 4 > pkt.length) break
+                        val qType = ((buf[offset].toInt() and 0xFF) shl 8) or (buf[offset + 1].toInt() and 0xFF)
+                        val qClassRaw = ((buf[offset + 2].toInt() and 0xFF) shl 8) or (buf[offset + 3].toInt() and 0xFF)
+                        offset += 4
+                        val qClass = qClassRaw and 0x7FFF
+                        if (qName == "labdrop.local" && (qType == 1 || qType == 255) && (qClass == 1 || qClass == 255)) {
+                            matchedLabDrop = true
+                            if ((qClassRaw and 0x8000) != 0) preferUnicast = true
+                        }
+                    }
+
+                    if (!matchedLabDrop) continue
+                    // Refresh in case the hotspot came up since the last timeout tick
+                    refreshMdnsMembership()
+
+                    // Answer with the phone's address on the SAME subnet as the asker (the hotspot IP
+                    // for a laptop on the hotspot), falling back to the preferred LAN address.
+                    var replyIface: NetworkInterface? = null
+                    var replyAddr: Inet4Address? = null
+                    try {
+                        val asker = pkt.address?.address
+                        if (asker != null && asker.size == 4) {
+                            for (iface in joinedIfaces.values) {
+                                for (ia in iface.interfaceAddresses) {
+                                    val mine = ia.address as? Inet4Address ?: continue
+                                    val prefix = ia.networkPrefixLength.toInt()
+                                    if (prefix <= 0 || prefix > 32) continue
+                                    val m = mine.address
+                                    var same = true
+                                    var bits = prefix
+                                    var i = 0
+                                    while (bits > 0 && i < 4) {
+                                        val take = Math.min(8, bits)
+                                        val mask = (0xFF shl (8 - take)) and 0xFF
+                                        if ((m[i].toInt() and mask) != (asker[i].toInt() and mask)) { same = false; break }
+                                        bits -= take; i++
+                                    }
+                                    if (same) { replyIface = iface; replyAddr = mine; break }
+                                }
+                                if (replyAddr != null) break
+                            }
+                        }
+                    } catch (_: Exception) {}
+                    val addrBytes = replyAddr?.address ?: run {
+                        val localIp = NetworkUtils.getLocalIpAddress(context)
+                        if (localIp.startsWith("127.")) null
+                        else try { (InetAddress.getByName(localIp) as? Inet4Address)?.address } catch (_: Exception) { null }
+                    } ?: continue
+
+                    val replyBytes = buildMdnsAResponse(if (preferUnicast) txId else 0, addrBytes)
+                    val unicastBytes = buildMdnsAResponse(txId, addrBytes)
+                    // Direct reply to the asker always works, even if multicast leaves on a wrong interface
+                    try {
+                        if (pkt.address != null) {
+                            sock.send(DatagramPacket(unicastBytes, unicastBytes.size, pkt.address, pkt.port))
+                        }
+                    } catch (_: Exception) {}
+                    // Multicast reply on the asker's interface (or all joined ones when unknown)
+                    try {
+                        val targets: List<NetworkInterface> = if (replyIface != null) listOfNotNull(replyIface) else joinedIfaces.values.toList()
+                        if (targets.isEmpty()) {
+                            sock.send(DatagramPacket(replyBytes, replyBytes.size, mdnsGroup, 5353))
+                        } else {
+                            for (t in targets) {
+                                try {
+                                    sock.networkInterface = t
+                                    sock.send(DatagramPacket(replyBytes, replyBytes.size, mdnsGroup, 5353))
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {
+                // Socket closed cleanly on shutdown or OS restricted multicast
+            } finally {
+                mdnsRunning = false
+                try { mdnsSocket?.close() } catch (_: Exception) {}
+                mdnsSocket = null
+                try {
+                    if (multicastLock?.isHeld == true) multicastLock?.release()
+                } catch (_: Exception) {}
+                multicastLock = null
+            }
+        }, "LabDropMdnsResponder").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun parseDnsName(pkt: ByteArray, limit: Int, startOffset: Int): Pair<String, Int>? {
+        val parts = mutableListOf<String>()
+        var pos = startOffset
+        var nextOffset = -1
+        var hops = 0
+        while (pos < limit && hops < 64) {
+            val len = pkt[pos].toInt() and 0xFF
+            if (len == 0) {
+                if (nextOffset == -1) nextOffset = pos + 1
+                break
+            }
+            if ((len and 0xC0) == 0xC0) {
+                if (pos + 1 >= limit) return null
+                if (nextOffset == -1) nextOffset = pos + 2
+                pos = ((len and 0x3F) shl 8) or (pkt[pos + 1].toInt() and 0xFF)
+                hops++
+                continue
+            }
+            pos++
+            if (pos + len > limit) return null
+            parts.add(String(pkt, pos, len, Charsets.UTF_8))
+            pos += len
+            hops++
+        }
+        if (nextOffset == -1) return null
+        return Pair(parts.joinToString("."), nextOffset)
+    }
+
+    private fun buildMdnsAResponse(txId: Int, ipv4Bytes: ByteArray): ByteArray {
+        val baos = ByteArrayOutputStream(64)
+        // Header: TXID, Flags 0x8400 (Response + AA), QD=0, AN=1, NS=0, AR=0
+        baos.write((txId shr 8) and 0xFF); baos.write(txId and 0xFF)
+        baos.write(0x84); baos.write(0x00)
+        baos.write(0x00); baos.write(0x00)
+        baos.write(0x00); baos.write(0x01)
+        baos.write(0x00); baos.write(0x00)
+        baos.write(0x00); baos.write(0x00)
+        // Answer RR: labdrop.local IN A (cache-flush) TTL=30s
+        val label1 = "labdrop".toByteArray(Charsets.UTF_8)
+        val label2 = "local".toByteArray(Charsets.UTF_8)
+        baos.write(label1.size); baos.write(label1)
+        baos.write(label2.size); baos.write(label2)
+        baos.write(0x00)
+        baos.write(0x00); baos.write(0x01) // TYPE A
+        baos.write(0x80); baos.write(0x01) // CLASS IN + Cache Flush
+        baos.write(0x00); baos.write(0x00); baos.write(0x00); baos.write(0x1E) // TTL 30s
+        baos.write(0x00); baos.write(0x04) // RDLENGTH 4
+        baos.write(ipv4Bytes)
+        return baos.toByteArray()
     }
 
     fun createShareSession(
@@ -294,7 +579,12 @@ class LabDropServer(
 
     private fun findTransfer(idOrCode: String): TransferRecord? {
         val trimmed = idOrCode.trim()
-        return transfers[trimmed] ?: transfers.values.find { it.shortCode.equals(trimmed, ignoreCase = true) }
+        if (trimmed.isEmpty()) return null
+        return transfers[trimmed]
+            ?: transfers.values.find {
+                it.id.equals(trimmed, ignoreCase = true) ||
+                    (it.shortCode.isNotEmpty() && it.shortCode.equals(trimmed, ignoreCase = true))
+            }
     }
 
     private fun notifyTransferUpdated(transfer: TransferRecord) {
@@ -360,7 +650,13 @@ class LabDropServer(
             return newJsonResponse(config.toString())
         }
 
-        // 2c. LAN Peer Offline Discovery & Reachability Probe (only from local WebView)
+        // 2c. LAN Peer Offline Discovery & Reachability Probe
+        if (uri == "/api/offline/active" && method == Method.GET) {
+            return handleOfflineActiveList(session)
+        }
+        if (uri == "/api/offline/nearby" && method == Method.GET && isLocalWebViewHost) {
+            return handleOfflineNearby()
+        }
         if (uri == "/api/offline/discover" && method == Method.GET && isLocalWebViewHost) {
             return handleOfflineDiscover(session)
         }
@@ -469,8 +765,13 @@ class LabDropServer(
         // 7b. API: Code Lookup (GET /api/transfer/code/:code)
         if (uri.startsWith("/api/transfer/code/") && method == Method.GET) {
             val code = uri.removePrefix("/api/transfer/code/").trim().uppercase()
-            val now = System.currentTimeMillis()
-            val transfer = transfers.values.find { it.shortCode.equals(code, ignoreCase = true) && it.expiresAt > now }
+            if (code.isEmpty()) {
+                return newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json", "{\"error\":\"Transfer code not found\"}")
+            }
+            val transfer = getActiveTransfersNewestFirst().find {
+                (it.shortCode.isNotEmpty() && it.shortCode.equals(code, ignoreCase = true)) ||
+                    it.id.equals(code, ignoreCase = true)
+            }
             return if (transfer != null) {
                 newJsonResponse(JSONObject().put("id", transfer.id).put("shortCode", transfer.shortCode).toString())
             } else {
@@ -575,6 +876,9 @@ class LabDropServer(
 
         // 13. Root or index: / or /index.html
         if (uri == "/" || uri == "/index.html") {
+            if (!isLocalWebViewHost && uri == "/") {
+                return handleExternalLanRoot(session)
+            }
             return serveAssetFile("index.html", "text/html; charset=UTF-8")
                 ?: newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
         }
@@ -592,12 +896,16 @@ class LabDropServer(
         return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
     }
 
-    private fun generate4DigitCode(): String {
-        var code = (1000..9999).random().toString()
-        while (transfers.values.any { it.shortCode == code }) {
-            code = (1000..9999).random().toString()
+    private fun generateShortTransferId(): String {
+        val alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+        while (true) {
+            val sb = StringBuilder(4)
+            for (i in 0 until 4) {
+                sb.append(alphabet[(0 until alphabet.length).random()])
+            }
+            val candidate = sb.toString()
+            if (!transfers.containsKey(candidate)) return candidate
         }
-        return code
     }
 
     private fun getFileCategory(name: String): String {
@@ -634,18 +942,9 @@ class LabDropServer(
             val postData = map["postData"] ?: ""
             val json = JSONObject(postData)
 
-            val transferId = UUID.randomUUID().toString()
-            val customCode = json.optString("customCode", "").trim().uppercase().replace(Regex("[^A-Z0-9]"), "")
+            val transferId = generateShortTransferId()
             val now = System.currentTimeMillis()
-            if (customCode.isNotEmpty()) {
-                if (customCode.length < 4 || customCode.length > 20) {
-                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json", "{\"error\":\"Custom code must be 4-20 alphanumeric characters.\"}")
-                }
-                if (transfers.values.any { it.shortCode.equals(customCode, ignoreCase = true) && it.expiresAt > now }) {
-                    return newFixedLengthResponse(Response.Status.CONFLICT, "application/json", "{\"error\":\"Transfer code \\\"$customCode\\\" is already in use.\"}")
-                }
-            }
-            val shortCode = if (customCode.isNotEmpty()) customCode else generate4DigitCode()
+            val shortCode = ""
             val transferName = json.optString("transferName", "Offline Lab Transfer").ifBlank { "Offline Lab Transfer" }
 
             val linksList = mutableListOf<String>()
@@ -763,10 +1062,9 @@ class LabDropServer(
             session.parseBody(filesMap)
 
             val params = session.parameters
-            val customCode = (params["customCode"]?.firstOrNull()?.trim()?.uppercase() ?: "").replace(Regex("[^A-Z0-9]"), "")
             val transferName = params["transferName"]?.firstOrNull()?.ifBlank { null } ?: "Offline Transfer"
-            val transferId = UUID.randomUUID().toString()
-            val shortCode = if (customCode.isNotEmpty()) customCode else generate4DigitCode()
+            val transferId = generateShortTransferId()
+            val shortCode = ""
 
             val linksList = mutableListOf<String>()
             val linksRaw = params["links"]?.firstOrNull()
@@ -924,7 +1222,8 @@ class LabDropServer(
             val transfer = transfers[transferId]
                 ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json", "{\"error\":\"Transfer not found\"}")
 
-            val transferDir = File(uploadsDir, transferId)
+            val canonicalId = transfer.id
+        val transferDir = File(uploadsDir, canonicalId)
             var totalBytes = 0L
             for (f in transfer.files) {
                 val fileOnDisk = File(transferDir, f.storageName)
@@ -1331,7 +1630,7 @@ class LabDropServer(
     }
 
     private fun handleFileDownload(session: IHTTPSession, transferId: String, fileId: String): Response {
-        val transfer = transfers[transferId]
+        val transfer = findTransfer(transferId)
             ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Transfer not found")
 
         if (System.currentTimeMillis() > transfer.expiresAt) {
@@ -1344,7 +1643,7 @@ class LabDropServer(
         val fileRecord = transfer.files.find { it.id == fileId || it.storageName == fileId }
             ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "File not found")
 
-        val fileOnDisk = File(uploadsDir, "$transferId/${fileRecord.storageName}")
+        val fileOnDisk = File(uploadsDir, "${transfer.id}/${fileRecord.storageName}")
         if (!fileOnDisk.exists()) {
             return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "File missing on disk")
         }
@@ -1380,7 +1679,7 @@ class LabDropServer(
     }
 
     private fun handleZipDownload(session: IHTTPSession, transferId: String): Response {
-        val transfer = transfers[transferId]
+        val transfer = findTransfer(transferId)
             ?: return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Transfer not found")
 
         if (System.currentTimeMillis() > transfer.expiresAt) {
@@ -1396,7 +1695,8 @@ class LabDropServer(
             ?.filter { it.isNotEmpty() }
             ?.toSet()
 
-        val transferDir = File(uploadsDir, transferId)
+        val canonicalId = transfer.id
+        val transferDir = File(uploadsDir, canonicalId)
         val filesToZip = transfer.files
             .filter { selectedFilter == null || selectedFilter.contains(it.id) }
             .mapNotNull { f ->
@@ -1582,6 +1882,221 @@ class LabDropServer(
             }.toString()
             newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "application/json; charset=UTF-8", errJson)
         }
+    }
+
+    private fun escapeHtmlText(text: String): String {
+        return text
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+    }
+
+    private fun formatReadableBytes(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes B"
+        val kb = bytes / 1024.0
+        if (kb < 1024.0) return String.format(java.util.Locale.US, "%.1f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024.0) return String.format(java.util.Locale.US, "%.1f MB", mb)
+        return String.format(java.util.Locale.US, "%.2f GB", mb / 1024.0)
+    }
+
+    private fun handleExternalLanRoot(session: IHTTPSession): Response {
+        val active = getActiveTransfersNewestFirst()
+        if (active.size == 1) {
+            val redirect = newFixedLengthResponse(Response.Status.REDIRECT, MIME_HTML, "")
+            redirect.addHeader("Location", "/t/${active[0].id}")
+            redirect.addHeader("Cache-Control", "no-store, no-cache, must-revalidate")
+            redirect.addHeader("Pragma", "no-cache")
+            return redirect
+        }
+
+        val itemsHtml = if (active.isEmpty()) {
+            """
+            <div style="text-align:center; padding: 28px 18px; border: 1.5px dashed #E2D9C8; border-radius: 14px; background: #FFFDF8;">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C48B28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:10px;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <div style="font-size:1.05rem; font-weight:700; color:#1E293B; margin-bottom:6px;">Connected to Sender Device</div>
+              <div style="font-size:0.9rem; color:#64748B; line-height:1.5;">Waiting for the sender to start sharing files. This page will open automatically as soon as files are ready.</div>
+            </div>
+            <script>
+              setInterval(function () {
+                fetch('/api/offline/active', { cache: 'no-store' })
+                  .then(function (r) { return r.json(); })
+                  .then(function (d) {
+                    if (d && Array.isArray(d.transfers) && d.transfers.length === 1 && d.transfers[0].id) {
+                      window.location.href = '/t/' + encodeURIComponent(d.transfers[0].id);
+                    } else if (d && Array.isArray(d.transfers) && d.transfers.length > 1) {
+                      window.location.reload();
+                    }
+                  }).catch(function () {});
+              }, 2200);
+            </script>
+            """.trimIndent()
+        } else {
+            val sb = StringBuilder()
+            sb.append("""<div style="display:flex; flex-direction:column; gap:10px;">""")
+            for (t in active) {
+                val safeName = escapeHtmlText(t.transferName)
+                val fCount = synchronized(t.updateLock) { t.files.size }
+                val lCount = synchronized(t.updateLock) { t.links.size }
+                val metaParts = mutableListOf<String>()
+                if (fCount > 0) metaParts.add("$fCount ${if (fCount == 1) "file" else "files"}")
+                if (lCount > 0) metaParts.add("$lCount ${if (lCount == 1) "note" else "notes"}")
+                if (t.totalSize > 0) metaParts.add(formatReadableBytes(t.totalSize))
+                val pinChip = if (t.pin != null) """<span style="padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#92400E; font-size:0.75rem; font-weight:700;">PIN</span>""" else ""
+                sb.append(
+                    """
+                    <a href="/t/${escapeHtmlText(t.id)}" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border:1px solid #E5DEC9; border-radius:12px; background:#FFFDF8; text-decoration:none; color:#1E293B;">
+                      <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:0.98rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span>$safeName</span>$pinChip</div>
+                        <div style="font-size:0.82rem; color:#64748B; margin-top:3px;">${metaParts.joinToString(" • ").ifEmpty { "Ready to open" }}</div>
+                      </div>
+                      <span style="padding:7px 14px; border-radius:8px; background:#F59E0B; color:#111827; font-weight:700; font-size:0.84rem; white-space:nowrap;">Open</span>
+                    </a>
+                    """.trimIndent()
+                )
+            }
+            sb.append("</div>")
+            sb.toString()
+        }
+
+        val pageHtml = """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>LabDrop — Offline LAN Transfer</title>
+            </head>
+            <body style="margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#FAF7F0; color:#1E293B; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;">
+              <div style="width:100%; max-width:460px; background:#FFFFFF; border:1px solid #EAE2D0; border-radius:18px; padding:24px; box-shadow:0 12px 30px rgba(30,41,59,0.08);">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+                  <div style="font-weight:800; font-size:1.25rem; letter-spacing:-0.02em; color:#111827;">Lab<span style="color:#D97706;">Drop</span></div>
+                  <span style="padding:4px 10px; border-radius:999px; background:#ECFDF5; color:#047857; font-size:0.75rem; font-weight:700;">Offline LAN</span>
+                </div>
+                $itemsHtml
+                <div style="margin-top:16px; text-align:center; font-size:0.78rem; color:#94A3B8;">Direct Wi-Fi / Hotspot transfer · Zero internet needed</div>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
+        val res = newFixedLengthResponse(Response.Status.OK, "text/html; charset=UTF-8", pageHtml)
+        res.addHeader("Cache-Control", "no-store, no-cache, must-revalidate")
+        res.addHeader("Pragma", "no-cache")
+        return res
+    }
+
+    private fun handleOfflineActiveList(session: IHTTPSession): Response {
+        val localIp = NetworkUtils.getLocalIpAddress(context)
+        val reqHost = (session.headers["host"] ?: "").trim()
+        val baseOrigin = if (reqHost.isNotEmpty() && !reqHost.startsWith("127.0.0.1") && !reqHost.startsWith("localhost")) {
+            "http://$reqHost"
+        } else {
+            "http://$localIp:8080"
+        }
+        val active = getActiveTransfersNewestFirst()
+        val arr = JSONArray()
+        for (t in active) {
+            arr.put(buildActiveSummaryJson(t, baseOrigin))
+        }
+        return newJsonResponse(JSONObject().apply {
+            put("transfers", arr)
+            put("hostIp", localIp)
+        }.toString())
+    }
+
+    private fun handleOfflineNearby(): Response {
+        val targets = NetworkUtils.getLanDiscoveryTargets(context)
+        val foundMap = ConcurrentHashMap<String, JSONObject>()
+        val threads = mutableListOf<Thread>()
+
+        // 1. Parallel HTTP checks to LAN gateway / hotspot peers
+        for (host in targets.candidateHosts) {
+            if (targets.selfIps.contains(host)) continue
+            val t = Thread({
+                var conn: HttpURLConnection? = null
+                try {
+                    val probeUrl = URL("http://$host:8080/api/offline/active")
+                    conn = (probeUrl.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 650
+                        readTimeout = 750
+                    }
+                    if (conn.responseCode == 200) {
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val parsed = JSONObject(body)
+                        val arr = parsed.optJSONArray("transfers") ?: JSONArray()
+                        for (i in 0 until arr.length()) {
+                            val item = arr.optJSONObject(i) ?: continue
+                            val id = item.optString("id", "")
+                            if (id.isEmpty()) continue
+                            item.put("hostIp", host)
+                            item.put("url", "http://$host:8080/t/$id")
+                            foundMap["$host|$id"] = item
+                        }
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    try { conn?.disconnect() } catch (_: Exception) {}
+                }
+            }, "LabDropNearbyHttp")
+            t.start()
+            threads.add(t)
+        }
+
+        // 2. UDP broadcast LABDROP_NEARBY across active local broadcast interfaces
+        val udpThread = Thread({
+            var sock: DatagramSocket? = null
+            try {
+                sock = DatagramSocket().apply {
+                    broadcast = true
+                    soTimeout = 750
+                }
+                val payload = "LABDROP_NEARBY".toByteArray(Charsets.UTF_8)
+                for (bcast in targets.broadcastAddresses) {
+                    try {
+                        sock.send(DatagramPacket(payload, payload.size, InetAddress.getByName(bcast), 41236))
+                    } catch (_: Exception) {}
+                }
+                val deadline = System.currentTimeMillis() + 750L
+                val buf = ByteArray(4096)
+                while (System.currentTimeMillis() < deadline) {
+                    val pkt = DatagramPacket(buf, buf.size)
+                    sock.receive(pkt)
+                    val senderIp = pkt.address?.hostAddress ?: ""
+                    if (targets.selfIps.contains(senderIp)) continue
+                    val text = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8).trim()
+                    val parsed = try { JSONObject(text) } catch (_: Exception) { null } ?: continue
+                    val hostIp = parsed.optString("hostIp", "").ifEmpty { senderIp }
+                    val arr = parsed.optJSONArray("transfers") ?: JSONArray()
+                    for (i in 0 until arr.length()) {
+                        val item = arr.optJSONObject(i) ?: continue
+                        val id = item.optString("id", "")
+                        if (id.isEmpty()) continue
+                        item.put("hostIp", hostIp)
+                        item.put("url", "http://$hostIp:8080/t/$id")
+                        foundMap["$hostIp|$id"] = item
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                try { sock?.close() } catch (_: Exception) {}
+            }
+        }, "LabDropNearbyUdp")
+        udpThread.start()
+        threads.add(udpThread)
+
+        for (t in threads) {
+            try { t.join(900) } catch (_: Exception) {}
+        }
+
+        val sorted = foundMap.values.sortedByDescending { it.optLong("createdAt", 0L) }
+        val resultArr = JSONArray()
+        for (item in sorted) {
+            resultArr.put(item)
+        }
+        return newJsonResponse(JSONObject().apply {
+            put("transfers", resultArr)
+        }.toString())
     }
 
     private fun handleOfflineDiscover(session: IHTTPSession): Response {
