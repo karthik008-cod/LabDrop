@@ -1211,7 +1211,7 @@ window.LabNotify = (function() {
         openLink.href = notif.url || '/community.html';
         openLink.className = 'btn btn--primary btn--sm';
         openLink.style.textDecoration = 'none';
-        openLink.textContent = 'View Upload →';
+        openLink.textContent = /request/.test(notif.kind || '') && notif.kind !== 'request_fulfilled' ? 'View Request →' : 'View Upload →';
         openLink.onclick = () => card.remove();
 
         actionRow.appendChild(openLink);

@@ -221,11 +221,11 @@
         }
         return;
       }
+      fetchHubData(); // passkey accepted: load Lab Hub stats even if transfer metrics fail
       if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
 
       dashboardData = await res.json();
       hideAuthModal();
-      fetchHubData(); // independent of the transfer charts below
       authError.classList.remove('visible');
 
       updateKPICards();

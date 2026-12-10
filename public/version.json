@@ -4,8 +4,8 @@
   "versionCode": 21,
   "minSupportedVersionCode": 1,
   "releaseNotes": "Class alerts: get notified about new files and requests in your classes and new asks on Lab Hub. Simpler Lab Hub with class tabs and invite links.",
-  "sizeBytes": 5732188,
-  "sha256": "10c7c57b1485bff7dd2c660def1c7c0ce16c9bf335315c61d1d246fc91094cce",
+  "sizeBytes": 5733436,
+  "sha256": "3771143120fdb6b1b6ff36dbe88c40bb99f7fc0e09d12e91cab47f10503aa9ae",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

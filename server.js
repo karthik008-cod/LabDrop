@@ -497,10 +497,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.2',
-  versionCode: 20,
+  version: '1.3.3',
+  versionCode: 21,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Cleaner offline screen: shows only the live hotspot IP link with clearer step-by-step instructions and 1-tap Nearby discovery.'
+  releaseNotes: 'Class alerts: get notified about new files and requests in your classes and new asks on Lab Hub. Simpler Lab Hub with class tabs and invite links.'
 };
 
 function buildAppReleasePayload(req) {
