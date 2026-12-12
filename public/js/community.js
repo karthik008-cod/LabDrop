@@ -146,9 +146,7 @@
     subjectFilter: 'All',
     searchQuery: '',
     sort: 'date_desc',
-    viewMode: 'all',
     availableClasses: [],
-    listedSpaces: [],
     classSearchQuery: '',
     dirFilter: 'all',
     dirSearchQuery: '',
@@ -171,19 +169,11 @@
   // ---- Elements ----
   const hubActiveHeading = $('#hubActiveHeading');
   const hubActiveSub = $('#hubActiveSub');
-  const statActivePacks = $('#statActivePacks');
-  const statOpenRequests = $('#statOpenRequests');
-  const statListedClasses = $('#statListedClasses');
-  const statStorageUsed = $('#statStorageUsed');
   const hubBoardTabs = $('#hubBoardTabs');
   const hubAudienceBar = $('#hubAudienceBar');
-  const hubViewTabs = $('#hubViewTabs');
+  const hubHeroAlerts = $('#hubHeroAlerts');
   const hubTotalBoardChip = $('#hubTotalBoardChip');
-  const requestsCountBadge = $('#requestsCountBadge');
-  const filesCountBadge = $('#filesCountBadge');
-  const requestsGroupChip = $('#requestsGroupChip');
   const hubRequestsPanel = $('#hubRequestsPanel');
-  const hubPacksSectionWrap = $('#hubPacksSectionWrap');
   const hubUnifiedEmpty = $('#hubUnifiedEmpty');
   const hubRequestsContainer = $('#hubRequestsContainer');
   const hubFilterDropdown = $('#hubFilterDropdown');
@@ -197,10 +187,6 @@
   const hubSortOptions = $('#hubSortOptions');
   const hubSearchInput = $('#hubSearchInput');
   const hubClassDatalist = $('#hubClassDatalist');
-  const hubPacksContainer = $('#hubPacksContainer');
-  const hubQuarantineDetails = $('#hubQuarantineDetails');
-  const hubQuarantineSummary = $('#hubQuarantineSummary');
-  const hubQuarantineContainer = $('#hubQuarantineContainer');
 
 
   // Modals
@@ -461,7 +447,7 @@
     const btn = $('#btnSubmitPublishPack');
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Verify Health & Publish Pack';
+      btn.textContent = 'Check & Share';
     }
 
     if (claimedReqId) {
@@ -562,14 +548,20 @@
       openHubAuthModal(hubAuthMode === 'login' ? 'register' : 'login', hubAuthSubtitle.textContent, pendingAfterAuth);
     });
   }
-  if ($('#hubNavLoginBtn')) {
-    $('#hubNavLoginBtn').addEventListener('click', () => {
-      pendingAfterAuth = () => loadOverview();
-      openHubAuthModal('login', 'Log in to access all your joined private classes in My Classes.');
+  if ($('#navLoginBtn')) {
+    $('#navLoginBtn').addEventListener('click', () => {
+      pendingAfterAuth = () => refreshAfterAuth();
+      openHubAuthModal('login', 'Log in to see your classes.');
     });
   }
-  if ($('#hubNavLogoutBtn')) {
-    $('#hubNavLogoutBtn').addEventListener('click', () => {
+  if ($('#navSignupBtn')) {
+    $('#navSignupBtn').addEventListener('click', () => {
+      pendingAfterAuth = () => refreshAfterAuth();
+      openHubAuthModal('register', 'Create an account to join classes.');
+    });
+  }
+  if ($('#navLogoutBtn')) {
+    $('#navLogoutBtn').addEventListener('click', () => {
       if (window.LabAuthStorage) window.LabAuthStorage.clearSession();
       else {
         localStorage.removeItem('labdrop_token');
@@ -580,7 +572,7 @@
       updateHubAuthHeader('');
       showToast('Logged out.');
       if (state.spaceCode !== 'PUBLIC') enterSpace('PUBLIC', false);
-      else loadOverview();
+      else refreshAfterAuth();
     });
   }
   if ($('#hubForgotPwdBtn')) {
@@ -629,7 +621,7 @@
         const cb = pendingAfterAuth;
         pendingAfterAuth = null;
         if (typeof cb === 'function') await cb();
-        else await loadOverview();
+        else await refreshAfterAuth();
       } catch (err) {
         hubAuthError.textContent = err.message;
         hubAuthError.style.display = 'block';
@@ -920,27 +912,15 @@
 
   function renderBoardTabs() {
     if (!hubBoardTabs) return;
-    const tabs = [`
+    // Joined classes are not listed here; they live on the My classes page.
+    const hasNew = state.myClasses.some(c => c.spaceCode !== state.spaceCode && (c.newCount || 0) > 0);
+    hubBoardTabs.innerHTML = `
       <button type="button" class="hub-board-tab${state.spaceCode === 'PUBLIC' ? ' active' : ''}" data-board="PUBLIC" role="tab" aria-selected="${state.spaceCode === 'PUBLIC'}">
         ${hubIconSvg('globe', 14)}<span>Everyone</span>
-      </button>`];
-    const classes = state.myClasses.slice();
-    if (state.spaceCode !== 'PUBLIC' && state.spaceMeta && !classes.some(c => c.spaceCode === state.spaceCode)) {
-      classes.unshift(state.spaceMeta);
-    }
-    for (const c of classes) {
-      const active = c.spaceCode === state.spaceCode;
-      const icon = isPrivateMeta(c) ? hubIconSvg('lock', 13) : hubIconSvg('users', 13);
-      tabs.push(`
-        <button type="button" class="hub-board-tab${active ? ' active' : ''}" data-board="${escapeHtml(c.spaceCode)}" role="tab" aria-selected="${active}">
-          ${icon}<span>${escapeHtml(c.name || c.spaceCode)}</span>
-        </button>`);
-    }
-    tabs.push(`
-      <a href="/my-classes.html" class="hub-board-tab hub-board-tab--add">
-        <span aria-hidden="true">+</span><span>${state.myClasses.length ? 'Join / create' : 'Your class'}</span>
-      </a>`);
-    hubBoardTabs.innerHTML = tabs.join('');
+      </button>
+      <a href="/my-classes.html" class="hub-board-tab hub-board-tab--add"${hasNew ? ' title="New posts in your classes"' : ''}>
+        ${hubIconSvg('lock', 14)}<span>My classes</span>${hasNew ? '<i class="hub-new-dot" aria-label="New posts"></i>' : ''}
+      </a>`;
   }
 
   // ---- Alerts bell: public board = "new requests" alerts; class board = everything in that class ----
@@ -992,7 +972,7 @@
     if (turnOn && !devicePermissionGranted() && window.LabNotify) {
       const perm = await window.LabNotify.requestPermissionAndSubscribe();
       if (perm.permission === 'denied') {
-        showToast('Notifications are blocked for this site — allow them in your browser settings.');
+        showToast('Notifications are off. Turn them on to get alerts.');
         return;
       }
     }
@@ -1020,24 +1000,23 @@
     if (!hubAudienceBar) return;
     const meta = state.spaceMeta;
     if (state.spaceCode === 'PUBLIC' || !meta) {
-      hubAudienceBar.className = 'hub-audience hub-audience--public';
-      hubAudienceBar.innerHTML = `
-        <span class="hub-audience__icon">${hubIconSvg('globe', 16)}</span>
-        <span class="hub-audience__text">Visible to <strong>everyone</strong></span>
-        ${alertsButtonHtml()}`;
+      hubAudienceBar.innerHTML = '';
+      hubAudienceBar.style.display = 'none';
+      if (hubHeroAlerts) hubHeroAlerts.innerHTML = alertsButtonHtml();
       wireAlertsButton();
       return;
     }
+    // Title row keeps only the board name and its buttons (Invite for classes, Alerts for private ones).
     const priv = isPrivateMeta(meta);
-    hubAudienceBar.className = `hub-audience ${priv ? 'hub-audience--private' : 'hub-audience--public'}`;
-    hubAudienceBar.innerHTML = `
-      <span class="hub-audience__icon">${priv ? hubIconSvg('lock', 16) : hubIconSvg('users', 16)}</span>
-      <span class="hub-audience__text">Visible to ${priv ? `<strong>${escapeHtml(meta.name)}</strong> members only` : '<strong>everyone</strong>'}</span>
-      <span class="hub-audience__code" title="Class code">${escapeHtml(meta.spaceCode)}</span>
-      <button type="button" class="btn btn--primary btn--sm hub-audience__invite" id="hubInviteBtn">
-        ${hubIconSvg('share', 14)}<span>Invite</span>
-      </button>
-      ${priv ? alertsButtonHtml() : ''}`;
+    hubAudienceBar.innerHTML = '';
+    hubAudienceBar.style.display = 'none';
+    if (hubHeroAlerts) {
+      hubHeroAlerts.innerHTML = `
+        <button type="button" class="btn btn--primary btn--sm hub-audience__invite" id="hubInviteBtn">
+          ${hubIconSvg('share', 14)}<span>Invite</span>
+        </button>
+        ${priv ? alertsButtonHtml() : ''}`;
+    }
     if (priv) wireAlertsButton();
     const inviteBtn = $('#hubInviteBtn');
     if (inviteBtn) inviteBtn.addEventListener('click', () => shareInvite(meta));
@@ -1086,8 +1065,7 @@
   }
 
   function renderBoardContext() {
-    if (hubActiveHeading) hubActiveHeading.textContent = currentBoardLabel();
-    document.documentElement.classList.toggle('hub-in-class', state.spaceCode !== 'PUBLIC' && isPrivateMeta(state.spaceMeta));
+    if (hubActiveHeading) hubActiveHeading.textContent = state.spaceCode === 'PUBLIC' ? 'Public Lab Shelf' : currentBoardLabel();
     renderBoardTabs();
     renderAudienceBar();
     renderPostingTo();
@@ -1109,22 +1087,9 @@
     } catch (_) {}
   }
 
-  async function loadOverview() {
-    try {
-      const res = await fetch(`${API_BASE}/api/hub/overview`, { headers: getAuthHeaders() });
-      if (!res.ok) return;
-      const d = await readJsonSafe(res);
-      if (d._nonJson) return;
-      state.listedSpaces = d.listedSpaces || [];
-      mergeAvailableClasses(d.subjects || []);
-      if (statActivePacks) statActivePacks.textContent = `Active Packs: ${d.activePackCount || 0}`;
-      if (statOpenRequests) statOpenRequests.textContent = `Open Requests: ${d.openRequestCount || 0}`;
-      if (statListedClasses) statListedClasses.textContent = `Classes: ${d.listedClassesCount ?? state.listedSpaces.length}`;
-      if (statStorageUsed) {
-        const mb = ((d.storageUsedBytes || 0) / (1024 * 1024)).toFixed(1);
-        statStorageUsed.textContent = `Hub Storage: ${mb} MB / 8.5 GB`;
-      }
-    } catch (_) {}
+  // After login/logout: refresh what depends on the account (class dot, alert settings).
+  async function refreshAfterAuth() {
+    await Promise.all([loadMyClasses(), loadNotifyPrefs()]);
   }
 
   async function loadHubData() {
@@ -1172,7 +1137,6 @@
           const retryBtn = $('#hubRetryLoadBtn');
           if (retryBtn) {
             retryBtn.addEventListener('click', () => {
-              loadOverview();
               loadHubData();
               connectHubSse();
             });
@@ -1183,7 +1147,6 @@
       if (discovered.length > 0) mergeAvailableClasses(discovered);
       renderBoardFeed();
       focusHashTarget();
-      loadOverview();
     } catch (err) {
       showToast('Could not refresh Hub data.');
     }
@@ -1192,7 +1155,10 @@
   function focusHashTarget() {
     const id = state.pendingHashTarget;
     if (!id || !/^(reqCard|packCard)_[\w-]+$/.test(id)) return;
-    const el = document.getElementById(id);
+    let el = document.getElementById(id);
+    if (!el && id.startsWith('packCard_')) {
+      el = hubRequestsContainer.querySelector(`[data-pack="${CSS.escape(id.slice(9))}"]`);
+    }
     if (!el) return;
     state.pendingHashTarget = '';
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1200,225 +1166,114 @@
     setTimeout(() => el.classList.remove('hub-card--flash'), 2600);
   }
 
-  function renderBoardFeed() {
-    renderRequests();
-    renderPacks();
+  function packZipUrl(packId, title) {
+    const pinQs = (state.spaceCode !== 'PUBLIC' && state.spacePin) ? `&pin=${encodeURIComponent(state.spacePin)}` : '';
+    const tok = getStoredToken();
+    const tokQs = (state.spaceCode !== 'PUBLIC' && tok) ? `&token=${encodeURIComponent(tok)}` : '';
+    return `${API_BASE}/api/hub/download/${encodeURIComponent(packId)}/zip?name=${encodeURIComponent(title || 'LabDrop_Pack')}${pinQs}${tokQs}`;
+  }
 
-    const reqLen = state.requests.length;
-    const packLen = state.packs.length;
-    if (filesCountBadge) filesCountBadge.textContent = String(packLen);
-    if (hubTotalBoardChip) {
-      const total = reqLen + packLen;
-      hubTotalBoardChip.textContent = `${total} item${total === 1 ? '' : 's'}`;
+  function formatListDate(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString('en-IN', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  // One row per request, plus files shared without a request (so they stay reachable).
+  function buildBoardRows() {
+    const rows = state.requests.map(r => ({
+      kind: 'request', id: r.id, title: r.title, notes: r.notes, subject: r.subject,
+      exp: r.experimentLabel, status: r.status, waiting: r.waitingCount || 0,
+      createdAt: r.createdAt, packId: r.status === 'FULFILLED' ? r.fulfilledPackId : '', req: r
+    }));
+    for (const p of state.packs) {
+      if (p.requestId) continue;
+      rows.push({
+        kind: 'shared', id: p.id, title: p.title, notes: p.description || '', subject: p.subject,
+        exp: p.experimentLabel, status: 'SHARED', waiting: null, createdAt: p.createdAt, packId: p.id,
+        files: (p.files || []).length
+      });
+    }
+    const byName = (a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base' });
+    if (state.sort === 'date_asc') rows.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    else if (state.sort === 'name_asc') rows.sort(byName);
+    else if (state.sort === 'name_desc') rows.sort((a, b) => byName(b, a));
+    else rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return rows;
+  }
+
+  function boardRowHtml(row) {
+    const STATUS = {
+      OPEN: ['open', 'Open'],
+      CLAIMED: ['claimed', 'Uploading'],
+      FULFILLED: ['done', 'Available'],
+      SHARED: ['done', 'Shared']
+    };
+    const [tone, label] = STATUS[row.status] || STATUS.OPEN;
+    const icon = row.packId ? hubIconSvg('check', 18) : hubIconSvg('clock', 18);
+    const reopened = row.kind === 'request' && row.req.reopenedFromBroken;
+    const sub = reopened
+      ? '<span class="hub-flist__notes hub-flist__notes--warn">Last upload was broken — upload a working one</span>'
+      : (row.notes ? `<span class="hub-flist__notes">${escapeHtml(row.notes)}</span>` : '');
+
+    let actions;
+    if (row.packId) {
+      const pack = state.packs.find(p => p.id === row.packId);
+      const zipName = ((pack && pack.title) || row.title || 'LabDrop_Pack').replace(/\s+/g, '_') + '.zip';
+      actions = `<button type="button" class="btn btn--primary btn--sm hub-zip-dl-btn" data-url="${escapeHtml(packZipUrl(row.packId, (pack && pack.title) || row.title))}" data-filename="${escapeHtml(zipName)}">Download</button>`;
+    } else {
+      actions = `
+        <button type="button" class="btn btn--outline btn--sm hub-wait-btn" data-req-id="${escapeHtml(row.id)}" title="I need this too — notify me">+1</button>
+        <button type="button" class="btn btn--primary btn--sm hub-claim-btn" data-req-id="${escapeHtml(row.id)}">${row.status === 'CLAIMED' ? 'Upload' : 'I Have It'}</button>`;
     }
 
-    const view = state.viewMode || 'all';
-    const bothEmptyInAll = view === 'all' && reqLen === 0 && packLen === 0;
+    const rowId = row.kind === 'request' ? `reqCard_${row.id}` : `packCard_${row.id}`;
+    return `
+      <div class="hub-flist__row hub-flist__row--${tone}" id="${escapeHtml(rowId)}" role="row"${row.packId ? ` data-pack="${escapeHtml(row.packId)}"` : ''}>
+        <div class="hub-flist__name" role="cell">
+          <span class="hub-flist__icon">${icon}</span>
+          <span class="hub-flist__name-text">
+            <span class="hub-flist__title" title="${escapeHtml(row.title)}">${escapeHtml(row.title)}</span>
+            ${sub}
+          </span>
+        </div>
+        <span class="hub-flist__cell hub-flist__subject" role="cell">${escapeHtml(row.subject || 'General')}</span>
+        <span class="hub-flist__cell hub-flist__exp" role="cell">${escapeHtml(row.exp || 'General')}</span>
+        <span class="hub-flist__cell" role="cell"><span class="hub-flist__status hub-flist__status--${tone}">${label}</span></span>
+        <span class="hub-flist__cell hub-flist__num" role="cell" title="People waiting">${row.waiting == null ? '—' : row.waiting}</span>
+        <span class="hub-flist__cell hub-flist__date" role="cell">${formatListDate(row.createdAt)}</span>
+        <div class="hub-flist__actions" role="cell">${actions}</div>
+      </div>`;
+  }
 
-    if (bothEmptyInAll) {
+  function renderBoardFeed() {
+    const rows = buildBoardRows();
+    if (hubTotalBoardChip) hubTotalBoardChip.textContent = `${rows.length} item${rows.length === 1 ? '' : 's'}`;
+
+    if (rows.length === 0) {
+      hubRequestsContainer.innerHTML = '';
       if (hubRequestsPanel) hubRequestsPanel.style.display = 'none';
-      if (hubPacksSectionWrap) hubPacksSectionWrap.style.display = 'none';
       if (hubUnifiedEmpty) {
         hubUnifiedEmpty.style.display = 'block';
-        hubUnifiedEmpty.innerHTML = `No matching requests or lab packs here yet. Tap <strong>Share a Lab</strong> to upload one, or <strong>Ask for a Lab</strong> and get notified when someone does.`;
+        hubUnifiedEmpty.innerHTML = 'No requests here yet. Tap <strong>Ask for a Lab</strong> to post one.';
       }
       return;
     }
-
     if (hubUnifiedEmpty) hubUnifiedEmpty.style.display = 'none';
+    if (hubRequestsPanel) hubRequestsPanel.style.display = 'block';
 
-    if (hubRequestsPanel) {
-      const showRequests = view === 'requests' || (view === 'all' && reqLen > 0);
-      hubRequestsPanel.style.display = showRequests ? 'block' : 'none';
-    }
-    if (hubPacksSectionWrap) {
-      const showPacks = view === 'files' || (view === 'all' && packLen > 0);
-      hubPacksSectionWrap.style.display = showPacks ? 'block' : 'none';
-    }
-    if (hubQuarantineDetails) {
-      const showQ = view !== 'requests' && state.quarantined.length > 0;
-      hubQuarantineDetails.style.display = showQ ? 'block' : 'none';
-    }
-  }
-
-  function renderRequests() {
-    const openOrClaimed = state.requests.filter(r => r.status !== 'FULFILLED');
-    if (requestsCountBadge) requestsCountBadge.textContent = String(state.requests.length);
-    if (requestsGroupChip) requestsGroupChip.textContent = `${openOrClaimed.length} open · ${state.requests.length} total`;
-
-    if (state.requests.length === 0) {
-      hubRequestsContainer.innerHTML = `<div style="grid-column:1/-1;color:#6B7280;font-size:0.88rem;padding:12px 0;">No lab requests match your current filter. Click <strong>+ Request Lab</strong> so batchmates know what you need.</div>`;
-      return;
-    }
-
-    hubRequestsContainer.innerHTML = state.requests.slice(0, 12).map(req => {
-      const cardClass = req.status === 'CLAIMED'
-        ? 'hub-request-card hub-request-card--claimed'
-        : req.status === 'FULFILLED'
-          ? 'hub-request-card hub-request-card--fulfilled'
-          : 'hub-request-card';
-
-      const statusBadge = req.status === 'CLAIMED'
-        ? `<span class="hub-badge hub-badge--claimed">${hubIconSvg('clock', 12)} ${escapeHtml(req.claim?.claimLabel || 'Uploading now')}</span>`
-        : req.status === 'FULFILLED'
-          ? `<span class="hub-badge hub-badge--ok">${hubIconSvg('check', 12)} Available Now</span>`
-          : `<span class="hub-badge hub-badge--warn">${req.reopenedFromBroken ? 'Open Now' : 'Open Request'}</span>`;
-
-      const actionHtml = req.status === 'FULFILLED'
-        ? `<button type="button" class="btn btn--secondary btn--sm hub-jump-pack-btn" data-pack-id="${escapeHtml(req.fulfilledPackId)}">Jump to Pack →</button>`
-        : `
-          <button type="button" class="btn btn--outline btn--sm hub-wait-btn" data-req-id="${escapeHtml(req.id)}">+1 Waiting (${req.waitingCount})</button>
-          <button type="button" class="btn btn--primary btn--sm hub-claim-btn" data-req-id="${escapeHtml(req.id)}" ${req.status === 'CLAIMED' ? 'title="Already claimed — or upload yours too"' : ''}>
-            ${req.status === 'CLAIMED' ? 'Upload / Fulfill' : 'I Have It — Claim'}
-          </button>
-        `;
-
-      return `
-        <article class="${cardClass}" id="reqCard_${escapeHtml(req.id)}">
-          <div class="hub-req-top-row">
-            <div class="hub-req-badges">
-              <span class="hub-badge hub-badge--subject">${escapeHtml(req.subject)}</span>
-              <span class="hub-badge hub-badge--exp">${escapeHtml(req.experimentLabel)}</span>
-            </div>
-            ${statusBadge}
-          </div>
-          <div style="font-weight:700;font-size:0.95rem;color:#1F2937;">${escapeHtml(req.title)}</div>
-          ${req.status === 'OPEN' && req.reopenedFromBroken ? `<div style="font-size:0.78rem;color:#991B1B;font-weight:600;">Previous upload flagged broken — claim &amp; upload a working replacement!</div>` : ''}
-          ${req.notes ? `<div style="font-size:0.81rem;color:#4B5563;">${escapeHtml(req.notes)}</div>` : ''}
-          <div class="hub-req-actions">
-            ${actionHtml}
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
-  function renderPackCardHtml(pack, isTopInGroup = false) {
-    const hasWarn = (pack.files || []).some(f => f.healthStatus === 'syntax_warning' || f.healthStatus === 'syntax_error');
-    const brokenOutweighs = (pack.flagsBroken || 0) > (pack.verifiesOk || 0);
-    const healthBadge = brokenOutweighs
-      ? `<span class="hub-badge hub-badge--broken">${hubIconSvg('x', 12)} Flagged Broken (${pack.flagsBroken})</span>`
-      : hasWarn
-        ? `<span class="hub-badge hub-badge--warn">${hubIconSvg('alert', 12)} Syntax Warning</span>`
-        : `<span class="hub-badge hub-badge--ok">${hubIconSvg('shield', 12)} Health Shield OK</span>`;
-
-    const filesHtml = (pack.files || []).map(f => {
-      const fExt = (f.originalName || '').split('.').pop().toLowerCase();
-      const canPreview = CODE_EXTS.has(fExt) || IMG_EXTS.has(fExt) || fExt === 'pdf';
-      const pinQs = (state.spaceCode !== 'PUBLIC' && state.spacePin) ? `&pin=${encodeURIComponent(state.spacePin)}` : '';
-      const tok = getStoredToken();
-      const tokQs = (state.spaceCode !== 'PUBLIC' && tok) ? `&token=${encodeURIComponent(tok)}` : '';
-      const dlUrl = `${API_BASE}/api/hub/download/${encodeURIComponent(pack.id)}/${encodeURIComponent(f.id)}?name=${encodeURIComponent(f.originalName)}${pinQs}${tokQs}`;
-      return `
-        <div class="hub-file-row">
-          <div class="hub-file-row-left">
-            <span class="hub-file-name" title="${escapeHtml(f.originalName)}">${escapeHtml(f.originalName)}</span>
-            <span style="font-size:0.76rem;color:#6B7280;flex-shrink:0;">${formatBytes(f.size)}</span>
-            ${f.healthStatus === 'syntax_warning'
-              ? `<span class="hub-badge hub-badge--warn" title="${escapeHtml(f.healthReason)}">Syntax Alert</span>`
-              : ''}
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0;">
-            ${canPreview ? `<button type="button" class="btn btn--outline btn--sm hub-preview-btn" data-pack-id="${escapeHtml(pack.id)}" data-file-id="${escapeHtml(f.id)}" data-filename="${escapeHtml(f.originalName)}">Preview</button>` : ''}
-            <button type="button" class="btn btn--secondary btn--sm hub-file-dl-btn" data-url="${escapeHtml(dlUrl)}" data-filename="${escapeHtml(f.originalName)}">Download</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const pinZipQs = (state.spaceCode !== 'PUBLIC' && state.spacePin) ? `&pin=${encodeURIComponent(state.spacePin)}` : '';
-    const tokZip = getStoredToken();
-    const tokZipQs = (state.spaceCode !== 'PUBLIC' && tokZip) ? `&token=${encodeURIComponent(tokZip)}` : '';
-    const zipUrl = `${API_BASE}/api/hub/download/${encodeURIComponent(pack.id)}/zip?name=${encodeURIComponent(pack.title)}${pinZipQs}${tokZipQs}`;
-    const safeExtLink = (pack.externalLink && /^https?:\/\//i.test(pack.externalLink))
-      ? `<a href="${escapeHtml(pack.externalLink)}" target="_blank" rel="noopener noreferrer" class="hub-badge hub-badge--exp" style="text-decoration:none;">External Resource ↗</a>`
-      : '';
-
-    const hasEditableText = (pack.files || []).some(f => f.isTextEditable);
-
-    return `
-      <article class="hub-pack-card${isTopInGroup ? ' hub-pack-card--top' : ''}" id="packCard_${escapeHtml(pack.id)}">
-        <div class="hub-pack-header">
-          <div>
-            <div class="hub-req-badges">
-              <span class="hub-badge hub-badge--subject">${escapeHtml(pack.subject)}</span>
-              <span class="hub-badge hub-badge--exp">${escapeHtml(pack.experimentLabel)}</span>
-              ${isTopInGroup && pack.verifiesOk > 0 ? `<span class="hub-badge hub-badge--crown">${hubIconSvg('star', 11)} Top Verified</span>` : ''}
-              ${safeExtLink}
-            </div>
-            <h3 class="hub-pack-title">${escapeHtml(pack.title)}</h3>
-            <div class="hub-pack-meta">
-              <span>${pack.isAnonymous ? 'Anonymous: ' : ''}${escapeHtml(pack.displayAuthor)}</span>
-              <span>&bull;</span>
-              <span>${pack.files.length} file(s) (${formatBytes(pack.totalSize)})</span>
-              <span>&bull;</span>
-              <span>${pack.downloads || 0} downloads</span>
-              <span>&bull;</span>
-              <span>${formatDaysLeft(pack.expiresAt)}</span>
-            </div>
-          </div>
-          <div>${healthBadge}</div>
-        </div>
-
-        ${pack.quarantineReason ? `<div style="margin-top:8px;font-size:0.82rem;color:#991B1B;font-weight:600;">Flagged reason: ${escapeHtml(pack.quarantineReason)}</div>` : ''}
-
-        <div class="hub-files-box">${filesHtml}</div>
-
-        <div class="hub-pack-footer">
-          <div class="hub-footer-col">
-            <span class="hub-micro-label" style="margin-bottom: 0;">Did it work?</span>
-            <div class="hub-vote-bar">
-              <button type="button" class="hub-vote-btn${pack.myVote === 'worked' ? ' active-worked' : ''}" data-vote="worked" data-pack-id="${escapeHtml(pack.id)}" aria-pressed="${pack.myVote === 'worked' ? 'true' : 'false'}" title="Click to vote Worked, or click again to unvote">
-                ${hubIconSvg('check', 13)} Worked (${pack.verifiesOk || 0})
-              </button>
-              <button type="button" class="hub-vote-btn${pack.myVote === 'broken' ? ' active-broken' : ''}" data-vote="broken" data-pack-id="${escapeHtml(pack.id)}" aria-pressed="${pack.myVote === 'broken' ? 'true' : 'false'}" title="Click to flag Broken, or click again to unvote">
-                ${hubIconSvg('x', 13)} Broken (${pack.flagsBroken || 0})
-              </button>
-            </div>
-          </div>
-          <div class="hub-footer-col">
-            <span class="hub-micro-label" style="margin-bottom: 0;">Get your copy</span>
-            <div class="hub-pack-cta">
-              ${hasEditableText ? `<button type="button" class="hub-remix-btn" data-remix-pack-id="${escapeHtml(pack.id)}">${hubIconSvg('sparkles', 13)} Personalize &amp; Remix</button>` : ''}
-              <button type="button" class="btn btn--primary btn--sm hub-zip-dl-btn" data-url="${escapeHtml(zipUrl)}" data-filename="${escapeHtml(pack.title.replace(/\s+/g, '_') + '.zip')}">Download ZIP</button>
-            </div>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
-  function renderPacks() {
-    if (state.packs.length === 0) {
-      hubPacksContainer.innerHTML = `<div style="color:#6B7280;font-size:0.92rem;text-align:center;padding:24px 12px;">No active lab packs match your filter yet. Tap <strong>Share a Lab</strong> to add the first one!</div>`;
-    } else if (state.sort === 'verified') {
-      // Group cleanly by Subject + Experiment when prioritizing verified packs
-      const groups = new Map();
-      for (const p of state.packs) {
-        const key = `${p.subject} · ${p.experimentLabel || 'General'}`;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(p);
-      }
-
-      let html = '';
-      for (const [groupLabel, items] of groups.entries()) {
-        html += `<div class="hub-group-bar"><span class="hub-group-title">${escapeHtml(groupLabel)}</span><span class="hub-count-chip">${items.length} pack${items.length === 1 ? '' : 's'}</span></div>`;
-        html += items.map((p, idx) => renderPackCardHtml(p, idx === 0)).join('');
-      }
-      hubPacksContainer.innerHTML = html;
-    } else {
-      // Keep strict Date or Name sort order returned by the server
-      hubPacksContainer.innerHTML = state.packs.map((p) => renderPackCardHtml(p, false)).join('');
-    }
-
-    if (state.quarantined.length > 0) {
-      hubQuarantineDetails.style.display = 'block';
-      hubQuarantineSummary.innerHTML = `${hubIconSvg('alert', 14)} Auto-Quarantined Broken / Outdated Packs Hidden from Main Feed (${state.quarantined.length})`;
-      hubQuarantineContainer.innerHTML = state.quarantined.map(p => renderPackCardHtml(p, false)).join('');
-    } else {
-      hubQuarantineDetails.style.display = 'none';
-      hubQuarantineContainer.innerHTML = '';
-    }
+    hubRequestsContainer.innerHTML = `
+      <div class="hub-flist__head" role="row">
+        <span role="columnheader">Name</span>
+        <span role="columnheader">Subject</span>
+        <span role="columnheader">Experiment</span>
+        <span role="columnheader">Status</span>
+        <span role="columnheader" class="hub-flist__num">Waiting</span>
+        <span role="columnheader">Date</span>
+        <span role="columnheader" class="hub-flist__actions-head">Action</span>
+      </div>
+      ${rows.map(boardRowHtml).join('')}`;
   }
 
   // ---- Event Listeners: Spaces, Class Directory, Board Views, Requests, Voting, Preview, Remix, Download ----
@@ -1430,7 +1285,6 @@
       if (code && code !== state.spaceCode) enterSpace(code, true);
     });
   }
-  $('#openRequestModalBtn').addEventListener('click', () => openModal(hubRequestModal));
   $('#inlineNewRequestBtn').addEventListener('click', () => openModal(hubRequestModal));
 
   function openPublishPackModal() {
@@ -1438,19 +1292,8 @@
     pubFulfillBanner.style.display = 'none';
     openModal(hubPublishModal);
   }
-  $('#openPublishPackBtn').addEventListener('click', openPublishPackModal);
   if ($('#inlinePublishPackBtn')) {
     $('#inlinePublishPackBtn').addEventListener('click', openPublishPackModal);
-  }
-
-  if (hubViewTabs) {
-    hubViewTabs.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-view]');
-      if (!btn) return;
-      state.viewMode = btn.getAttribute('data-view') || 'all';
-      hubViewTabs.querySelectorAll('.hub-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-      renderBoardFeed();
-    });
   }
 
   hubCreateRequestForm.addEventListener('submit', async (e) => {
@@ -1481,14 +1324,10 @@
       const permRes = await permPromise.catch(() => ({ permission: 'default', pushSubscribed: false }));
       closeModal(hubRequestModal);
       hubCreateRequestForm.reset();
-      if (permRes && permRes.permission === 'granted' && !permRes.pushSubscribed && permRes.isPushServiceBlocked) {
-        showToast('Request posted! Note: Enable Google Push Messaging in browser settings for closed-tab alerts.');
-      } else if (permRes && permRes.permission === 'denied') {
-        showToast('Request posted! Notifications are blocked in site settings — allow them to get upload alerts.');
-      } else if (permRes && permRes.platform === 'web' && !permRes.pushSubscribed) {
-        showToast('Request posted! Allow notifications when prompted to receive instant upload alerts.');
+      if (permRes && permRes.permission === 'denied') {
+        showToast('Request posted. Turn on notifications to get alerts.');
       } else {
-        showToast('Request posted — you will be notified as soon as someone uploads it!');
+        showToast("Request posted. We'll notify you when it's uploaded.");
       }
       await loadHubData();
     } catch (err) {
@@ -1521,24 +1360,12 @@
       if (res && res.ok) {
         if (window.LabNotify) window.LabNotify.markWatched(id);
         loadHubData();
-        let permHint = '\n\nAllow notification permission if prompted so we can notify you automatically.';
-        if (permResult.platform === 'android' && permResult.permission === 'granted') {
-          permHint = '\n\nApp notifications are enabled — you will get an alert even when LabDrop is closed!';
-        } else if (permResult.permission === 'granted' && permResult.pushSubscribed) {
-          permHint = '\n\nBackground Web Push is active — your browser will notify you even if you close this tab!';
-        } else if (permResult.permission === 'granted' && !permResult.pushSubscribed) {
-          permHint = permResult.isPushServiceBlocked
-            ? '\n\nSite notifications are allowed, but your browser disabled Background Push Service (in Brave: turn ON "Use Google services for push messaging" in brave://settings/privacy). Until enabled, alerts appear when LabDrop is open.'
-            : `\n\nSite notifications are allowed, though background Web Push could not register (${permResult.pushError || 'check browser Push settings'}).`;
-        } else if (permResult.permission === 'denied') {
-          permHint = '\n\nNote: Notification permission is blocked in your site settings. Allow notifications near the URL bar to receive alerts.';
-        }
-        const msg = `You have successfully voted for waiting on "${reqTitle}". As soon as someone uploads the required resource, you'll be notified!${permHint}`;
-        if (window.LabDialog && typeof window.LabDialog.alert === 'function') {
-          window.LabDialog.alert(msg, 'Waiting Vote Confirmed');
-        } else {
-          showToast('Successfully voted for waiting — you will be notified when uploaded!');
-        }
+        showToast(permResult.permission === 'denied'
+          ? `You're waiting for "${reqTitle}". Turn on notifications to get alerts.`
+          : `You're waiting for "${reqTitle}". We'll notify you when it's uploaded.`);
+      } else {
+        const data = res ? await readJsonSafe(res) : {};
+        showToast((data && data.error) || 'Could not add your vote. Try again.');
       }
       return;
     }
@@ -1570,12 +1397,7 @@
       return;
     }
 
-    const jumpBtn = e.target.closest('.hub-jump-pack-btn');
-    if (jumpBtn) {
-      const packId = jumpBtn.getAttribute('data-pack-id');
-      const el = document.getElementById(`packCard_${packId}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    await handlePackActionsClick(e);
   });
 
   hubPublishForm.addEventListener('submit', async (e) => {
@@ -1587,7 +1409,7 @@
     }
     const btn = $('#btnSubmitPublishPack');
     btn.disabled = true;
-    btn.textContent = 'Running Health Shield & Publishing...';
+    btn.textContent = 'Checking & sharing...';
     const ac = new AbortController();
     state.activeUploadAbortController = ac;
     state.activeUploadCancelled = false;
@@ -1646,7 +1468,7 @@
         state.activeUploadAbortController = null;
       }
       btn.disabled = false;
-      btn.textContent = 'Verify Health & Publish Pack';
+      btn.textContent = 'Check & Share';
     }
   });
 
@@ -1714,8 +1536,6 @@
     }
   }
 
-  hubPacksContainer.addEventListener('click', handlePackActionsClick);
-  hubQuarantineContainer.addEventListener('click', handlePackActionsClick);
 
   async function openInlinePreview(packId, fileId, filename) {
     const ext = (filename || '').split('.').pop().toLowerCase();
@@ -1951,7 +1771,6 @@
   // Initialize
   initDropdownsAndFilters();
   renderBoardContext();
-  checkHubAuth().then(() => { loadMyClasses(); loadNotifyPrefs(); });
-  if (state.spaceCode !== 'PUBLIC') loadOverview();
+  checkHubAuth().then(refreshAfterAuth);
   enterSpace(state.spaceCode, true);
 })();

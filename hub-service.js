@@ -681,7 +681,8 @@ function createHubModule({
       }
 
       const now = Date.now();
-      if (membership && now - (membership.lastVisitedAt || 0) > 60000) {
+      const seenAt = membership ? (membership.lastVisitedAt || 0) : 0;
+      if (membership && (now - seenAt > 60000 || (space.lastActivityAt || 0) > seenAt)) {
         membership = await storage.spaceMemberships.set({ ...membership, lastVisitedAt: now });
       }
 
@@ -745,6 +746,29 @@ function createHubModule({
       }));
     }
 
+    async function countLivePrivateClasses(memberships, now = Date.now()) {
+      if (!memberships.length) return 0;
+      const spaces = await storage.labSpaces.getByCodes(memberships.map(m => m.spaceCode));
+      let count = 0;
+      for (const m of memberships) {
+        const sp = spaces.get(String(m.spaceCode || '').toUpperCase());
+        if (sp && sp.expiresAt > now && isPrivateSpace(sp)) count++;
+      }
+      return count;
+    }
+
+    // ---- Home page badge: how many classes this user is in (no site-wide scans) ----
+    app.get('/api/hub/my-classes-count', optionalAuth, async (req, res) => {
+      const user = resolveAuthenticatedUser(req);
+      if (!user || !user.userId) return res.status(401).json({ error: 'Please log in.', requireAuth: true });
+      try {
+        const memberships = await storage.spaceMemberships.listByUser(user.userId);
+        res.json({ count: await countLivePrivateClasses(memberships) });
+      } catch (err) {
+        res.status(500).json({ error: 'Could not count your classes.' });
+      }
+    });
+
     // ---- Hub Overview & Storage Stats ----
     app.get('/api/hub/overview', optionalAuth, async (req, res) => {
       try {
@@ -763,13 +787,7 @@ function createHubModule({
         const totalBlobBytes = blobs.reduce((s, b) => s + (b.size || 0), 0);
         const listedSpaces = buildDirectoryEntries(directorySpaces, packs, requests);
 
-        let myClassesCount = 0;
-        if (memberships.length > 0) {
-          for (const m of memberships) {
-            const sp = await storage.labSpaces.getByCode(m.spaceCode);
-            if (sp && sp.expiresAt > now && isPrivateSpace(sp)) myClassesCount++;
-          }
-        }
+        const myClassesCount = await countLivePrivateClasses(memberships, now);
 
         const dynamicSubjectsSet = new Set();
         for (const p of activePacks) {
@@ -803,12 +821,13 @@ function createHubModule({
       try {
         const q = String(req.query.q || '').trim().toLowerCase();
         const filter = String(req.query.filter || 'all').toLowerCase();
-        const [directorySpaces, packs, requests] = await Promise.all([
-          storage.labSpaces.listDirectory(),
-          storage.hubPacks.getAll(),
-          storage.labRequests.getAll()
+        const directorySpaces = await storage.labSpaces.listDirectory();
+        const codes = directorySpaces.map(s => s.spaceCode);
+        const [packs, requests] = await Promise.all([
+          storage.hubPacks.summaryForSpaces(codes),
+          storage.labRequests.summaryForSpaces(codes)
         ]);
-        let list = buildDirectoryEntries(directorySpaces, packs, requests);
+        let list = buildDirectoryEntries(directorySpaces, packs.map(p => ({ ...p, status: 'ACTIVE', expiresAt: Infinity })), requests.map(r => ({ ...r, expiresAt: Infinity })));
         if (filter === 'open') list = list.filter(s => !s.requirePin);
         else if (filter === 'pin') list = list.filter(s => s.requirePin);
         if (q) {
@@ -947,40 +966,53 @@ function createHubModule({
       try {
         const q = String(req.query.q || '').trim().toLowerCase();
         const now = Date.now();
-        const [memberships, packs, requests] = await Promise.all([
-          storage.spaceMemberships.listByUser(user.userId),
-          storage.hubPacks.getAll(),
-          storage.labRequests.getAll()
-        ]);
+        const memberships = await storage.spaceMemberships.listByUser(user.userId);
+        const spacesByCode = await storage.labSpaces.getByCodes(memberships.map(m => m.spaceCode));
 
-        const packCounts = new Map();
-        const reqCounts = new Map();
-        for (const p of packs) {
-          if (p.status === 'ACTIVE' && p.expiresAt > now) {
-            packCounts.set(p.spaceCode, (packCounts.get(p.spaceCode) || 0) + 1);
-          }
-        }
-        for (const r of requests) {
-          if (r.status !== 'FULFILLED' && r.expiresAt > now) {
-            reqCounts.set(r.spaceCode, (reqCounts.get(r.spaceCode) || 0) + 1);
-          }
-        }
-
-        const joined = [];
+        // Keep only live private classes; drop memberships of expired/deleted ones.
+        const live = [];
         for (const m of memberships) {
-          const space = await storage.labSpaces.getByCode(m.spaceCode);
+          const space = spacesByCode.get(String(m.spaceCode || '').toUpperCase());
           if (!space || space.expiresAt <= now) {
             await storage.spaceMemberships.delete(user.userId, m.spaceCode);
             continue;
           }
-          if (!isPrivateSpace(space)) continue;
+          if (isPrivateSpace(space)) live.push({ m, space });
+        }
+
+        // Count only within this user's classes, fetching just the fields needed.
+        const codes = live.map(x => x.space.spaceCode);
+        const [packs, requests] = await Promise.all([
+          storage.hubPacks.summaryForSpaces(codes),
+          storage.labRequests.summaryForSpaces(codes)
+        ]);
+        const selfKey = `u:${user.userId}`;
+        const seenBySpace = new Map(live.map(({ m, space }) => [space.spaceCode, m.lastVisitedAt || m.joinedAt || 0]));
+        const tally = new Map(codes.map(c => [c, { files: 0, asks: 0, fresh: 0 }]));
+        for (const p of packs) {
+          const t = tally.get(p.spaceCode);
+          if (!t) continue;
+          t.files++;
+          if (p.authorKey !== selfKey && (p.createdAt || 0) > seenBySpace.get(p.spaceCode)) t.fresh++;
+        }
+        for (const r of requests) {
+          const t = tally.get(r.spaceCode);
+          if (!t) continue;
+          if (r.status !== 'FULFILLED') t.asks++;
+          if (r.requesterKey !== selfKey && (r.createdAt || 0) > seenBySpace.get(r.spaceCode)) t.fresh++;
+        }
+
+        const joined = [];
+        for (const { m, space } of live) {
+          const t = tally.get(space.spaceCode);
           const entry = {
             ...sanitizePublicSpace(space),
             role: m.role || 'member',
             joinedAt: m.joinedAt || space.createdAt,
             lastVisitedAt: m.lastVisitedAt || m.joinedAt || space.lastActivityAt,
-            packCount: packCounts.get(space.spaceCode) || 0,
-            openRequestCount: reqCounts.get(space.spaceCode) || 0
+            packCount: t.files,
+            openRequestCount: t.asks,
+            newCount: t.fresh
           };
           if (q) {
             const match =
@@ -991,6 +1023,11 @@ function createHubModule({
           }
           joined.push(entry);
         }
+        // Classes with new posts first, then most recently active.
+        joined.sort((a, b) =>
+          ((b.newCount > 0) - (a.newCount > 0)) ||
+          ((b.lastActivityAt || 0) - (a.lastActivityAt || 0))
+        );
 
         res.json({ classes: joined, count: joined.length });
       } catch (err) {
@@ -1086,6 +1123,10 @@ function createHubModule({
           expiresAt: now + HUB_INITIAL_TTL_MS
         };
         await storage.labRequests.set(reqDoc);
+        if (space) {
+          space.lastActivityAt = now;
+          await storage.labSpaces.set(space);
+        }
         const publicReq = sanitizePublicRequest(reqDoc);
         broadcastHubEvent(spaceCode, 'request_created', { request: publicReq });
         res.json({ success: true, request: publicReq });

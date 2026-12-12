@@ -292,7 +292,8 @@
     document.body.classList.remove('drawer-open');
   }
 
-  if (mobileMenuBtn && sidebarOverlay && sidebar) {
+  const usesSiteDrawer = Boolean(document.getElementById('siteDrawer'));
+  if (mobileMenuBtn && sidebarOverlay && sidebar && !usesSiteDrawer) {
     mobileMenuBtn.addEventListener('click', () => {
       const isOpen = sidebar.classList.contains('sidebar--open');
       if (isOpen) {
@@ -328,19 +329,19 @@
   const drawerAuthLoggedIn = $('#drawerAuthLoggedIn');
   const drawerUserEmail = $('#drawerUserEmail');
 
-  if (drawerNavLoginBtn) {
+  if (drawerNavLoginBtn && !usesSiteDrawer) {
     drawerNavLoginBtn.addEventListener('click', () => {
       closeMobileSidebar();
       openAuthModal('login');
     });
   }
-  if (drawerNavSignupBtn) {
+  if (drawerNavSignupBtn && !usesSiteDrawer) {
     drawerNavSignupBtn.addEventListener('click', () => {
       closeMobileSidebar();
       openAuthModal('signup');
     });
   }
-  if (drawerNavLogoutBtn) {
+  if (drawerNavLogoutBtn && !usesSiteDrawer) {
     drawerNavLogoutBtn.addEventListener('click', () => {
       closeMobileSidebar();
       if (navLogoutBtn) navLogoutBtn.click();
@@ -825,7 +826,7 @@
     }
     if (_lastClassesCountToken === authToken && targetRef.dataset.loaded === '1') return;
     try {
-      const res = await fetch(`${getApiBase(false)}/api/hub/overview`, {
+      const res = await fetch(`${getApiBase(false)}/api/hub/my-classes-count`, {
         headers: { Authorization: `Bearer ${authToken}` }
       });
       if (!res.ok) return;
@@ -833,7 +834,7 @@
       _lastClassesCountToken = authToken;
       if (chip) chip.dataset.loaded = '1';
       if (drawerChip) drawerChip.dataset.loaded = '1';
-      const cnt = typeof d.myClassesCount === 'number' ? d.myClassesCount : 0;
+      const cnt = typeof d.count === 'number' ? d.count : 0;
       [chip, drawerChip].forEach(el => {
         if (!el) return;
         if (cnt > 0) {

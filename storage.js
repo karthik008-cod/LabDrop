@@ -794,6 +794,26 @@ module.exports = {
     }
   },
   labSpaces: {
+    // Batch lookup for a user's classes: cache first, one $in query for the rest.
+    getByCodes: async (codes) => {
+      const wanted = [...new Set((codes || []).map(c => String(c || '').trim().toUpperCase()).filter(Boolean))];
+      const out = new Map();
+      const missing = [];
+      for (const c of wanted) {
+        if (memoryLabSpaces.has(c)) out.set(c, memoryLabSpaces.get(c));
+        else missing.push(c);
+      }
+      if (missing.length && await ensureDbConnected(5000)) {
+        try {
+          const docs = await LabSpace.find({ spaceCode: { $in: missing } }).lean();
+          for (const d of docs) {
+            memoryLabSpaces.set(d.spaceCode, d);
+            out.set(d.spaceCode, d);
+          }
+        } catch (_) {}
+      }
+      return out;
+    },
     getByCode: async (code) => {
       const normalized = String(code || '').trim().toUpperCase();
       if (!normalized) return null;
@@ -1040,6 +1060,23 @@ module.exports = {
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         .slice(0, 100);
     },
+    // Live requests in the given classes, only the fields needed for counts.
+    summaryForSpaces: async (codes) => {
+      const list = (codes || []).filter(Boolean);
+      if (!list.length) return [];
+      const now = Date.now();
+      if (isDbConnected()) {
+        try {
+          return await LabRequest.find({ spaceCode: { $in: list }, expiresAt: { $gt: now } })
+            .select('spaceCode status requesterKey createdAt -_id')
+            .lean();
+        } catch (_) {}
+      }
+      const set = new Set(list);
+      return Array.from(memoryLabRequests.values())
+        .filter(r => set.has(r.spaceCode) && r.expiresAt > now)
+        .map(r => ({ spaceCode: r.spaceCode, status: r.status, requesterKey: r.requesterKey, createdAt: r.createdAt }));
+    },
     getAll: async () => {
       if (isDbConnected()) {
         try {
@@ -1111,6 +1148,23 @@ module.exports = {
         .filter(p => p.spaceCode === normalized && p.status !== 'EXPIRED' && p.expiresAt > now)
         .sort((a, b) => (b.score - a.score) || (b.createdAt - a.createdAt))
         .slice(0, 200);
+    },
+    // Active shared labs in the given classes, only the fields needed for counts.
+    summaryForSpaces: async (codes) => {
+      const list = (codes || []).filter(Boolean);
+      if (!list.length) return [];
+      const now = Date.now();
+      if (isDbConnected()) {
+        try {
+          return await HubPack.find({ spaceCode: { $in: list }, status: 'ACTIVE', expiresAt: { $gt: now } })
+            .select('spaceCode authorKey createdAt -_id')
+            .lean();
+        } catch (_) {}
+      }
+      const set = new Set(list);
+      return Array.from(memoryHubPacks.values())
+        .filter(p => set.has(p.spaceCode) && p.status === 'ACTIVE' && p.expiresAt > now)
+        .map(p => ({ spaceCode: p.spaceCode, authorKey: p.authorKey, createdAt: p.createdAt }));
     },
     getAll: async () => {
       if (isDbConnected()) {

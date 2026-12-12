@@ -67,6 +67,7 @@
       visibility: hidden !important;
     }
     html.is-android-app .nav-get-app-link,
+    html.is-android-app .nav-whats-new-link,
     html.is-android-app footer.footer,
     html.is-android-app .home-editorial-guide,
     html.is-android-app #labdropWebSplash {
@@ -152,10 +153,10 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=10.9" />
+  <link rel="preload" as="style" href="/css/style.css?v=11.9" />
   <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/LabDropAILogo-icon.webp" type="image/webp" />
-  <link rel="stylesheet" href="/css/style.css?v=10.9" />
+  <link rel="stylesheet" href="/css/style.css?v=11.9" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=optional" media="print" onload="this.media='all'" />
   <script src="/js/site-config.js" defer></script>
 
@@ -377,9 +378,9 @@
       <!-- Auth Navigation (Desktop) -->
       <nav class="header__nav header__nav--desktop" id="authNav">
         <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
-          <a href="/community.html" class="nav-link" style="text-decoration: none; font-weight: 600;" title="Class Lab Spaces, Live Request Board &amp; 1-Click Remix">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            <span>Lab Hub</span>
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
           </a>
           <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
@@ -399,9 +400,9 @@
           </button>
         </div>
         <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
-          <a href="/community.html" class="nav-link" style="text-decoration: none; font-weight: 600;" title="Class Lab Spaces, Live Request Board &amp; 1-Click Remix">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            <span>Lab Hub</span>
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
           </a>
           <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
@@ -553,6 +554,12 @@
         <!-- Quick Private Classes Panel Above Workspace (Website Desktop Sidebar beside Drop Zone) -->
         <div id="homeClassesSidebarPanel" class="home-classes-sidebar-panel">
           <div class="sidebar__title">CLASSES</div>
+          <a href="/community.html" class="home-sidebar-class-btn" id="homeLabHubSideBtn" title="Class Lab Spaces, Live Request Board &amp; 1-Click Remix">
+            <span class="home-sidebar-class-btn__left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Lab Hub</span>
+            </span>
+          </a>
           <a href="/my-classes.html" class="home-sidebar-class-btn" id="homeMyClassesTopBtn">
             <span class="home-sidebar-class-btn__left">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
@@ -2553,11 +2560,11 @@
 
   <!-- Core App Scripts (Non-blocking & Deferred) -->
   <script src="/js/dialogs.js?v=1.8" defer></script>
-  <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/main.js?v=11.2" defer></script>
+  <script src="/js/bg.js?v=2.6" defer></script>
+  <script src="/js/main.js?v=11.4" defer></script>
   <script src="/js/ai-upgrades.js?v=1.5" defer></script>
   <script src="/js/ai-panel.js?v=1" defer></script>
-  <script src="/js/guides.js?v=1.3" defer></script>
+  <script src="/js/guides.js?v=1.4" defer></script>
   
 </body>
 </html>

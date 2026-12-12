@@ -44,18 +44,6 @@
     html.has-cached-auth #authLoggedIn {
       display: flex !important;
     }
-    .hub-header-actions {
-      display: flex;
-      gap: var(--space-md);
-      align-items: center;
-      flex-wrap: nowrap;
-    }
-    @media (max-width: 640px) {
-      .header__container { padding: 0 12px !important; gap: 8px !important; }
-      .brand__header-logo { height: 36px !important; width: 90px !important; max-width: 90px !important; object-fit: contain !important; }
-      .hub-header-actions { gap: 10px !important; }
-      .hub-header-actions .nav-link { font-size: 0.82rem !important; padding: 4px 2px !important; white-space: nowrap !important; }
-    }
   </style>
   <script>
     (function () {
@@ -119,76 +107,190 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=10.9" />
-  <link rel="stylesheet" href="/css/style.css?v=10.9" />
+  <link rel="preload" as="style" href="/css/style.css?v=11.9" />
+  <link rel="stylesheet" href="/css/style.css?v=11.9" />
   <script src="/js/site-config.js"></script>
 </head>
 <body>
   <div class="bg-pattern"></div>
 
-  <header class="header">
-    <div class="header__container">
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
       <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
         <picture>
           <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
           <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
         </picture>
       </a>
-
-      <nav class="header__nav" id="authNav" aria-label="My Classes Navigation">
-        <div class="hub-header-actions">
-          <a href="/" class="nav-link" style="text-decoration: none;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            <span>Home</span>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
           </a>
-          <a href="/community.html" class="nav-link" style="text-decoration: none;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            <span>Lab Hub</span>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
           </a>
-          <a href="/my-classes.html" class="nav-link" style="text-decoration: none; font-weight: 700; color: var(--color-primary-dark);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            <span>Classes</span>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
           </a>
-
-          <div id="authLoggedOut" style="display: flex; gap: 8px; align-items: center;">
-            <button type="button" class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">Login</button>
-          </div>
-          <div id="authLoggedIn" style="display: none; gap: 8px; align-items: center;">
-            <div class="user-menu-wrapper" id="userMenuWrapper">
-              <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true">
-                <div class="user-avatar-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                </div>
-                <span class="user-trigger-email" id="navUserEmail">Account</span>
-              </button>
-              <div class="user-profile-dropdown" id="userProfileDropdown">
-                <div class="dropdown-user-header">
-                  <div class="dropdown-user-info">
-                    <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
-                  </div>
-                </div>
-                <div class="dropdown-divider"></div>
-                <div class="dropdown-menu-list">
-                  <a href="/my-files.html" class="dropdown-item">
-                    <div class="dropdown-item-content">
-                      <span class="dropdown-item-title">Saved Transfers</span>
-                      <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
-                    </div>
-                  </a>
-                </div>
-                <div class="dropdown-divider"></div>
-                <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
-                  <div class="dropdown-item-content">
-                    <span class="dropdown-item-title">Log Out</span>
-                  </div>
-                </button>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
             </div>
           </div>
         </div>
       </nav>
-    </div>
-  </header>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
 
   <div class="page-wrapper" style="padding-top: var(--space-lg);">
     <main class="main-area" style="width: 100%; max-width: 100%; min-width: 0;">
@@ -210,10 +312,6 @@
               <input type="text" id="myClassesJoinCodeInput" class="form-input" placeholder="Class code or invite link" maxlength="200" autocomplete="off" aria-label="Class code or invite link" />
               <button type="submit" class="btn btn--primary">Join</button>
             </form>
-            <div class="cls-listed" id="clsListedWrap" hidden>
-              <div class="hub-micro-label">Or pick one</div>
-              <div class="cls-listed__chips" id="clsListedChips"></div>
-            </div>
           </div>
 
           <div class="cls-action-card">
@@ -230,26 +328,6 @@
           </div>
         </section>
 
-        <!-- Everyone vs Class, as a comparison (shown until you have a class) -->
-        <section class="cls-compare" id="clsCompare" aria-label="Everyone board compared with a class board">
-          <div class="cls-compare__col">
-            <div class="cls-compare__title"><span class="cls-dot cls-dot--public"></span>Everyone</div>
-            <dl>
-              <dt>Who sees posts</dt><dd>Anyone</dd>
-              <dt>How to get in</dt><dd>Already in</dd>
-              <dt>Good for</dt><dd>Common labs</dd>
-            </dl>
-          </div>
-          <div class="cls-compare__col cls-compare__col--class">
-            <div class="cls-compare__title"><span class="cls-dot cls-dot--class"></span>A class</div>
-            <dl>
-              <dt>Who sees posts</dt><dd>Only members</dd>
-              <dt>How to get in</dt><dd>Invite link or code</dd>
-              <dt>Good for</dt><dd>Your section's labs</dd>
-            </dl>
-          </div>
-        </section>
-
         <!-- Your classes -->
         <section class="hub-section-block" aria-label="Your classes">
           <div class="cls-section-head">
@@ -262,11 +340,25 @@
           </div>
           <div id="classesAuthedWrap" style="display: none;">
             <div id="myClassesLoading" class="cls-empty">Loading&hellip;</div>
-            <div id="myClassesList" class="cls-grid"></div>
+            <div id="myClassesList" class="hub-flist hub-flist--classes" role="table" aria-label="Your classes"></div>
             <div id="myClassesEmpty" class="cls-empty" style="display: none;">None yet &mdash; join or create one above.</div>
           </div>
         </section>
 
+
+        <!-- Browse every listed class -->
+        <section class="hub-section-block" aria-label="Browse classes">
+          <div class="cls-section-head">
+            <h2 class="hub-zone-title" style="margin: 0;">Browse classes <span class="hub-count-chip" id="clsBrowseCount" hidden>0</span></h2>
+            <div class="hub-search-input-wrap cls-browse-search">
+              <svg class="hub-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="clsBrowseSearch" class="form-input hub-search-field" placeholder="Search classes" aria-label="Search classes to join" autocomplete="off" />
+            </div>
+          </div>
+          <div id="clsBrowseList" class="hub-flist hub-flist--browse" role="table" aria-label="Classes you can join">
+            <div class="cls-empty">Loading&hellip;</div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -284,12 +376,25 @@
           <input type="text" id="clsNameInput" class="form-input" placeholder="e.g. CSE Section B — Sem 4" maxlength="60" required />
         </div>
         <div>
-          <label class="form-label" for="clsVisSelect">Who can find it?</label>
-          <select id="clsVisSelect" class="form-input" data-visibility-hint="clsVisHint">
-            <option value="class_pin">Listed — classmates can find it by name (recommended)</option>
-            <option value="unlisted">Hidden — only people with the code can join</option>
-          </select>
-          <div class="form-hint" id="clsVisHint">Shows up in Browse. Members need a free LabDrop account.</div>
+          <div class="form-label" id="clsVisLabel">Who can find it?</div>
+          <div class="cls-vis-options" role="radiogroup" aria-labelledby="clsVisLabel">
+            <label class="cls-vis-option">
+              <input type="radio" name="clsVis" value="class_pin" checked />
+              <span class="cls-vis-option__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+              <span class="cls-vis-option__text">
+                <strong>Listed <em>Recommended</em></strong>
+                <small>Shows in Browse classes</small>
+              </span>
+            </label>
+            <label class="cls-vis-option">
+              <input type="radio" name="clsVis" value="unlisted" />
+              <span class="cls-vis-option__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg></span>
+              <span class="cls-vis-option__text">
+                <strong>Hidden</strong>
+                <small>Only people with the code</small>
+              </span>
+            </label>
+          </div>
         </div>
         <details class="form-more">
           <summary>More options (code &amp; PIN)</summary>
@@ -396,8 +501,9 @@
   </footer>
 
   <script src="/js/dialogs.js?v=1.8" defer></script>
-  <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/my-classes.js?v=1.5" defer></script>
-  <script src="/js/guides.js?v=1.3" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/bg.js?v=2.6" defer></script>
+  <script src="/js/my-classes.js?v=2.2" defer></script>
+  <script src="/js/guides.js?v=1.4" defer></script>
 </body>
 </html>

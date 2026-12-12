@@ -49,7 +49,6 @@
   const myClassesEmpty = $('#myClassesEmpty');
   const myClassesCountChip = $('#myClassesCountChip');
   const myClassesSearchInput = $('#myClassesSearchInput');
-  const clsCompare = $('#clsCompare');
   const classesInviteModal = $('#classesInviteModal');
 
   const classesAuthModal = $('#classesAuthModal');
@@ -208,6 +207,10 @@
     myClassesEmpty.style.display = 'none';
 
     try {
+      // Classes and alert settings load together, not one after the other.
+      const prefsPromise = fetch(`${API_BASE}/api/hub/notify-prefs`, { headers: getAuthHeaders() })
+        .then(r => (r.ok ? readJsonSafe(r) : null))
+        .catch(() => null);
       const res = await fetch(`${API_BASE}/api/hub/my-classes`, { headers: getAuthHeaders() });
       if (res.status === 401) {
         unauthCard.style.display = 'block';
@@ -224,20 +227,15 @@
         return;
       }
       allClasses = data.classes || [];
-      try {
-        const prefRes = await fetch(`${API_BASE}/api/hub/notify-prefs`, { headers: getAuthHeaders() });
-        if (prefRes.ok) {
-          const prefs = await readJsonSafe(prefRes);
-          mutedSpaces = new Set(Array.isArray(prefs.mutedSpaces) ? prefs.mutedSpaces : []);
-        }
-      } catch (_) {}
+      const prefs = await prefsPromise;
+      if (prefs && Array.isArray(prefs.mutedSpaces)) mutedSpaces = new Set(prefs.mutedSpaces);
       if (myClassesCountChip) {
         myClassesCountChip.textContent = String(allClasses.length);
         myClassesCountChip.hidden = allClasses.length === 0;
       }
       if (myClassesSearchInput) myClassesSearchInput.hidden = allClasses.length < 6;
-      if (clsCompare) clsCompare.hidden = allClasses.length > 0;
       renderClassesList();
+      renderBrowseList();
     } catch (err) {
       showToast('Could not load joined classes.');
     } finally {
@@ -263,35 +261,60 @@
 
     myClassesEmpty.style.display = 'none';
     if (list.length === 0) {
-      myClassesList.innerHTML = `<div style="grid-column:1/-1;color:#6B7280;font-size:0.9rem;padding:14px 0;">No joined classes match "${escapeHtml(searchQuery)}".</div>`;
+      myClassesList.innerHTML = `<div class="cls-empty">No joined classes match "${escapeHtml(searchQuery)}".</div>`;
       return;
     }
 
-    myClassesList.innerHTML = list.map(sp => {
-      const lock = sp.requirePin ? `<span class="cls-card__pin" title="PIN protected">${clsIconSvg('lock')} PIN</span>` : '';
-      const role = sp.role === 'creator' ? '<span class="cls-card__role">You created this</span>' : '';
+    const listDate = (ts) => {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      return d.toLocaleDateString('en-IN', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+
+    const rows = list.map(sp => {
       const files = sp.packCount || 0;
       const asks = sp.openRequestCount || 0;
+      const fresh = sp.newCount || 0;
+      const muted = mutedSpaces.has(sp.spaceCode);
+      const tags = [
+        sp.role === 'creator' ? 'You created this' : '',
+        sp.requirePin ? 'PIN' : ''
+      ].filter(Boolean).join(' · ');
       return `
-        <article class="cls-card">
-          <a class="cls-card__main" href="${boardUrlFor(sp.spaceCode)}">
-            <span class="cls-card__name">${clsIconSvg('lock', 13)} ${escapeHtml(sp.name)}</span>
-            <span class="cls-card__stats">${files} file${files === 1 ? '' : 's'} &middot; ${asks} ask${asks === 1 ? '' : 's'} ${role}</span>
+        <div class="hub-flist__row${fresh ? ' cls-row--new' : ''}" role="row">
+          <a class="hub-flist__name cls-row__link" role="cell" href="${boardUrlFor(sp.spaceCode)}">
+            <span class="hub-flist__icon">${clsIconSvg('lock', 16)}${fresh ? '<i class="hub-new-dot hub-new-dot--icon" aria-hidden="true"></i>' : ''}</span>
+            <span class="hub-flist__name-text">
+              <span class="hub-flist__title" title="${escapeHtml(sp.name)}">${escapeHtml(sp.name)}</span>
+              <span class="hub-flist__notes">${fresh ? `<strong class="cls-row__new">${fresh} new</strong>` : ''}${fresh && tags ? ' · ' : ''}${escapeHtml(tags)}<span class="cls-row__mstats">${fresh || tags ? ' · ' : ''}${files} file${files === 1 ? '' : 's'} · ${asks} request${asks === 1 ? '' : 's'}</span></span>
+            </span>
           </a>
-          <div class="cls-card__foot">
-            <span class="hub-audience__code">${escapeHtml(sp.spaceCode)}</span>
-            ${lock}
-            <span style="flex:1"></span>
-            <button type="button" class="hub-alert-toggle hub-alert-toggle--icon${mutedSpaces.has(sp.spaceCode) ? '' : ' is-on'} mycls-alert-btn" data-alert-code="${escapeHtml(sp.spaceCode)}"
-              aria-pressed="${!mutedSpaces.has(sp.spaceCode)}" title="${mutedSpaces.has(sp.spaceCode) ? 'Alerts off — tap to get notified about new files & requests' : 'Alerts on — tap to mute this class'}">
-              ${mutedSpaces.has(sp.spaceCode) ? BELL_OFF_SVG : BELL_SVG}
+          <span class="hub-flist__cell" role="cell"><span class="hub-audience__code">${escapeHtml(sp.spaceCode)}</span></span>
+          <span class="hub-flist__cell hub-flist__num" role="cell">${files}</span>
+          <span class="hub-flist__cell hub-flist__num" role="cell">${asks}</span>
+          <span class="hub-flist__cell" role="cell">${listDate(sp.lastActivityAt || sp.joinedAt)}</span>
+          <div class="hub-flist__actions" role="cell">
+            <button type="button" class="hub-alert-toggle hub-alert-toggle--icon${muted ? '' : ' is-on'} mycls-alert-btn" data-alert-code="${escapeHtml(sp.spaceCode)}"
+              aria-pressed="${!muted}" title="${muted ? 'Alerts off — tap to get notified about new files & requests' : 'Alerts on — tap to mute this class'}">
+              ${muted ? BELL_OFF_SVG : BELL_SVG}
             </button>
             <button type="button" class="btn btn--secondary btn--sm mycls-invite-btn" data-invite-code="${escapeHtml(sp.spaceCode)}" data-invite-name="${escapeHtml(sp.name)}">Invite</button>
             <button type="button" class="btn btn--ghost btn--sm mycls-leave-btn" data-leave-code="${escapeHtml(sp.spaceCode)}" data-leave-name="${escapeHtml(sp.name)}">Leave</button>
           </div>
-        </article>
-      `;
+        </div>`;
     }).join('');
+
+    myClassesList.innerHTML = `
+      <div class="hub-flist__head" role="row">
+        <span role="columnheader">Name</span>
+        <span role="columnheader">Code</span>
+        <span role="columnheader" class="hub-flist__num">Files</span>
+        <span role="columnheader" class="hub-flist__num">Requests</span>
+        <span role="columnheader">Last activity</span>
+        <span role="columnheader" class="hub-flist__actions-head">Action</span>
+      </div>
+      ${rows}`;
   }
 
   async function shareInvite(code, name) {
@@ -350,25 +373,94 @@
     openModal(classesInviteModal);
   }
 
-  async function loadListedClasses() {
-    const wrap = $('#clsListedWrap');
-    const chips = $('#clsListedChips');
-    if (!wrap || !chips) return;
-    try {
-      const res = await fetch(`${API_BASE}/api/hub/spaces`, { headers: getAuthHeaders() });
-      if (!res.ok) return;
-      const data = await readJsonSafe(res);
-      const joined = new Set(allClasses.map(c => c.spaceCode));
-      const spaces = (data.spaces || []).filter(sp => !joined.has(sp.spaceCode)).slice(0, 12);
-      wrap.hidden = spaces.length === 0;
-      chips.innerHTML = spaces.map(sp => `
-        <button type="button" class="hub-board-tab" data-join-code="${escapeHtml(sp.spaceCode)}" title="${sp.requirePin ? 'Needs a PIN' : 'Open to join'}">
-          ${sp.requirePin ? clsIconSvg('lock', 12) : clsIconSvg('unlock', 12)}<span>${escapeHtml(sp.name)}</span>
-        </button>`).join('');
-    } catch (_) {}
+  // ---- Browse classes: every listed class, scrollable, searchable ----
+  let listedClasses = null;
+  let listedPromise = null;
+  let browseQuery = '';
+
+  function fetchListedClasses() {
+    if (!listedPromise) {
+      listedPromise = fetch(`${API_BASE}/api/hub/spaces`, { headers: getAuthHeaders() })
+        .then(r => (r.ok ? readJsonSafe(r) : { spaces: [] }))
+        .then(d => { listedClasses = Array.isArray(d.spaces) ? d.spaces : []; })
+        .catch(() => { listedClasses = []; });
+    }
+    return listedPromise;
   }
 
-  async function joinClassByCode(code) {
+  async function loadListedClasses() {
+    await fetchListedClasses();
+    renderBrowseList();
+  }
+
+  function renderBrowseList() {
+    const box = $('#clsBrowseList');
+    const countChip = $('#clsBrowseCount');
+    if (!box || listedClasses === null) return;
+    if (countChip) {
+      countChip.textContent = String(listedClasses.length);
+      countChip.hidden = listedClasses.length === 0;
+    }
+    if (listedClasses.length === 0) {
+      box.innerHTML = '<div class="cls-empty">No classes to join yet. Create one above.</div>';
+      return;
+    }
+    const q = browseQuery.trim().toLowerCase();
+    const list = q
+      ? listedClasses.filter(c =>
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.description || '').toLowerCase().includes(q) ||
+          // every code starts with LAB-, so only match codes when the query looks like one
+          ((q.startsWith('lab-') || /\d/.test(q)) && (c.spaceCode || '').toLowerCase().includes(q)))
+      : listedClasses;
+    if (list.length === 0) {
+      box.innerHTML = `<div class="cls-empty">No classes match "${escapeHtml(browseQuery)}".</div>`;
+      return;
+    }
+    const joined = new Set(allClasses.map(c => c.spaceCode));
+    const listDate = (ts) => {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      return d.toLocaleDateString('en-IN', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+    const rows = list.map(sp => {
+      const files = sp.packCount || 0;
+      const asks = sp.openRequestCount || 0;
+      const isJoined = joined.has(sp.spaceCode);
+      const access = sp.requirePin ? 'PIN' : 'Open';
+      const action = isJoined
+        ? `<a class="btn btn--outline btn--sm" href="${boardUrlFor(sp.spaceCode)}">Open</a>`
+        : `<button type="button" class="btn btn--primary btn--sm" data-join-code="${escapeHtml(sp.spaceCode)}" data-join-name="${escapeHtml(sp.name)}">Join</button>`;
+      return `
+        <div class="hub-flist__row" role="row">
+          <div class="hub-flist__name" role="cell">
+            <span class="hub-flist__icon">${sp.requirePin ? clsIconSvg('lock', 16) : clsIconSvg('unlock', 16)}</span>
+            <span class="hub-flist__name-text">
+              <span class="hub-flist__title" title="${escapeHtml(sp.name)}">${escapeHtml(sp.name)}</span>
+              <span class="hub-flist__notes">${isJoined ? '<strong class="cls-row__joined">Joined</strong> · ' : ''}${sp.description ? escapeHtml(sp.description) : escapeHtml(sp.spaceCode)}<span class="cls-row__mstats"> · ${files} file${files === 1 ? '' : 's'} · ${asks} request${asks === 1 ? '' : 's'}${sp.requirePin ? ' · PIN' : ''}</span></span>
+            </span>
+          </div>
+          <span class="hub-flist__cell hub-flist__num" role="cell">${files}</span>
+          <span class="hub-flist__cell hub-flist__num" role="cell">${asks}</span>
+          <span class="hub-flist__cell" role="cell">${listDate(sp.lastActivityAt || sp.createdAt)}</span>
+          <span class="hub-flist__cell" role="cell"><span class="hub-flist__status${sp.requirePin ? '' : ' hub-flist__status--done'}">${access}</span></span>
+          <div class="hub-flist__actions" role="cell">${action}</div>
+        </div>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="hub-flist__head" role="row">
+        <span role="columnheader">Name</span>
+        <span role="columnheader" class="hub-flist__num">Files</span>
+        <span role="columnheader" class="hub-flist__num">Requests</span>
+        <span role="columnheader">Last active</span>
+        <span role="columnheader">Access</span>
+        <span role="columnheader" class="hub-flist__actions-head">Action</span>
+      </div>
+      ${rows}`;
+  }
+
+  async function joinClassByCode(code, displayName = '') {
     const cleaned = parseClassCode(code);
     if (!cleaned || cleaned === 'PUBLIC') return;
 
@@ -382,12 +474,12 @@
       if (res.status === 401 || res.status === 403) {
         const body = await readJsonSafe(res);
         if (body.requireAuth) {
-          openAuthModal('login', () => joinClassByCode(cleaned));
+          openAuthModal('login', () => joinClassByCode(cleaned, displayName));
           return;
         }
         if (body.requirePin) {
           const entered = window.LabDialog
-            ? await window.LabDialog.prompt(`"${cleaned}" needs a PIN. Ask whoever created it:`, '')
+            ? await window.LabDialog.prompt(`"${displayName || cleaned}" needs a PIN. Ask whoever created it:`, '')
             : window.prompt(`Enter PIN to join class "${cleaned}":`);
           if (entered === null) return;
           pin = entered.trim();
@@ -409,6 +501,7 @@
 
   // ---- Wire Events ----
   if ($('#navLoginBtn')) $('#navLoginBtn').addEventListener('click', () => openAuthModal('login'));
+  if ($('#navSignupBtn')) $('#navSignupBtn').addEventListener('click', () => openAuthModal('register'));
   if ($('#btnPromptLogin')) $('#btnPromptLogin').addEventListener('click', () => openAuthModal('login'));
   if ($('#btnPromptSignup')) $('#btnPromptSignup').addEventListener('click', () => openAuthModal('register'));
   if ($('#classesAuthClose')) $('#classesAuthClose').addEventListener('click', () => closeModal(classesAuthModal));
@@ -522,11 +615,18 @@
       setTimeout(() => { $('#clsInviteCopyBtn').textContent = 'Copy'; }, 1800);
     });
   }
-  const listedChips = $('#clsListedChips');
-  if (listedChips) {
-    listedChips.addEventListener('click', (e) => {
+  const browseList = $('#clsBrowseList');
+  if (browseList) {
+    browseList.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-join-code]');
-      if (btn) joinClassByCode(btn.getAttribute('data-join-code'));
+      if (btn) joinClassByCode(btn.getAttribute('data-join-code'), btn.getAttribute('data-join-name') || '');
+    });
+  }
+  const browseSearch = $('#clsBrowseSearch');
+  if (browseSearch) {
+    browseSearch.addEventListener('input', () => {
+      browseQuery = browseSearch.value;
+      renderBrowseList();
     });
   }
   if ($('#classesCreateClose')) $('#classesCreateClose').addEventListener('click', () => closeModal(classesCreateModal));
@@ -545,7 +645,7 @@
         body: JSON.stringify({
           name: $('#clsNameInput').value.trim(),
           spaceCode: $('#clsCodeInput').value.trim(),
-          visibility: $('#clsVisSelect').value,
+          visibility: (document.querySelector('input[name="clsVis"]:checked') || {}).value || 'class_pin',
           pin: $('#clsPinInput').value.trim()
         })
       });

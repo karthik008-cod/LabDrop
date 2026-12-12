@@ -67,51 +67,51 @@
     hub: {
       id: 'hub',
       steps: [
-        { num: '1', title: 'Find a Lab', text: 'Search the board for your experiment and download it.' },
-        { num: '2', title: 'Ask for a Lab', text: 'Missing? Ask for it and get a notification when someone uploads it.' },
-        { num: '3', title: 'Private Classes', text: 'A separate board just for your section. Join with a code a classmate shares.' }
+        { num: '1', title: 'Find a Lab', text: 'Search the Public Lab Shelf and tap Download.' },
+        { num: '2', title: 'Ask for a Lab', text: 'Missing? Ask for it, or tap +1. You get an alert when it arrives.' },
+        { num: '3', title: 'Private Classes', text: "Your section's own board. Browse classes or join with a code." }
       ],
       frames: [
         {
           type: 'anim',
-          label: '1. Private Spaces',
+          label: '1. Find & Download',
           badge: 'HUB FLOW 1 / 3',
-          caption: 'Lock batch labs behind a Class Space PIN and reopen all joined classes in My Classes.',
-          title: 'Private Friend & Batch Class Spaces',
-          sub: 'Keep public batch solutions separate from your private friend workspace.',
+          caption: 'Requests and shared labs sit in one list. Search, filter by subject, download.',
+          title: 'Public Lab Shelf',
+          sub: 'Anyone can upload. Anyone can download.',
           litIndex: 0,
           nodes: [
-            { icon: 'lock', title: 'Create / Join Space', desc: 'Set custom code + PIN' },
-            { icon: 'book', title: 'My Private Classes', desc: 'One-tap access once logged in' },
-            { icon: 'search', title: 'Search & Sort', desc: 'Filter any class instantly' }
+            { icon: 'search', title: 'Search & Filter', desc: 'By name or subject' },
+            { icon: 'list', title: 'One List', desc: 'Requests and shared labs' },
+            { icon: 'package', title: 'Download', desc: 'One-tap ZIP' }
           ]
         },
         {
           type: 'anim',
-          label: '2. Request & Push Alerts',
+          label: '2. Ask & Get Alerts',
           badge: 'HUB FLOW 2 / 3',
-          caption: 'Post missing experiments, vote Waiting, and receive push notifications the instant someone uploads.',
-          title: 'Live Lab Requests + Instant Notifications',
-          sub: 'No more WhatsApp spam—automatic notifications arrive even when LabDrop is closed.',
+          caption: "Ask for a missing lab or tap +1. Everyone waiting gets an alert when it's uploaded.",
+          title: 'Requests + Instant Alerts',
+          sub: 'Alerts arrive even when LabDrop is closed.',
           litIndex: 1,
           nodes: [
-            { icon: 'hand', title: 'Request / Wait', desc: 'Watch any missing lab' },
-            { icon: 'upload', title: 'Synced Fulfillment', desc: 'Classmate uploads cleanly' },
-            { icon: 'bell', title: 'Instant Alert', desc: 'FCM / Web Push pops right away' }
+            { icon: 'hand', title: 'Ask or +1', desc: 'Watch a missing lab' },
+            { icon: 'upload', title: 'I Have It', desc: 'Checked, then shared' },
+            { icon: 'bell', title: 'Instant Alert', desc: 'Everyone waiting is notified' }
           ]
         },
         {
           type: 'anim',
-          label: '3. Shield & Remix',
+          label: '3. Private Classes',
           badge: 'HUB FLOW 3 / 3',
-          caption: 'Syntax/compiler Health Shield blocks broken drops; Gemini Remix customizes code cleanly for you.',
-          title: 'Health Shield + 1-Click AI Remix',
-          sub: 'Broken packs auto-quarantine if broken reports outnumber verified working votes.',
+          caption: 'Create a class, share the invite link, and spot new posts in My Classes.',
+          title: 'Private Class Boards',
+          sub: 'Listed classes show in Browse classes. Hidden ones need the code.',
           litIndex: 2,
           nodes: [
-            { icon: 'shield', title: 'Health Shield', desc: 'Rejects 0-byte & broken code' },
-            { icon: 'thumbsUp', title: 'Vote & Unvote', desc: 'Auto-reopens if flagged broken' },
-            { icon: 'sparkles', title: 'AI Remix', desc: 'Adapts variables & Roll No' }
+            { icon: 'lock', title: 'Create / Join', desc: 'Invite link, code or PIN' },
+            { icon: 'book', title: 'My Classes', desc: 'A dot marks new posts' },
+            { icon: 'search', title: 'Browse Classes', desc: 'Find yours and join' }
           ]
         }
       ]
@@ -547,7 +547,7 @@
         {
           icon: 'bell',
           badge: 'App Tip 3/4 · Instant Push Alerts',
-          html: '<strong>Never Miss a Lab File:</strong> Request a missing experiment or tap <strong>Waiting</strong> inside Lab Hub—Android alerts pop automatically the second someone uploads it.',
+          html: '<strong>Never Miss a Lab File:</strong> Ask for a missing lab or tap <strong>+1</strong> in Lab Hub. You get an alert the moment someone uploads it.',
           actionLabel: 'Open Lab Hub →',
           href: '/community.html'
         },

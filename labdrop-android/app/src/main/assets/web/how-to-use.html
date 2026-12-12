@@ -118,9 +118,9 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=10.9" />
+  <link rel="preload" as="style" href="/css/style.css?v=11.9" />
   <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/css/style.css?v=10.9" />
+  <link rel="stylesheet" href="/css/style.css?v=11.9" />
   <script src="/js/site-config.js"></script>
 
   <!-- Structured Data: Schema.org FAQPage & BreadcrumbList (JSON-LD) -->
@@ -291,34 +291,6 @@
     }
 
     @media (max-width: 640px) {
-      .header__container {
-        padding: 0 12px !important;
-        gap: 8px !important;
-        flex-wrap: nowrap !important;
-      }
-      .header__brand {
-        flex-shrink: 0 !important;
-      }
-      .brand__header-logo {
-        height: 36px !important;
-        width: 90px !important;
-        max-width: 90px !important;
-        object-fit: contain !important;
-      }
-      #authNav a[href="/how-to-use.html"] {
-        display: none !important;
-      }
-      #authNav #authLoggedOut,
-      #authNav #authLoggedIn {
-        gap: 10px !important;
-        flex-wrap: wrap !important;
-        justify-content: flex-end !important;
-      }
-      #authNav .nav-link {
-        font-size: 0.82rem !important;
-        padding: 4px 2px !important;
-        white-space: nowrap !important;
-      }
       .page-wrapper {
         padding-top: var(--space-lg) !important;
       }
@@ -337,7 +309,9 @@
 </head>
 <body>
   <div class="bg-pattern"></div>
-  <header class="header">
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
   <div class="header__container">
       <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
         <picture>
@@ -346,24 +320,40 @@
         </picture>
       </a>
       
-      <!-- Auth Navigation -->
-      <nav class="header__nav" id="authNav">
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
         <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
-          <a href="/" class="nav-link" style="text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>Home</a>
-          <a href="/whats-new.html" class="nav-link" style="text-decoration: none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>What's New</a>
-          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none; font-weight: 600; color: var(--color-primary-dark);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>How to Use</a>
-          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-btn--hide-xs nav-get-app-link" title="Download LabDrop Android App">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
             <span>Get App</span>
           </a>
-          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>Login</button>
-          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>Sign Up</button>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
         </div>
         <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
-          <a href="/" class="nav-link" style="text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>Home</a>
-          <a href="/whats-new.html" class="nav-link" style="text-decoration: none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>What's New</a>
-          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none; font-weight: 600; color: var(--color-primary-dark);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>How to Use</a>
-          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-btn--hide-xs nav-get-app-link" title="Download LabDrop Android App">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
             <span>Get App</span>
           </a>
@@ -386,6 +376,15 @@
               </div>
               <div class="dropdown-divider"></div>
               <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
                 <a href="/my-files.html" class="dropdown-item">
                   <div class="dropdown-item-icon">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
@@ -410,8 +409,83 @@
           </div>
         </div>
       </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
       </div>
 </header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
 
   <div class="page-wrapper" style="padding-top: var(--space-2xl);">
     <main class="main-area">
@@ -455,7 +529,7 @@
           <div class="cheat-search-row">
             <div class="cheat-search-input-wrap">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="search" id="cheatSearchInput" class="cheat-search-input" placeholder="Search: offline hotspot, PIN lock, waiting alerts, remix, viva, + add files, 7 days..." aria-label="Search LabDrop how-to answers" />
+              <input type="search" id="cheatSearchInput" class="cheat-search-input" placeholder="Search: offline hotspot, PIN lock, +1 alerts, classes, viva, + add files, 7 days..." aria-label="Search LabDrop how-to answers" />
             </div>
             <button type="button" id="cheatExpandAllBtn" class="btn btn--outline btn--sm">Expand Visible</button>
           </div>
@@ -503,33 +577,33 @@
             </div>
           </div>
 
-          <div class="accordion-item" data-cat="hub" data-tags="request waiting notification fcm alert push missing lab experiment">
+          <div class="accordion-item" data-cat="hub" data-tags="request ask +1 plus one waiting notification alert push missing lab experiment">
             <button class="accordion-header" type="button">
               <span class="accordion-title"><span class="cheat-cat-tag">Lab Hub</span>How do I <span class="highlight-word">request a missing lab</span> and get instant alerts?</span>
               <span class="accordion-icon">+</span>
             </button>
             <div class="accordion-content">
-              <div class="accordion-inner">Open <a href="/community.html" style="color: var(--color-primary-dark); font-weight: 600;">Lab Hub</a> and tap <strong>Ask for a Lab</strong> (or tap <strong>Waiting</strong> on a classmate's request), then allow notifications when prompted. As soon as a classmate uploads a verified solution&mdash;even with the browser or app closed&mdash;an instant Web Push or Android FCM notification alerts you.</div>
+              <div class="accordion-inner">Open <a href="/community.html" style="color: var(--color-primary-dark); font-weight: 600;">Lab Hub</a> and tap <strong>Ask for a Lab</strong>, or tap <strong>+1</strong> on a request that already exists. Allow notifications when asked. You get an alert as soon as someone uploads it, even with LabDrop closed.</div>
             </div>
           </div>
 
-          <div class="accordion-item" data-cat="hub" data-tags="private class pin space my classes create join batch">
+          <div class="accordion-item" data-cat="hub" data-tags="private class pin space my classes create join browse listed hidden batch">
             <button class="accordion-header" type="button">
               <span class="accordion-title"><span class="cheat-cat-tag">Lab Hub</span>What is a <span class="highlight-word">Private Class</span>?</span>
               <span class="accordion-icon">+</span>
             </button>
             <div class="accordion-content">
-              <div class="accordion-inner">A separate Lab Hub board only its members can see. Open <a href="/my-classes.html" style="color: var(--color-primary-dark); font-weight: 600;">Classes</a>, tap <strong>+ New Class</strong>, and send the invite link to classmates &mdash; or paste a link you got to join. Your classes appear as tabs at the top of Lab Hub and under <a href="/my-classes.html" style="color: var(--color-primary-dark); font-weight: 600;">My Classes</a>&mdash;no need to re-enter codes.</div>
+              <div class="accordion-inner">A Lab Hub board only its members can see. Open <a href="/my-classes.html" style="color: var(--color-primary-dark); font-weight: 600;">My Classes</a>, tap <strong>+ New Class</strong>, and share the invite link. To join one, paste a code or link, or pick it from <strong>Browse classes</strong>. A dot shows which classes have new posts.</div>
             </div>
           </div>
 
-          <div class="accordion-item" data-cat="hub" data-tags="remix personalize gemini ai roll number variables adapt health shield broken vote">
+          <div class="accordion-item" data-cat="hub" data-tags="share upload i have it publish download health shield check broken">
             <button class="accordion-header" type="button">
-              <span class="accordion-title"><span class="cheat-cat-tag">Lab Hub</span>What are <span class="highlight-word">Health Shield</span> and 1-Click <span class="highlight-word">AI Remix</span>?</span>
+              <span class="accordion-title"><span class="cheat-cat-tag">Lab Hub</span>How do I <span class="highlight-word">share a lab</span> on Lab Hub?</span>
               <span class="accordion-icon">+</span>
             </button>
             <div class="accordion-content">
-              <div class="accordion-inner"><strong>Health Shield</strong> checks syntax/compilers (<code>gcc</code>, <code>python</code>, balanced delimiters, magic headers) and blocks 0-byte or broken uploads before publishing; if community <strong>Broken</strong> votes outweigh Working votes, the pack quarantines and reopens the request. On any working pack, tap <strong>Personalize &amp; Remix</strong> to let Gemini AI cleanly adapt variable names, comments, Name, and Roll No.</div>
+              <div class="accordion-inner">Tap <strong>Share a Lab</strong>, or <strong>I Have It</strong> on a request. <strong>Health Shield</strong> checks the files first and blocks empty or broken ones. Once shared, anyone can tap <strong>Download</strong>.</div>
             </div>
           </div>
 
@@ -605,7 +679,7 @@
 
           <div id="cheatEmptyState" style="display: none; text-align: center; background: #FFFDF8; border: 1.5px solid var(--color-border); border-radius: 12px; padding: 24px 16px;">
             <div style="font-weight: 700; color: #1F2937; margin-bottom: 6px;">No matching answers found</div>
-            <div style="font-size: 0.85rem; color: #6B7280; margin-bottom: 12px;">Try keywords like <code>offline</code>, <code>PIN</code>, <code>alerts</code>, <code>remix</code>, or <code>viva</code>.</div>
+            <div style="font-size: 0.85rem; color: #6B7280; margin-bottom: 12px;">Try keywords like <code>offline</code>, <code>PIN</code>, <code>alerts</code>, <code>classes</code>, or <code>viva</code>.</div>
             <button type="button" id="cheatResetBtn" class="btn btn--primary btn--sm">Reset Filters</button>
           </div>
         </div>
@@ -643,7 +717,8 @@
   </footer>
 
   <script src="/js/dialogs.js?v=1.8" defer></script>
-  <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/guides.js?v=1.3" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/bg.js?v=2.6" defer></script>
+  <script src="/js/guides.js?v=1.4" defer></script>
 </body>
 </html>

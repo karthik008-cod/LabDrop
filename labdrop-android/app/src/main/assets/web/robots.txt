@@ -16,6 +16,7 @@ Allow: /security.html
 Allow: /privacy.html
 Allow: /terms.html
 Allow: /contact.html
+Allow: /guides/
 Allow: /css/
 Allow: /js/
 Allow: /screenshots/

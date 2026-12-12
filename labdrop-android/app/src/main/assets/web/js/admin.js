@@ -46,6 +46,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     initAuth();
     setupEventHandlers();
+    setupHubHandlers();
   });
 
   // ============================================================
@@ -220,6 +221,7 @@
         }
         return;
       }
+      fetchHubData(); // passkey accepted: load Lab Hub stats even if transfer metrics fail
       if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
 
       dashboardData = await res.json();
@@ -943,6 +945,301 @@
     toastNotice.textContent = msg;
     toastNotice.classList.add('show');
     setTimeout(() => toastNotice.classList.remove('show'), 2500);
+  }
+
+  // ============================================================
+  // Lab Hub Analytics (classes, shared labs, requests, alerts)
+  // ============================================================
+
+  let hubData = null;
+  const hubCharts = {};
+  const hubActiveSeries = { packs: true, requests: true, joins: true, classes: true };
+  const HUB_COLORS = {
+    packs: '#F59E0B',
+    requests: '#0284C7',
+    joins: '#E11D48',
+    classes: '#7C3AED',
+    fulfilled: '#059669',
+    claimed: '#FB923C',
+    open: '#0284C7'
+  };
+  const HUB_LABELS = { packs: 'Labs Shared', requests: 'Requests', joins: 'Class Joins', classes: 'New Classes' };
+  const HUB_AXIS_STYLE = { colors: '#78716C', fontSize: '11px', fontFamily: 'Inter, sans-serif', fontWeight: 600 };
+
+  function setupHubHandlers() {
+    document.querySelectorAll('[data-hub-metric]').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const m = pill.dataset.hubMetric;
+        hubActiveSeries[m] = !hubActiveSeries[m];
+        pill.classList.toggle('active', hubActiveSeries[m]);
+        renderHubActivityChart();
+      });
+    });
+    const search = document.getElementById('hubClassSearch');
+    if (search) search.addEventListener('input', () => renderHubClassesTable(search.value));
+  }
+
+  async function fetchHubData() {
+    if (!adminKey) return;
+    try {
+      const res = await fetch(`/api/admin/hub-data?pass=${encodeURIComponent(adminKey)}`);
+      if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+      hubData = await res.json();
+      const search = document.getElementById('hubClassSearch');
+      // Each block renders on its own so one failing chart can't blank the rest.
+      [
+        renderHubKpis,
+        renderHubActivityChart,
+        renderHubFunnelChart,
+        renderHubSubjectsChart,
+        () => renderHubClassesTable(search ? search.value : ''),
+        renderHubRecentTable
+      ].forEach(fn => {
+        try { fn(); } catch (e) { console.error('Hub render error:', e); }
+      });
+    } catch (err) {
+      console.error('Fetch hub data error:', err);
+    }
+  }
+
+  function setHubDelta(id, n) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `kpi-delta ${n > 0 ? 'delta-positive' : 'delta-neutral'}`;
+    el.textContent = n > 0 ? `▲ +${n} this week` : '● 0 this week';
+  }
+
+  function hubSpark(elId, field, color) {
+    const el = document.getElementById(elId);
+    if (!el || !hubData) return;
+    const data = hubData.daily.slice(-14).map(d => ({ x: d.timestamp, y: d[field] || 0 }));
+    if (hubCharts[elId]) {
+      hubCharts[elId].updateSeries([{ data }]);
+      return;
+    }
+    hubCharts[elId] = new ApexCharts(el, {
+      series: [{ name: HUB_LABELS[field], data }],
+      chart: { type: 'area', height: 48, sparkline: { enabled: true }, animations: { enabled: true, speed: 400 } },
+      stroke: { curve: 'straight', width: 2 },
+      colors: [color],
+      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.55, opacityTo: 0.05, stops: [0, 100] } },
+      tooltip: {
+        theme: 'light', fixed: { enabled: false }, x: { show: false }, marker: { show: false },
+        y: { title: { formatter: () => '' }, formatter: (val) => `${formatNumber(val)} / day` }
+      }
+    });
+    hubCharts[elId].render();
+  }
+
+  function renderHubSplit(id, parts) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const total = parts.reduce((a, p) => a + p.value, 0);
+    el.innerHTML = `
+      <div class="hub-split-bar">${total > 0 ? parts.map(p => `<span style="width:${(p.value / total) * 100}%;background:${p.color}" title="${escapeHtml(p.label)}: ${formatNumber(p.value)}"></span>`).join('') : ''}</div>
+      <div class="hub-split-legend">${parts.map(p => `<span><i style="background:${p.color}"></i>${escapeHtml(p.label)} ${formatNumber(p.value)}</span>`).join('')}</div>`;
+  }
+
+  function renderHubKpis() {
+    const t = hubData.totals;
+    setElementText('hubClassesVal', formatNumber(t.classes));
+    setElementText('hubClassesSub', `${t.privateClasses} private · ${t.openClasses} open · ${t.pinClasses} with PIN`);
+    setHubDelta('hubClassesDelta', t.newClasses7d);
+
+    setElementText('hubMembersVal', formatNumber(t.uniqueMembers));
+    setElementText('hubMembersSub', `${t.memberships} memberships · avg ${t.avgMembersPerClass} / class`);
+    setHubDelta('hubMembersDelta', t.newJoins7d);
+
+    setElementText('hubPacksVal', formatNumber(t.packs));
+    setElementText('hubPacksSub', `${formatNumber(t.files)} files · ${formatBytes(t.packBytes)} · ${t.anonymousPct}% anonymous`);
+    setHubDelta('hubPacksDelta', t.newPacks7d);
+
+    setElementText('hubRequestsVal', formatNumber(t.requests));
+    setElementText('hubRequestsSub', `${t.openRequests + t.claimedRequests} open · ${t.fulfilRatePct}% fulfilled`);
+    setHubDelta('hubRequestsDelta', t.newRequests7d);
+
+    setElementText('hubDownloadsVal', formatNumber(t.downloads));
+    setElementText('hubDownloadsSub', `Stored ${formatBytes(t.storedBytes)} · dedup saved ${formatBytes(t.dedupSavedBytes)}`);
+    const dlDelta = document.getElementById('hubDownloadsDelta');
+    if (dlDelta) {
+      dlDelta.className = `kpi-delta ${t.quarantined > 0 ? 'delta-negative' : 'delta-positive'}`;
+      dlDelta.textContent = t.quarantined > 0 ? `${t.quarantined} quarantined` : 'All healthy';
+    }
+    renderHubSplit('hubSplitDownloads', [
+      { label: 'Worked', value: t.verified, color: '#059669' },
+      { label: 'Broken', value: t.flagged, color: '#E11D48' }
+    ]);
+
+    setElementText('hubAlertsVal', formatNumber(t.alertBrowsers + t.alertAndroid));
+    setElementText('hubAlertsSub', `${formatNumber(t.inboxAlerts7d)} inbox alerts this week · ${t.inboxReadPct}% read`);
+    const alDelta = document.getElementById('hubAlertsDelta');
+    if (alDelta) {
+      alDelta.className = 'kpi-delta delta-neutral';
+      alDelta.textContent = `${t.publicOptOuts} off · ${t.mutedClasses} muted`;
+    }
+    renderHubSplit('hubSplitAlerts', [
+      { label: 'Android', value: t.alertAndroid, color: '#059669' },
+      { label: 'Browser', value: t.alertBrowsers, color: '#F59E0B' }
+    ]);
+
+    hubSpark('hubSparkClasses', 'classes', HUB_COLORS.classes);
+    hubSpark('hubSparkMembers', 'joins', HUB_COLORS.joins);
+    hubSpark('hubSparkPacks', 'packs', HUB_COLORS.packs);
+    hubSpark('hubSparkRequests', 'requests', HUB_COLORS.requests);
+  }
+
+  function renderHubActivityChart() {
+    const el = document.getElementById('hubActivityChart');
+    if (!el || !hubData) return;
+    const series = Object.keys(HUB_LABELS)
+      .filter(k => hubActiveSeries[k])
+      .map(k => ({ name: HUB_LABELS[k], color: HUB_COLORS[k], data: hubData.daily.map(d => [d.timestamp, d[k] || 0]) }));
+    if (hubCharts.activity) {
+      hubCharts.activity.updateOptions({ series, colors: series.map(s => s.color) }, false, true);
+      return;
+    }
+    hubCharts.activity = new ApexCharts(el, {
+      series,
+      chart: { type: 'bar', stacked: true, height: 330, background: 'transparent', toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: true, easing: 'easeinout', speed: 350 } },
+      colors: series.map(s => s.color),
+      plotOptions: { bar: { columnWidth: '62%', borderRadius: 3, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
+      stroke: { show: true, width: 1, colors: ['#FFFDF8'] },
+      dataLabels: { enabled: false },
+      xaxis: { type: 'datetime', labels: { style: HUB_AXIS_STYLE, datetimeUTC: false, format: 'dd MMM' }, axisBorder: { color: '#E2D6B8' }, axisTicks: { color: '#E2D6B8' } },
+      yaxis: { min: 0, forceNiceScale: true, labels: { style: HUB_AXIS_STYLE, formatter: (v) => Math.round(v) } },
+      grid: { borderColor: '#E8DFC8', strokeDashArray: 4, padding: { left: 15, right: 25, top: 10, bottom: 10 } },
+      theme: { mode: 'light' },
+      legend: { show: true, position: 'bottom', horizontalAlign: 'center', fontSize: '12px', labels: { colors: '#2C2C2C' }, markers: { radius: 12, width: 10, height: 10 }, itemMargin: { horizontal: 14, vertical: 8 } },
+      tooltip: { theme: 'light', shared: true, intersect: false, x: { format: 'dd MMM yyyy' } }
+    });
+    hubCharts.activity.render();
+  }
+
+  function renderHubFunnelChart() {
+    const el = document.getElementById('hubFunnelChart');
+    if (!el || !hubData) return;
+    const t = hubData.totals;
+    setElementText('hubFulfilRate', `${t.fulfilRatePct}%`);
+    setElementText('hubMedianWait', t.medianFulfilMs == null ? '—' : formatDuration(t.medianFulfilMs));
+    setElementText('hubPeopleWaiting', formatNumber(t.peopleWaiting));
+    const series = [t.openRequests, t.claimedRequests, t.fulfilledRequests];
+    if (hubCharts.funnel) {
+      hubCharts.funnel.updateSeries(series);
+      return;
+    }
+    hubCharts.funnel = new ApexCharts(el, {
+      series,
+      labels: ['Open', 'Claimed', 'Fulfilled'],
+      colors: [HUB_COLORS.open, HUB_COLORS.claimed, HUB_COLORS.fulfilled],
+      chart: { type: 'donut', height: 250, fontFamily: 'Inter, sans-serif' },
+      stroke: { colors: ['#FFFDF8'], width: 3 },
+      dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700 }, dropShadow: { enabled: false } },
+      plotOptions: { pie: { donut: { size: '62%', labels: { show: true, total: { show: true, label: 'Requests', color: '#78716C', fontWeight: 700 }, value: { color: '#2C2C2C', fontWeight: 800 } } } } },
+      legend: { position: 'right', fontSize: '12px', labels: { colors: '#2C2C2C' }, markers: { radius: 12, width: 10, height: 10 } },
+      tooltip: { theme: 'light' },
+      noData: { text: 'No requests yet', style: { color: '#78716C' } }
+    });
+    hubCharts.funnel.render();
+  }
+
+  function renderHubSubjectsChart() {
+    const el = document.getElementById('hubSubjectsChart');
+    if (!el || !hubData) return;
+    const rows = hubData.subjects.slice(0, 8);
+    const series = [
+      { name: 'Labs Shared', data: rows.map(r => r.packs) },
+      { name: 'Open Requests', data: rows.map(r => r.openRequests) }
+    ];
+    const categories = rows.map(r => r.subject);
+    if (hubCharts.subjects) {
+      hubCharts.subjects.updateOptions({ series, xaxis: { categories } }, false, true);
+      return;
+    }
+    hubCharts.subjects = new ApexCharts(el, {
+      series,
+      chart: { type: 'bar', height: 300, stacked: true, toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
+      colors: [HUB_COLORS.packs, HUB_COLORS.requests],
+      plotOptions: { bar: { horizontal: true, barHeight: '62%', borderRadius: 4 } },
+      dataLabels: { enabled: false },
+      xaxis: { categories, labels: { style: HUB_AXIS_STYLE, formatter: (v) => Math.round(v) }, axisBorder: { color: '#E2D6B8' } },
+      yaxis: { labels: { style: { ...HUB_AXIS_STYLE, colors: '#2C2C2C' }, maxWidth: 140 } },
+      grid: { borderColor: '#E8DFC8', strokeDashArray: 4 },
+      legend: { position: 'bottom', fontSize: '12px', labels: { colors: '#2C2C2C' }, markers: { radius: 12, width: 10, height: 10 } },
+      tooltip: { theme: 'light', shared: true, intersect: false },
+      noData: { text: 'No subjects yet', style: { color: '#78716C' } }
+    });
+    hubCharts.subjects.render();
+  }
+
+  function renderHubClassesTable(filter = '') {
+    const tbody = document.getElementById('hubClassesBody');
+    const empty = document.getElementById('hubClassesEmpty');
+    if (!tbody || !hubData) return;
+    const q = String(filter || '').trim().toLowerCase();
+    const list = hubData.classes.filter(c => !q || c.name.toLowerCase().includes(q) || c.spaceCode.toLowerCase().includes(q));
+    if (empty) empty.style.display = list.length ? 'none' : 'block';
+    tbody.innerHTML = list.map(c => {
+      const priv = c.visibility !== 'public';
+      const access = priv
+        ? `<span class="hub-access-pill hub-access-pill--private">${c.visibility === 'unlisted' ? 'Unlisted' : 'Private'}${c.hasPin ? ' · PIN' : ''}</span>`
+        : '<span class="hub-access-pill hub-access-pill--open">Open</span>';
+      return `
+        <tr>
+          <td><span class="tag-code" data-hub-copy="${escapeHtml(c.spaceCode)}" title="Copy invite link">${escapeHtml(c.spaceCode)}</span></td>
+          <td style="font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)}</td>
+          <td>${access}</td>
+          <td>${c.creator ? `<span class="account-pill" title="${escapeHtml(c.creator)}">${escapeHtml(c.creator)}</span>` : '<span class="hub-muted">—</span>'}</td>
+          <td>${formatNumber(c.members)}</td>
+          <td>${formatNumber(c.packs)}</td>
+          <td>${formatNumber(c.openRequests)}</td>
+          <td>${formatNumber(c.downloads)}</td>
+          <td class="hub-muted">${formatAgo(c.lastActivityAt)}</td>
+        </tr>`;
+    }).join('');
+    tbody.querySelectorAll('[data-hub-copy]').forEach(el => {
+      el.addEventListener('click', () => {
+        const link = `${window.location.origin}/space/${el.dataset.hubCopy}`;
+        navigator.clipboard.writeText(link).then(() => showToast(`Copied: ${link}`));
+      });
+    });
+  }
+
+  function renderHubRecentTable() {
+    const tbody = document.getElementById('hubRecentBody');
+    const empty = document.getElementById('hubRecentEmpty');
+    if (!tbody || !hubData) return;
+    const list = hubData.recent || [];
+    if (empty) empty.style.display = list.length ? 'none' : 'block';
+    const typeLabel = { pack: 'Shared', fulfilled: 'Answered', request: 'Request' };
+    tbody.innerHTML = list.map(r => {
+      const details = r.type === 'request'
+        ? `${r.status === 'FULFILLED' ? 'Fulfilled' : r.status === 'CLAIMED' ? 'Claimed' : 'Open'} · ${r.waiting} waiting`
+        : `${r.files} file(s) · ${formatBytes(r.size)} · ${r.downloads} dl${r.health !== 'ok' ? ' · warning' : ''}`;
+      return `
+        <tr>
+          <td><span class="hub-type-pill hub-type-pill--${r.type}">${typeLabel[r.type] || r.type}</span></td>
+          <td style="font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.subject || 'Other')}</td>
+          <td class="${r.isClass ? 'hub-where-class' : ''}">${escapeHtml(r.where)}</td>
+          <td class="hub-muted">${details}</td>
+          <td class="hub-muted">${formatAgo(r.createdAt)}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function formatDuration(ms) {
+    const mins = Math.round(ms / 60000);
+    if (mins < 60) return `${Math.max(1, mins)}m`;
+    const hrs = mins / 60;
+    if (hrs < 48) return `${hrs.toFixed(hrs < 10 ? 1 : 0)}h`;
+    return `${Math.round(hrs / 24)}d`;
+  }
+
+  function formatAgo(ts) {
+    if (!ts) return '—';
+    const diff = Date.now() - ts;
+    if (diff < 60000) return 'just now';
+    return `${formatDuration(diff)} ago`;
   }
 
 })();
