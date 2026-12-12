@@ -498,10 +498,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.4',
-  versionCode: 22,
+  version: '1.3.5',
+  versionCode: 23,
   minSupportedVersionCode: 1,
-  releaseNotes: 'PIN-protected transfers fixed, smarter AI answers for PDFs, and smoother AI panel scrolling.'
+  releaseNotes: 'New Lab Hub list view, Browse classes with new-post dots, and one header on every page.'
 };
 
 function buildAppReleasePayload(req) {

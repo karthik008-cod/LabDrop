@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.4",
-  "versionCode": 22,
+  "version": "1.3.5",
+  "versionCode": 23,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "PIN-protected transfers fixed, smarter AI answers for PDFs, and smoother AI panel scrolling.",
-  "sizeBytes": 5790978,
-  "sha256": "4fc67aa8d9b32f303107592757db3637756ab9b9b3dc914897e87cb6fb0d7a57",
+  "releaseNotes": "New Lab Hub list view, Browse classes with new-post dots, and one header on every page.",
+  "sizeBytes": 5840716,
+  "sha256": "cc511736d2b762ec1bb77ec10626e786182507fab247e318dcb3af23f789f737",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }
