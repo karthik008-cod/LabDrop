@@ -322,7 +322,8 @@ app.use((req, res, next) => {
 });
 app.use(compression({
   filter: (req, res) => {
-    if (req.path && req.path.endsWith('/events')) {
+    // Never gzip live streams: compression buffers SSE writes, so AI chat tokens arrived in bursts
+    if (req.path && (req.path.endsWith('/events') || req.path.endsWith('/stream'))) {
       return false;
     }
     return compression.filter(req, res);
@@ -497,10 +498,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.3',
-  versionCode: 21,
+  version: '1.3.4',
+  versionCode: 22,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Class alerts: get notified about new files and requests in your classes and new asks on Lab Hub. Simpler Lab Hub with class tabs and invite links.'
+  releaseNotes: 'PIN-protected transfers fixed, smarter AI answers for PDFs, and smoother AI panel scrolling.'
 };
 
 function buildAppReleasePayload(req) {
@@ -1745,7 +1746,7 @@ app.get('/api/my-transfers', optionalAuth, async (req, res) => {
   
   const now = Date.now();
   const allUserTransfers = await storage.transfers.find({ userId: req.user.userId });
-  const activeTransfers = (allUserTransfers || []).filter(t => t.status !== 'EXPIRED' && t.expiresAt > now);
+  const activeTransfers = (allUserTransfers || []).filter(t => t.status !== 'EXPIRED' && t.status !== 'PENDING' && t.expiresAt > now);
 
   const userTransfers = activeTransfers
     .map(t => ({
@@ -3558,6 +3559,13 @@ app.post('/api/ai/lab-record', async (req, res) => {
       return res.status(400).json({ error: 'Please provide code content or upload a code/diagram file to generate a Lab Record.' });
     }
 
+    // PDFs: add the extracted text so every AI tier (and the offline engine) can read the document
+    if (targetPdfBase64 && (!targetCode.trim() || targetCode.startsWith('[Attached'))) {
+      const prep = await aiService.preparePdfForAi(targetPdfBase64, targetFilename);
+      targetCode = prep.text;
+      if (!prep.sendMedia) targetPdfBase64 = null;
+    }
+
     const recordData = await aiService.generateLabRecord({
       codeContent: targetCode,
       filename: targetFilename,
@@ -3635,8 +3643,9 @@ app.post('/api/ai/chat/stream', async (req, res) => {
       for (const df of directFiles) {
         if (!df || !df.name) continue;
         if (df.pdfBase64) {
-          mediaParts.push({ inlineData: { mimeType: 'application/pdf', data: df.pdfBase64 } });
-          filesContext += `\n--- Attached PDF: ${df.name} ---\n${(df.content || '').slice(0, 15000)}\n`;
+          const prep = await aiService.preparePdfForAi(df.pdfBase64, df.name);
+          if (prep.sendMedia) mediaParts.push({ inlineData: { mimeType: 'application/pdf', data: df.pdfBase64 } });
+          filesContext += `\n--- Attached PDF: ${df.name} ---\n${prep.text.slice(0, 30000)}\n`;
         } else if (df.imageBase64) {
           mediaParts.push({ inlineData: { mimeType: df.mimeType || 'image/jpeg', data: df.imageBase64 } });
           filesContext += `\n--- Attached Image: ${df.name} ---\n`;
@@ -3651,8 +3660,13 @@ app.post('/api/ai/chat/stream', async (req, res) => {
     const isEmojiRequested = /emoji|emoticon|smileys|use emojis|with emojis|add emojis/i.test(prompt);
     const hasVisualMedia = mediaParts.length > 0;
 
-    const systemInstruction = `You are LabDrop AI, a distinguished computer science professor and software engineering examiner.
+    const systemInstruction = `You are LabDrop AI, a friendly lab tutor for college students.
 You have access to the student's lab files and attachments.
+
+${hasVisualMedia ? aiService.DOCUMENT_RULES + '\n' : ''}
+${aiService.PLAIN_STYLE_RULES}
+- Answer the question first in 1-3 sentences, then add detail only if it helps. Match the length the student asks for.
+- When asked to change code, show the full updated code in one fenced block, then list what changed in a few bullets.
 
 STRICT EMOJI POLICY:
 ${isEmojiRequested ? 'The student explicitly requested emojis. You may include relevant emojis.' : 'Do NOT use ANY emojis or pictograms in your response under any circumstances.'}
@@ -3698,8 +3712,22 @@ NEVER output LaTeX math notation or dollar signs. ALWAYS use clean Unicode symbo
         send({ type: 'done', fullText: cleaned });
         res.end();
       },
-      (err) => {
-        send({ type: 'error', error: err.message || 'Stream error' });
+      async (err) => {
+        if (fullText.trim()) {
+          // Part of the answer already arrived: keep it rather than showing an error
+          send({ type: 'done', fullText: aiService.stripAiAds(fullText, isEmojiRequested) });
+          return res.end();
+        }
+        // Streaming failed (e.g. Gemini quota): use the normal chat path, which has a backup AI and an offline engine
+        console.warn('[LabDrop AI Stream] Falling back to non-streaming chat:', err && err.message);
+        try {
+          const answer = await aiService.chatWithFiles(prompt.trim(), filesContext, conversationHistory, previousOutput, mediaParts);
+          send({ type: 'start' });
+          send({ type: 'chunk', text: answer });
+          send({ type: 'done', fullText: answer });
+        } catch (fallbackErr) {
+          send({ type: 'error', error: fallbackErr.message || err.message || 'Stream error' });
+        }
         res.end();
       }
     );
@@ -3721,54 +3749,35 @@ app.post('/api/ai/viva-drill', async (req, res) => {
 
   try {
     if (action === 'start') {
-      // Generate 5 viva questions on the topic/file
-      const topicText = topic || filename || 'Computer Science Lab';
-      const contextText = fileContent ? `\nCode/Content:\n\`\`\`\n${fileContent.slice(0, 8000)}\n\`\`\`` : '';
-
-      const systemPrompt = `You are a strict but encouraging viva examiner. Generate exactly 5 short viva questions for a CS lab student.
-Format your response as valid JSON ONLY: { "questions": ["Q1?", "Q2?", "Q3?", "Q4?", "Q5?"] }
-Questions should be specific, testable, and appropriate for a university lab viva. No preamble, no markdown, just the JSON.`;
-
-      const userPrompt = `Generate 5 viva questions for: ${topicText}${contextText}`;
-
-      let rawResponse = '';
-      try {
-        rawResponse = await aiService.callAi(userPrompt, systemPrompt, 1024);
-      } catch (e) {
-        // Fallback: synthesize generic questions
-        rawResponse = JSON.stringify({
-          questions: [
-            `What is the aim and objective of this program: ${topicText}?`,
-            `Explain the algorithm used in ${topicText} step by step.`,
-            `What is the time complexity (Big-O) of the main operation in ${topicText}?`,
-            `What are the key inputs and expected outputs for ${topicText}?`,
-            `What precautions should be taken while executing ${topicText}?`
-          ]
-        });
+      // 5 viva questions from the student's real file (code / PDF / image) or typed topic
+      const { pdfBase64, imageBase64, mimeType } = req.body;
+      let text = typeof fileContent === 'string' ? fileContent : '';
+      let sendPdf = pdfBase64 || null;
+      if (pdfBase64) {
+        const prep = await aiService.preparePdfForAi(pdfBase64, filename || 'document.pdf');
+        text = prep.text;
+        if (!prep.sendMedia) sendPdf = null;
       }
+      let topicText = (topic || '').trim() || (filename || '').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ') || 'Computer Science Lab';
 
-      // Parse JSON (Gemini sometimes wraps in markdown)
       let questions = [];
       try {
-        const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawResponse);
-        questions = parsed.questions || [];
-      } catch (_) {
+        questions = await aiService.generateDrillQuestions({ topic, filename, text, pdfBase64: sendPdf, imageBase64, mimeType });
+        if (questions.topic) topicText = questions.topic;
+      } catch (e) {
+        console.warn('[LabDrop AI Viva Drill] Question generation failed:', e.message);
         questions = [
           `What is the aim of ${topicText}?`,
-          `Explain the algorithm used in ${topicText}.`,
-          `What is the time complexity of ${topicText}?`,
+          `Explain the main idea or algorithm used in ${topicText}.`,
+          `What is the time complexity of the main operation in ${topicText}?`,
           `Describe the inputs and outputs for ${topicText}.`,
-          `What precautions are needed for ${topicText}?`
+          `What precautions or edge cases matter in ${topicText}?`
         ];
       }
 
-      questions = questions.slice(0, 5);
-      if (questions.length < 5) {
-        while (questions.length < 5) {
-          questions.push(`Explain a key concept related to ${topicText}.`);
-        }
-      }
+      questions = Array.from(questions).slice(0, 5);
+      while (questions.length < 5) questions.push(`Explain a key concept related to ${topicText}.`);
+      const context = String(text || '').replace(/^\[Attached [^\]]*\]$/, '').slice(0, 4000);
 
       const newSessionId = require('crypto').randomUUID();
       vivaDrillSessions.set(newSessionId, {
@@ -3776,6 +3785,7 @@ Questions should be specific, testable, and appropriate for a university lab viv
         currentQ: 0,
         history: [],
         topic: topicText,
+        context,
         createdAt: Date.now()
       });
 
@@ -3804,33 +3814,16 @@ Questions should be specific, testable, and appropriate for a university lab viv
       const qIdx = session.currentQ;
       const question = session.questions[qIdx];
 
-      // Grade the answer
-      const gradePrompt = `You are a viva examiner. Grade this student's answer:
-
-Question: ${question}
-Student's Answer: ${answer.trim()}
-
-Respond in this EXACT JSON format only:
-{ "score": <1-10>, "feedback": "<2-3 sentence feedback>", "modelAnswer": "<brief model answer>" }
-
-No markdown, no preamble. Just valid JSON.`;
-
-      let gradeRaw = '';
+      // Grade the answer (with the file's context so marks match the student's own material)
+      let score = 7, feedback = 'Good attempt! Keep practicing.', modelAnswer = '';
       try {
-        gradeRaw = await aiService.callAi(gradePrompt, 'You are a strict but encouraging CS examiner. Respond with JSON only.', 512);
+        const g = await aiService.gradeDrillAnswer({ question, answer: answer.trim(), context: session.context || session.topic || '' });
+        score = Math.max(1, Math.min(10, parseInt(g.score) || 7));
+        feedback = g.feedback || 'Good effort!';
+        modelAnswer = g.modelAnswer || '';
       } catch (e) {
-        gradeRaw = JSON.stringify({ score: 7, feedback: 'Good attempt! Review the core concepts for a stronger answer.', modelAnswer: 'Please refer to your textbook for the complete answer.' });
-      }
-
-      let score = 7, feedback = '', modelAnswer = '';
-      try {
-        const jsonMatch = gradeRaw.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : gradeRaw);
-        score = Math.max(1, Math.min(10, parseInt(parsed.score) || 7));
-        feedback = parsed.feedback || 'Good effort!';
-        modelAnswer = parsed.modelAnswer || '';
-      } catch (_) {
-        feedback = 'Good attempt! Keep practicing.';
+        console.warn('[LabDrop AI Viva Drill] Grading failed:', e.message);
+        feedback = 'Could not grade this one right now. Compare your answer with your notes and continue.';
       }
 
       session.history.push({ question, answer: answer.trim(), score, feedback });
@@ -3962,7 +3955,12 @@ app.post('/api/ai/analyze', async (req, res) => {
             const docxBase64 = df.docxBase64 || (isDocx && df.base64 ? df.base64 : null);
 
             let safeContent = '';
-            if (isDocx && docxBase64) {
+            let sendPdf = pdfBase64;
+            if (isPdf && pdfBase64) {
+              const prep = await aiService.preparePdfForAi(pdfBase64, df.name);
+              safeContent = prep.text;
+              if (!prep.sendMedia) sendPdf = null;
+            } else if (isDocx && docxBase64) {
               try {
                 const mammoth = require('mammoth');
                 const buf = Buffer.from(docxBase64, 'base64');
@@ -3986,7 +3984,7 @@ app.post('/api/ai/analyze', async (req, res) => {
               size: df.size || safeContent.length,
               content: safeContent,
               isPdf: !!isPdf,
-              pdfBase64,
+              pdfBase64: sendPdf,
               isImage: !!isImg,
               imageBase64,
               mimeType: df.mimeType || (isPdf ? 'application/pdf' : 'image/png')
@@ -4122,8 +4120,9 @@ app.post('/api/ai/analyze', async (req, res) => {
             }
 
             if (df.pdfBase64) {
-              mediaParts.push({ inlineData: { mimeType: 'application/pdf', data: df.pdfBase64 } });
-              filesContext += `\n--- Attached Multimodal PDF: ${df.name} ---\n${(content || '').slice(0, 15000)}\n`;
+              const prep = await aiService.preparePdfForAi(df.pdfBase64, df.name);
+              if (prep.sendMedia) mediaParts.push({ inlineData: { mimeType: 'application/pdf', data: df.pdfBase64 } });
+              filesContext += `\n--- Attached PDF: ${df.name} ---\n${prep.text.slice(0, 30000)}\n`;
             } else if (df.imageBase64) {
               mediaParts.push({ inlineData: { mimeType: df.mimeType || 'image/png', data: df.imageBase64 } });
               filesContext += `\n--- Attached Multimodal Image/Diagram: ${df.name} ---\n`;

@@ -86,32 +86,35 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=9.7" />
+  <link rel="preload" as="style" href="/css/style.css?v=10.9" />
   <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/LabDropAILogo-icon.webp" type="image/webp" />
-  <link rel="stylesheet" href="/css/style.css?v=9.7" />
+  <link rel="stylesheet" href="/css/style.css?v=10.9" />
   <script src="/js/site-config.js"></script>
 </head>
 <body>
 
   <!-- Background Decorative Objects -->
   <div class="decorations">
-    <svg class="dec-item dec-compass" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M50 20 L30 90 M50 20 L70 90 M36 70 L64 70" />
-      <circle cx="50" cy="15" r="5" />
-      <path d="M48 10 L52 10 M50 5 L50 10" />
+    <!-- Light tech sketches (kept few on purpose) -->
+    <svg class="dec-item dec-laptop" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Laptop -->
+      <rect x="18" y="22" width="64" height="42" rx="3" />
+      <path d="M8 70 H92 L86 78 H14 Z" />
+      <path d="M44 74 H56" />
     </svg>
-    <svg class="dec-item dec-ruler" viewBox="0 0 200 50" fill="none" stroke="currentColor" stroke-width="1.5">
-      <rect x="5" y="10" width="190" height="30" rx="2" />
-      <path d="M15 10 V20 M35 10 V15 M55 10 V20 M75 10 V15 M95 10 V20 M115 10 V15 M135 10 V20 M155 10 V15 M175 10 V20" />
-      <circle cx="185" cy="25" r="3" />
+    <svg class="dec-item dec-cloud" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Cloud upload -->
+      <path d="M30 74 H72 A16 16 0 0 0 70 42 A22 22 0 0 0 28 48 A13 13 0 0 0 30 74 Z" />
+      <path d="M50 66 V50 M43 57 L50 50 L57 57" />
     </svg>
-    <svg class="dec-item dec-flask" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M40 20 L40 45 L15 85 A 5 5 0 0 0 20 95 L80 95 A 5 5 0 0 0 85 85 L60 45 L60 20 Z" />
-      <path d="M35 20 L65 20 M30 70 L70 70 M25 80 L40 80 M75 80 L60 80" />
+    <svg class="dec-item dec-chip" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Processor chip -->
+      <rect x="28" y="28" width="44" height="44" rx="4" />
+      <rect x="40" y="40" width="20" height="20" rx="2" />
+      <path d="M38 28 V18 M50 28 V18 M62 28 V18 M38 72 V82 M50 72 V82 M62 72 V82 M28 38 H18 M28 50 H18 M28 62 H18 M72 38 H82 M72 50 H82 M72 62 H82" />
     </svg>
-    <div class="dec-item dec-formula dec-f2">∫ f(x) dx</div>
-    <div class="dec-item dec-formula dec-f3">F = ma</div>
+    <div class="dec-item dec-formula dec-f1">git push</div>
   </div>
   <script>
     (function () {
@@ -136,7 +139,7 @@
           if (minD > maxMin) { maxMin = minD; best = c; }
         }
         pts.push(best);
-        var rot = Math.floor(Math.random() * 360);
+        var rot = Math.floor(Math.random() * 36) - 18; // slight tilt only: devices shouldn't sit upside-down
         var el = items[i];
         el.style.position = 'absolute';
         el.style.left = ((best.x / w) * 100) + '%';
@@ -577,14 +580,12 @@
                 <source srcset="/LabDropAILogo-icon.webp" type="image/webp" />
                 <img src="/LabDropAILogo-icon.png" alt="LabDrop AI" width="32" height="32" style="border-radius: 50%; border: 1.5px solid #fbbf24; display: block;" />
               </picture>
-              <span class="ai-avatar-beta-strip">BETA</span>
             </div>
             <div>
               <div class="modal__title" style="font-size: 1.15rem; font-weight: 700; background: linear-gradient(135deg, #f59e0b, #d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; gap: 8px;">
-                LabDrop AI Assistant
+                LabDrop AI
                 <span class="ai-title-beta-tag">BETA</span>
               </div>
-              <div style="font-size: 0.72rem; color: var(--color-text-secondary);">Lab Records · Viva Prep · Summary · Chat</div>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
@@ -597,25 +598,10 @@
           </div>
         </div>
 
-        <!-- LabDrop AI Beta Advisory Strip -->
-        <div class="ai-beta-advisory-strip">
-          <div class="ai-beta-advisory-badge">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 2px;">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-              <line x1="12" y1="9" x2="12" y2="13"></line>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            BETA
-          </div>
-          <div class="ai-beta-advisory-text">
-            <strong>Experimental Assistant:</strong> LabDrop AI can make mistakes. Always cross-check calculations, formulas, and viva answers with your lab syllabus.
-          </div>
-        </div>
-
         <!-- Tab Bar -->
         <div class="ai-tab-bar" id="aiTabBar">
-          <button class="ai-tab-btn" data-tab="labrecord" id="tabBtnLabRecord">Lab Record</button>
-          <button class="ai-tab-btn active" data-tab="viva" id="tabBtnViva">Viva & Exam Prep</button>
+          <button class="ai-tab-btn" data-tab="labrecord" id="tabBtnLabRecord"><svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Lab Record</span></button>
+          <button class="ai-tab-btn active" data-tab="viva" id="tabBtnViva"><svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><span>Exam Prep</span></button>
         </div>
 
         <!-- AI Modal Body -->
@@ -631,20 +617,20 @@
               <div id="vivaConfigPanelTransfer" class="ai-collapsible-panel">
                 <div class="ai-collapsible-header" id="vivaConfigHeaderTransfer">
                   <div class="ai-collapsible-header-info">
-                    <span class="ai-collapsible-title">Viva & Exam Options</span>
-                    <span class="ai-collapsible-badge" id="vivaConfigBadgeTransfer">Oral Viva · Medium</span>
+                    <span class="ai-collapsible-title">Prepare for exams</span>
+                    <span class="ai-collapsible-badge" id="vivaConfigBadgeTransfer">Viva questions · Medium</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <button type="button" class="btn btn--primary btn--sm" id="btnRunVivaCompactTransfer" style="display: none; padding: 4px 10px; font-size: 0.78rem;">Generate</button>
                     <button type="button" class="ai-collapsible-toggle-btn" id="btnToggleVivaConfigTransfer" aria-label="Toggle Viva Options">
-                      <span id="vivaConfigToggleTextTransfer">▲ Collapse Setup</span>
+                      <span id="vivaConfigToggleTextTransfer">Hide</span>
                     </button>
                   </div>
                 </div>
                 <div class="ai-collapsible-content" id="vivaConfigContentTransfer">
                   <!-- Compact File Selector Dropdown -->
                   <div class="record-source-bar">
-                    <label for="aiFileSelect" class="ai-field-label">Select File:</label>
+                    <label for="aiFileSelect" class="ai-field-label">File</label>
                     <div style="display: flex; gap: 8px; align-items: center;">
                       <select id="aiFileSelect" class="form-input ai-select-styled"></select>
                       <label for="aiDirectFileInput" class="ai-browse-btn" title="Upload an additional file from your device">
@@ -657,25 +643,25 @@
                   <!-- Exam Mode & Dynamic Secondary Option (Difficulty / Summary Length) Row - Compact Side-by-Side -->
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; margin-top: 8px;">
                     <div>
-                      <label for="aiExamType" style="font-size: 0.76rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px;">Target Action / Prep:</label>
+                      <label for="aiExamType" style="font-size: 0.76rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px;">Type</label>
                       <select id="aiExamType" class="form-input" onchange="window.updateAiSecondaryDropdown && window.updateAiSecondaryDropdown(this.value)" style="width: 100%; font-size: 0.84rem; padding: 6px 8px; height: 36px; border-radius: var(--radius-sm);">
-                        <option value="viva">Oral Lab Viva (Voce)</option>
-                        <option value="internal_20">20 Marks Internal Test</option>
-                        <option value="semester_100">100 Marks Semester Paper</option>
-                        <option value="rapid_fire">Rapid-Fire Flashcards</option>
-                        <option value="summarize">Summarize Content</option>
+                        <option value="viva">Viva questions</option>
+                        <option value="internal_20">20-mark internal test</option>
+                        <option value="semester_100">100-mark semester paper</option>
+                        <option value="rapid_fire">Quick flashcards</option>
+                        <option value="summarize">Summary</option>
                       </select>
                     </div>
 
                     <!-- Dynamic Secondary Option: Difficulty Level (for Viva/Exams) OR Summary Length (for Summarize) -->
                     <div id="aiSecondaryContainer">
-                      <label id="aiSecondaryLabel" for="aiSecondaryOption" style="font-size: 0.76rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px;">Difficulty Level:</label>
+                      <label id="aiSecondaryLabel" for="aiSecondaryOption" style="font-size: 0.76rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.03em; display: block; margin-bottom: 3px;">Difficulty</label>
                       <div style="display: flex; gap: 6px; align-items: center;">
                         <select id="aiSecondaryOption" class="form-input" onchange="window.handleAiSecondaryChange && window.handleAiSecondaryChange(this.value)" style="flex: 1; width: 100%; font-size: 0.84rem; padding: 6px 8px; height: 36px; border-radius: var(--radius-sm);">
-                          <option value="easy">Easy (Fundamentals)</option>
-                          <option value="medium" selected>Medium (Lab Standard)</option>
-                          <option value="hard">Hard (Advanced Traps)</option>
-                          <option value="extreme">Extreme (Compiler & Internals)</option>
+                          <option value="easy">Easy</option>
+                          <option value="medium" selected>Medium</option>
+                          <option value="hard">Hard</option>
+                          <option value="extreme">Expert</option>
                         </select>
                         <input type="number" id="aiCustomLines" class="form-input" min="1" max="500" value="15" placeholder="Lines..." title="Number of summary lines" style="width: 65px; font-size: 0.84rem; padding: 6px 8px; height: 36px; border-radius: var(--radius-sm); display: none;" />
                       </div>
@@ -696,7 +682,7 @@
                   </div>
 
                   <!-- Primary Generate Button -->
-                  <button class="btn btn--primary btn--ai" id="btnRunViva" style="width: 100%; padding: 8px 12px; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-sm); height: 38px; margin-top: 10px;">Generate Exam & Viva Prep</button>
+                  <button class="btn btn--primary btn--ai" id="btnRunViva" style="width: 100%; padding: 8px 12px; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-sm); height: 38px; margin-top: 10px;">Generate</button>
                 </div>
               </div>
 
@@ -783,7 +769,7 @@
                   </div>
 
                   <!-- Status Headlines -->
-                  <h2 class="loading-title" id="aiLoadingTitle">Synthesizing Academic Intelligence...</h2>
+                  <h2 class="loading-title" id="aiLoadingTitle">Preparing your questions...</h2>
                   <div class="loading-status-pill">
                     <span class="status-dot-pulse"></span>
                     <span id="aiLoadingDynamicMsg"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon" style="margin-right: 4px; vertical-align: -2px;"><line x1="9" y1="18" x2="15" y2="18"></line><line x1="10" y1="22" x2="14" y2="22"></line><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>You can share files <strong>without logging in</strong> or signing up</span>
@@ -797,7 +783,7 @@
               <!-- Viva Result Output -->
               <div id="vivaResult" style="display: none; margin-top: 4px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                  <span id="vivaBadge" style="font-size: 0.75rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #B45309; padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(245, 158, 11, 0.25);">Oral Viva · Medium</span>
+                  <span id="vivaBadge" style="font-size: 0.75rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #B45309; padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(245, 158, 11, 0.25);">Viva questions · Medium</span>
                   <div style="display: flex; gap: 8px;">
                     <button class="btn btn--outline btn--sm" id="btnRegenViva">Regenerate</button>
                     <button class="btn btn--outline btn--sm" id="btnCopyViva">Copy Output</button>
@@ -809,15 +795,9 @@
               <!-- Messages Feed (Spacious Chat Container) -->
               <div id="vivaChatMessages" class="ai-chat-messages-container" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); flex: 1; min-height: 280px; overflow-y: auto; margin-top: 10px;">
                 <div class="ai-chat-bot-bubble">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-                    <strong>Welcome to LabDrop Viva &amp; Exam Prep!</strong>
-                    <span class="ai-bubble-beta-badge">BETA</span>
-                  </div>
-                  Select your study, code, or diagram file above and click <strong>Generate Exam &amp; Viva Prep</strong>, or chat below with AI for practice questions, explanations, and key concepts.
-                  <div class="ai-chat-beta-disclaimer">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon" style="margin-right: 3px; vertical-align: -1px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><em>Experimental Beta: AI answers may contain inaccuracies. Cross-reference with standard textbooks.</em>
-                  </div>
-                </div>
+                <strong>Get ready for your viva or exam.</strong>
+                Pick a file, choose a type and tap <strong>Generate</strong>, or ask a question below.
+              </div>
               </div>
 
             </div>
@@ -829,7 +809,7 @@
                 <input type="text" id="vivaChatInput" name="labdrop_viva_chat_transfer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-input" placeholder="Ask AI a question or request a summary..." style="flex: 1; font-size: 0.88rem; padding: 9px 12px; border-radius: var(--radius-sm);" required />
                 <button type="submit" class="btn btn--primary" id="vivaChatSubmitBtn" style="padding: 0 18px; font-weight: 600; white-space: nowrap;">Send</button>
               </form>
-              <div class="ai-chat-footnote">LabDrop AI is in Beta and may make mistakes. Verify critical academic details.</div>
+              <div class="ai-chat-footnote">AI can make mistakes. Check before submitting.</div>
             </div>
 
           </div>
@@ -843,20 +823,20 @@
               <div id="labRecordConfigViewTransfer" class="ai-collapsible-panel">
                 <div class="ai-collapsible-header" id="labRecordConfigHeaderTransfer">
                   <div class="ai-collapsible-header-info">
-                    <span class="ai-collapsible-title">Lab Record Setup & Sections</span>
+                    <span class="ai-collapsible-title">Create a lab record</span>
                     <span class="ai-collapsible-badge" id="labRecordConfigBadgeTransfer">Full (12 Sections)</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <button type="button" class="btn btn--ai btn--sm" id="btnRunLabRecordCompactTransfer" style="display: none; padding: 4px 10px; font-size: 0.78rem;">Generate</button>
                     <button type="button" class="ai-collapsible-toggle-btn" id="btnToggleLabRecordConfigTransfer" aria-label="Toggle Record Setup">
-                      <span id="labRecordConfigToggleTextTransfer">▲ Collapse Setup</span>
+                      <span id="labRecordConfigToggleTextTransfer">Hide</span>
                     </button>
                   </div>
                 </div>
                 <div class="ai-collapsible-content" id="labRecordConfigContentTransfer">
                   <!-- Source Code File Upload -->
                   <div class="record-source-bar" style="margin-bottom: 10px;">
-                    <label for="labRecordSourceSelectTransfer" class="ai-field-label">Select File:</label>
+                    <label for="labRecordSourceSelectTransfer" class="ai-field-label">File</label>
                     <div style="display: flex; gap: 8px; align-items: center;">
                       <select id="labRecordSourceSelectTransfer" class="form-input ai-select-styled"></select>
                       <button type="button" class="ai-browse-btn" id="labRecordUploadBtnTransfer" title="Upload an additional file from your device">Browse</button>
@@ -866,18 +846,18 @@
 
                   <!-- Quick Presets -->
                   <div style="margin-bottom: 10px;">
-                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Quick Presets:</div>
+                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Include</div>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="presetContainerTransfer">
-                      <button type="button" class="preset-chip active" data-preset="full">Full Record (All 12)</button>
-                      <button type="button" class="preset-chip" data-preset="observation">Quick Observation (6)</button>
-                      <button type="button" class="preset-chip" data-preset="theory_code">Theory & Code (4)</button>
-                      <button type="button" class="preset-chip" data-preset="flowchart_table">Flowchart & Tables</button>
-                      <button type="button" class="preset-chip" data-preset="custom">Custom</button>
+                      <button type="button" class="preset-chip active" data-preset="full">Full record</button>
+                      <button type="button" class="preset-chip" data-preset="observation">Observation</button>
+                      <button type="button" class="preset-chip" data-preset="theory_code">Theory &amp; code</button>
+                      <button type="button" class="preset-chip" data-preset="flowchart_table">Flowchart &amp; tables</button>
+                      <button type="button" class="preset-chip" data-preset="custom">Choose sections</button>
                     </div>
                   </div>
 
                   <!-- Section Checkboxes (Compact 2-col grid) -->
-                  <div style="margin-bottom: 10px;">
+                  <div class="ai-sections-wrapper" style="margin-bottom: 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                       <span style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">SECTIONS:</span>
                       <span id="selectedSectionsCountTransfer" style="font-size: 0.72rem; color: var(--color-text-secondary);">12 / 12 selected</span>
@@ -900,7 +880,7 @@
 
                   <!-- Generate Button -->
                   <button type="button" class="btn btn--ai btn--lg btn--block" id="btnRunLabRecordTransfer" style="font-size: 1rem; padding: 12px; border-radius: var(--radius-md); margin-top: 8px;">
-                    Generate Full Lab Record
+                    Generate lab record
                   </button>
                 </div>
               </div>
@@ -969,7 +949,7 @@
                       </g>
                     </svg>
                   </div>
-                  <h2 class="loading-title" id="labRecordLoadingTitleTransfer">Synthesizing University Lab Record...</h2>
+                  <h2 class="loading-title" id="labRecordLoadingTitleTransfer">Writing your lab record...</h2>
                   <div class="loading-status-pill">
                     <span class="status-dot-pulse"></span>
                     <span id="labRecordLoadingMsgTransfer">You can share files <strong>without logging in</strong> or signing up</span>
@@ -984,7 +964,7 @@
                     <button type="button" class="btn btn--outline btn--sm" id="btnCopyLabRecordMdTransfer" title="Copy raw Markdown">Copy Markdown</button>
                     <button type="button" class="btn btn--outline btn--sm" id="btnCopyLabRecordRichTransfer" title="Copy for Word/Docs">Copy for Word</button>
                   </div>
-                  <button type="button" class="btn btn--secondary btn--sm" id="btnReconfigureLabRecordTransfer">Adjust Sections</button>
+                  <button type="button" class="btn btn--secondary btn--sm" id="btnReconfigureLabRecordTransfer">Change sections</button>
                 </div>
                 <div id="labRecordOutputTransfer" class="markdown-body" style="font-size: 0.9rem; line-height: 1.6; text-align: left; background: var(--color-bg-secondary); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--color-border); max-height: 360px; overflow-y: auto;"></div>
               </div>
@@ -992,15 +972,9 @@
               <!-- Messages Feed (Spacious Chat Container) -->
               <div id="labRecordChatMessagesTransfer" class="ai-chat-messages-container" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); flex: 1; min-height: 280px; overflow-y: auto; margin-top: 10px;">
                 <div class="ai-chat-bot-bubble">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-                    <strong>Welcome to LabDrop AI!</strong>
-                    <span class="ai-bubble-beta-badge">BETA</span>
-                  </div>
-                  Select your code or diagram file above and click <strong>Generate Full Lab Record</strong>, or ask any question about code, algorithms, data structures, or lab experiments below.
-                  <div class="ai-chat-beta-disclaimer">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="classic-icon" style="margin-right: 3px; vertical-align: -1px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><em>Experimental Beta: Responses are AI-generated — always verify formulas and code before lab submission.</em>
-                  </div>
-                </div>
+            <strong>Hi! I can write your lab record.</strong>
+            Pick a file and tap <strong>Generate</strong>, or ask me anything about your code below.
+          </div>
               </div>
 
             </div>
@@ -1011,7 +985,7 @@
                 <input type="text" id="labRecordChatInputTransfer" name="labdrop_record_chat_transfer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-input" placeholder="Ask AI about this lab record..." style="flex: 1; font-size: 0.88rem; padding: 9px 12px; border-radius: var(--radius-sm);" required />
                 <button type="submit" class="btn btn--primary" id="labRecordChatSubmitBtnTransfer" style="padding: 0 18px; font-weight: 600; white-space: nowrap;">Send</button>
               </form>
-              <div class="ai-chat-footnote">LabDrop AI is in Beta and may make mistakes. Verify critical academic details.</div>
+              <div class="ai-chat-footnote">AI can make mistakes. Check before submitting.</div>
             </div>
           </div>
 
@@ -1028,6 +1002,10 @@
           <a href="/about.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About</a>
           <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
           <a href="/security.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
         </div>
         <div class="footer-pill-group">
           <a href="/privacy.html" class="footer-pill-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy</a>
@@ -1060,7 +1038,7 @@
       if (!select) return;
 
       if (actionType === 'summarize') {
-        if (label) label.textContent = 'Summary Length:';
+        if (label) label.textContent = 'Summary length';
         select.innerHTML = '<option value="short">Short (5 lines)</option>' +
                            '<option value="medium" selected>Medium (20 lines)</option>' +
                            '<option value="large">Large (50 lines)</option>' +
@@ -1068,12 +1046,12 @@
         if (btn) btn.textContent = 'Generate Summary';
         if (custom) custom.style.display = 'none';
       } else {
-        if (label) label.textContent = 'Difficulty Level:';
-        select.innerHTML = '<option value="easy">Easy (Fundamentals)</option>' +
-                           '<option value="medium" selected>Medium (Lab Standard)</option>' +
-                           '<option value="hard">Hard (Advanced Traps)</option>' +
-                           '<option value="extreme">Extreme (Compiler & Internals)</option>';
-        if (btn) btn.textContent = 'Generate Exam & Viva Prep';
+        if (label) label.textContent = 'Difficulty';
+        select.innerHTML = '<option value="easy">Easy</option>' +
+                           '<option value="medium" selected>Medium</option>' +
+                           '<option value="hard">Hard</option>' +
+                           '<option value="extreme">Expert</option>';
+        if (btn) btn.textContent = 'Generate';
         if (custom) custom.style.display = 'none';
       }
     };
@@ -1089,6 +1067,7 @@
       }
     };
   </script>
-  <script src="/js/mobile.js?v=8.6"></script>
+  <script src="/js/mobile.js?v=8.9"></script>
+  <script src="/js/ai-panel.js?v=1" defer></script>
 </body>
 </html>

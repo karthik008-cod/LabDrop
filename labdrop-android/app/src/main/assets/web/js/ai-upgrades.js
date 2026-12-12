@@ -83,23 +83,33 @@
 
     let fileContent = '';
     let filename = '';
+    let filePayload = null;
     try {
-      if (window.lastHomeVivaDirectFilePayload) {
-        fileContent = window.lastHomeVivaDirectFilePayload.codeContent || window.lastHomeVivaDirectFilePayload.content || '';
-        filename = window.lastHomeVivaDirectFilePayload.name || '';
-      } else if (window.lastCodePayload) {
-        fileContent = window.lastCodePayload.codeContent || window.lastCodePayload.content || '';
-        filename = window.lastCodePayload.name || window.lastCodePayload.filename || '';
+      filePayload = window.lastHomeVivaDirectFilePayload || window.lastCodePayload || null;
+      if (filePayload) {
+        fileContent = filePayload.codeContent || filePayload.content || '';
+        filename = filePayload.name || filePayload.filename || '';
       }
     } catch (_) {}
+    // PDFs and images are sent as the file itself so questions come from what is really inside
+    const pdfBase64 = filePayload && filePayload.pdfBase64 ? filePayload.pdfBase64 : null;
+    const imageBase64 = filePayload && filePayload.imageBase64 ? filePayload.imageBase64 : null;
+    if (!fileContent.trim() && (pdfBase64 || imageBase64)) fileContent = `[Attached: ${filename}]`;
 
-    if (!topic && filename) {
-      topic = filename.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+    // Nothing to quiz on: ask for a topic instead of generating generic questions
+    if (!topic && !fileContent.trim()) {
+      if (topicInput) {
+        topicInput.focus();
+        topicInput.placeholder = 'Type a topic, e.g. Linked List, or pick a file first';
+        topicInput.classList.add('drill-topic-needed');
+        setTimeout(() => topicInput.classList.remove('drill-topic-needed'), 2200);
+      }
+      return;
     }
 
     if (startBtn) {
       startBtn.disabled = true;
-      startBtn.innerHTML = '<span class="spinner" style="width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:8px;"></span> Generating Questions...';
+      startBtn.innerHTML = '<span class="spinner" style="width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:8px;"></span> Preparing questions...';
     }
 
     try {
@@ -108,9 +118,12 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'start',
-          topic: topic || 'Computer Science Practical Lab',
-          fileContent: fileContent.slice(0, 6000),
-          filename
+          topic,
+          fileContent: fileContent.slice(0, 20000),
+          filename,
+          pdfBase64,
+          imageBase64,
+          mimeType: filePayload && filePayload.mimeType ? filePayload.mimeType : null
         })
       });
 
@@ -139,7 +152,7 @@
     } finally {
       if (startBtn) {
         startBtn.disabled = false;
-        startBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:6px;"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4.5c1.62-1.63 5-2 5-2"></path><path d="M12 15v5s3.03-.55 4.5-2c1.63-1.62 2-5 2-5"></path></svg><span>Start 5-Question Viva Drill</span>';
+        startBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:6px;"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4.5c1.62-1.63 5-2 5-2"></path><path d="M12 15v5s3.03-.55 4.5-2c1.63-1.62 2-5 2-5"></path></svg><span>Start practice</span>';
       }
     }
   }
@@ -518,4 +531,19 @@
     initVisionButtons();
   }
 
+})();
+
+// ---- Quick action chips above the AI chat boxes: one tap fills and sends a ready prompt ----
+(function () {
+  document.addEventListener('click', function (e) {
+    const chip = e.target.closest('.ai-quick-chips .chip-btn');
+    if (!chip) return;
+    const wrap = chip.closest('.ai-quick-chips');
+    const form = document.getElementById(wrap.dataset.form);
+    const input = document.getElementById(wrap.dataset.input);
+    if (!form || !input || !chip.dataset.prompt) return;
+    input.value = chip.dataset.prompt;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  });
 })();

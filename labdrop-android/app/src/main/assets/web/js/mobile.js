@@ -1898,14 +1898,14 @@
     if (!vivaConfigPanelTransfer) return;
     if (shouldCollapse) {
       vivaConfigPanelTransfer.classList.add('collapsed');
-      if (vivaConfigToggleTextTransfer) vivaConfigToggleTextTransfer.textContent = '▼ Expand Setup';
+      if (vivaConfigToggleTextTransfer) vivaConfigToggleTextTransfer.textContent = 'Edit';
       if (btnRunVivaCompactTransfer) btnRunVivaCompactTransfer.style.display = 'inline-flex';
       const examVal = aiExamType ? aiExamType.value : 'viva';
       const secVal = aiSecondaryOption ? aiSecondaryOption.value : 'medium';
-      if (vivaConfigBadgeTransfer) vivaConfigBadgeTransfer.textContent = `${examVal.toUpperCase()} · ${secVal.toUpperCase()}`;
+      if (vivaConfigBadgeTransfer) vivaConfigBadgeTransfer.textContent = `${(aiExamType && aiExamType.selectedOptions[0] ? aiExamType.selectedOptions[0].textContent.trim() : examVal)} · ${(aiSecondaryOption && aiSecondaryOption.selectedOptions[0] ? aiSecondaryOption.selectedOptions[0].textContent.trim() : secVal)}`;
     } else {
       vivaConfigPanelTransfer.classList.remove('collapsed');
-      if (vivaConfigToggleTextTransfer) vivaConfigToggleTextTransfer.textContent = '▲ Collapse Setup';
+      if (vivaConfigToggleTextTransfer) vivaConfigToggleTextTransfer.textContent = 'Hide';
       if (btnRunVivaCompactTransfer) btnRunVivaCompactTransfer.style.display = 'none';
     }
   }
@@ -1949,7 +1949,7 @@
     const isSummarize = actionType === 'summarize';
 
     if (secLabel) {
-      secLabel.textContent = isSummarize ? 'Summary Length:' : 'Difficulty Level:';
+      secLabel.textContent = isSummarize ? 'Summary length' : 'Difficulty';
     }
 
     if (isSummarize) {
@@ -1968,7 +1968,7 @@
         <option value="hard">Hard (Advanced Traps)</option>
         <option value="extreme">Extreme (Compiler & Internals)</option>
       `;
-      if (runBtn) runBtn.textContent = 'Generate Exam & Viva Prep';
+      if (runBtn) runBtn.textContent = 'Generate';
       if (customInput) customInput.style.display = 'none';
     }
   };
@@ -2339,8 +2339,10 @@
 
     if (!allowEmojis) {
       cleaned = cleaned.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
-        .replace(/[ \t]{2,}/g, ' ')
-        .replace(/\n[ \t]+/g, '\n')
+        // keep indentation inside fenced code blocks
+        .split(/(```[\s\S]*?```)/g)
+        .map((part, i) => (i % 2 === 1 ? part : part.replace(/[ \t]{2,}/g, ' ').replace(/\n[ \t]+/g, '\n')))
+        .join('')
         .replace(/#+\s+(?=[#\n])/g, '')
         .trim();
     }
@@ -2500,13 +2502,13 @@
     if (!labRecordConfigView) return;
     if (shouldCollapse) {
       labRecordConfigView.classList.add('collapsed');
-      if (labRecordConfigToggleTextTransfer) labRecordConfigToggleTextTransfer.textContent = '▼ Expand Setup';
+      if (labRecordConfigToggleTextTransfer) labRecordConfigToggleTextTransfer.textContent = 'Edit';
       if (btnRunLabRecordCompactTransfer) btnRunLabRecordCompactTransfer.style.display = 'inline-flex';
       const checked = document.querySelectorAll('input[name="labSectionTransfer"]:checked');
       if (labRecordConfigBadgeTransfer) labRecordConfigBadgeTransfer.textContent = `${checked.length} / 12 Sections`;
     } else {
       labRecordConfigView.classList.remove('collapsed');
-      if (labRecordConfigToggleTextTransfer) labRecordConfigToggleTextTransfer.textContent = '▲ Collapse Setup';
+      if (labRecordConfigToggleTextTransfer) labRecordConfigToggleTextTransfer.textContent = 'Hide';
       if (btnRunLabRecordCompactTransfer) btnRunLabRecordCompactTransfer.style.display = 'none';
     }
   }
@@ -3017,7 +3019,7 @@
       const dynamicEl = document.getElementById('aiLoadingDynamicMsg');
       const titleEl = document.getElementById('aiLoadingTitle');
       if (titleEl) {
-        titleEl.textContent = isSummarize ? 'Summarizing Document & Diagrams...' : 'Synthesizing Exam & Viva Prep...';
+        titleEl.textContent = isSummarize ? 'Summarizing your file...' : 'Preparing your questions...';
       }
       if (!dynamicEl) return;
       let qIdx = 0;
@@ -3097,10 +3099,10 @@
           vivaBadge.textContent = `Technical Summary · ${lenLabels[lengthType] || lengthType} · ${selection.count} file(s)`;
         } else {
           const typeLabels = {
-            viva: 'Oral Lab Viva',
-            internal_20: '20 Marks Internal',
-            semester_100: '100 Marks Semester Paper',
-            rapid_fire: 'Rapid-Fire Flashcards'
+            viva: 'Viva questions',
+            internal_20: '20-mark internal test',
+            semester_100: '100-mark semester paper',
+            rapid_fire: 'Quick flashcards'
           };
           const diffLabels = {
             easy: 'Easy',

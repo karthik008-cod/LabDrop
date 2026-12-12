@@ -626,7 +626,9 @@
     // Home: 3-step "how sending works" card above the drop zone.
     const selectSection = document.getElementById('selectSection');
     const dropzone = document.getElementById('dropzone');
-    if (selectSection && dropzone && !isFirstRunDone('home') && !document.getElementById('homeWelcomeSteps')) {
+    // Website only (the Android app has its own first-run guide), and only on the very first visit.
+    if (selectSection && dropzone && !IS_ANDROID_APP && !isFirstRunDone('home') && !document.getElementById('homeWelcomeSteps')) {
+      markFirstRunDone('home');
       const card = document.createElement('aside');
       card.id = 'homeWelcomeSteps';
       card.className = 'welcome-steps';
@@ -641,14 +643,8 @@
           <li><span class="welcome-steps__num">2</span><span><b>Tap Create Transfer</b> &mdash; you get a QR code and a short code</span></li>
           <li><span class="welcome-steps__num">3</span><span><b>On the other device</b> &mdash; scan the QR, or type the code in <em>Receive Transfer</em></span></li>
         </ol>`;
-      card.querySelector('[data-welcome-close]').addEventListener('click', () => {
-        markFirstRunDone('home');
-        card.remove();
-      });
+      card.querySelector('[data-welcome-close]').addEventListener('click', () => card.remove());
       selectSection.insertBefore(card, dropzone);
-      // Using the app is the best tutorial: once files are added, the card has done its job.
-      const fileInput = document.getElementById('fileInput');
-      if (fileInput) fileInput.addEventListener('change', () => markFirstRunDone('home'), { once: true });
     }
 
     // Create-class forms: explain the selected visibility in one plain sentence.

@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.3",
-  "versionCode": 21,
+  "version": "1.3.4",
+  "versionCode": 22,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "Class alerts: get notified about new files and requests in your classes and new asks on Lab Hub. Simpler Lab Hub with class tabs and invite links.",
-  "sizeBytes": 5733436,
-  "sha256": "3771143120fdb6b1b6ff36dbe88c40bb99f7fc0e09d12e91cab47f10503aa9ae",
+  "releaseNotes": "PIN-protected transfers fixed, smarter AI answers for PDFs, and smoother AI panel scrolling.",
+  "sizeBytes": 5790978,
+  "sha256": "4fc67aa8d9b32f303107592757db3637756ab9b9b3dc914897e87cb6fb0d7a57",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

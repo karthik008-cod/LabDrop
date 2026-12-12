@@ -2297,10 +2297,12 @@
       let response = null;
 
       const resolvedName = (modalTransferName && modalTransferName.value.trim()) || (transferNameInput && transferNameInput.value.trim()) || undefined;
-      const resolvedRequirePin = modalRequirePin ? modalRequirePin.checked : (requirePinCheck ? requirePinCheck.checked : false);
       const resolvedPinVal = (modalCustomPin && modalCustomPin.value.trim()) || (customPinInput && customPinInput.value.trim()) || '';
+      // The PIN checkboxes are no longer on the page; a valid 6-digit PIN (cleared by "Transfer Without PIN") means protect it.
+      const resolvedRequirePin = Boolean((modalRequirePin && modalRequirePin.checked) || (requirePinCheck && requirePinCheck.checked) || /^\d{6}$/.test(resolvedPinVal));
 
       // ---- Method 1: High-Capacity Direct-to-S3 Presigned Upload ----
+      let pendingDirectTransferId = null;
       try {
         const filesMeta = allFiles.map((f) => ({
           name: f.name,
@@ -2359,6 +2361,7 @@
         }
 
         const initData = await initRes.json();
+        if (!initData.isComplete && initData.transferId) pendingDirectTransferId = initData.transferId;
 
         if (initData.isComplete) {
           // Links only, no files to upload
@@ -2436,6 +2439,15 @@
         }
         console.warn('[Direct S3 Upload] Falling back to server-relayed upload:', directErr.message);
 
+        // Remove the half-created transfer so it does not linger in My Files or hold the custom code.
+        if (pendingDirectTransferId) {
+          await fetch(`${apiBase}/api/transfer/${pendingDirectTransferId}`, {
+            method: 'DELETE',
+            headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+          }).catch(() => {});
+          pendingDirectTransferId = null;
+        }
+
         // ---- Method 2: Fallback to Server-Relayed Upload ----
         const formData = new FormData();
         allFiles.forEach((file) => formData.append('files', file));
@@ -2446,8 +2458,8 @@
           formData.append('folderStructure', JSON.stringify(folderStructure));
         }
         const fallbackName = (modalTransferName && modalTransferName.value.trim()) || (transferNameInput && transferNameInput.value.trim()) || '';
-        const fallbackRequirePin = modalRequirePin ? modalRequirePin.checked : (requirePinCheck ? requirePinCheck.checked : false);
         const fallbackPinVal = (modalCustomPin && modalCustomPin.value.trim()) || (customPinInput && customPinInput.value.trim()) || '';
+        const fallbackRequirePin = Boolean((modalRequirePin && modalRequirePin.checked) || (requirePinCheck && requirePinCheck.checked) || /^\d{6}$/.test(fallbackPinVal));
 
         if (fallbackName) {
           formData.append('transferName', fallbackName);
@@ -4568,8 +4580,10 @@
 
     if (!allowEmojis) {
       cleaned = cleaned.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
-        .replace(/[ \t]{2,}/g, ' ')
-        .replace(/\n[ \t]+/g, '\n')
+        // keep indentation inside fenced code blocks
+        .split(/(```[\s\S]*?```)/g)
+        .map((part, i) => (i % 2 === 1 ? part : part.replace(/[ \t]{2,}/g, ' ').replace(/\n[ \t]+/g, '\n')))
+        .join('')
         .replace(/#+\s+(?=[#\n])/g, '')
         .trim();
     }
@@ -4684,13 +4698,13 @@
     if (!recordConfigView) return;
     if (shouldCollapse) {
       recordConfigView.classList.add('collapsed');
-      if (recordConfigToggleText) recordConfigToggleText.textContent = '▼ Expand Setup';
+      if (recordConfigToggleText) recordConfigToggleText.textContent = 'Edit';
       if (btnRunLabRecordCompact) btnRunLabRecordCompact.style.display = 'inline-flex';
       const checked = document.querySelectorAll('input[name="labSection"]:checked');
       if (recordConfigStatusBadge) recordConfigStatusBadge.textContent = `${checked.length} / 12 Sections`;
     } else {
       recordConfigView.classList.remove('collapsed');
-      if (recordConfigToggleText) recordConfigToggleText.textContent = '▲ Collapse Setup';
+      if (recordConfigToggleText) recordConfigToggleText.textContent = 'Hide';
       if (btnRunLabRecordCompact) btnRunLabRecordCompact.style.display = 'none';
     }
   }
@@ -5605,6 +5619,12 @@
   }
   const homeVivaChatSubmitBtn = document.getElementById('homeVivaChatSubmitBtn');
   let lastHomeVivaDirectFilePayload = null;
+  // Share the active AI file with ai-upgrades.js (Viva Drill). These are closure variables,
+  // so without this the drill never saw the selected file and fell back to a generic topic.
+  try {
+    Object.defineProperty(window, 'lastHomeVivaDirectFilePayload', { configurable: true, get: () => lastHomeVivaDirectFilePayload });
+    Object.defineProperty(window, 'lastCodePayload', { configurable: true, get: () => lastCodePayload });
+  } catch (_) {}
 
   // Collapsible Viva Config Panel Logic
   const homeVivaConfigPanel = document.getElementById('homeVivaConfigPanel');
@@ -5618,14 +5638,14 @@
     if (!homeVivaConfigPanel) return;
     if (shouldCollapse) {
       homeVivaConfigPanel.classList.add('collapsed');
-      if (homeVivaConfigToggleText) homeVivaConfigToggleText.textContent = '▼ Expand Setup';
+      if (homeVivaConfigToggleText) homeVivaConfigToggleText.textContent = 'Edit';
       if (btnRunVivaCompact) btnRunVivaCompact.style.display = 'inline-flex';
       const examVal = homeAiExamType ? homeAiExamType.value : 'viva';
       const secVal = homeAiSecondaryOption ? homeAiSecondaryOption.value : 'medium';
-      if (homeVivaConfigBadge) homeVivaConfigBadge.textContent = `${examVal.toUpperCase()} · ${secVal.toUpperCase()}`;
+      if (homeVivaConfigBadge) homeVivaConfigBadge.textContent = `${(homeAiExamType && homeAiExamType.selectedOptions[0] ? homeAiExamType.selectedOptions[0].textContent.trim() : examVal)} · ${(homeAiSecondaryOption && homeAiSecondaryOption.selectedOptions[0] ? homeAiSecondaryOption.selectedOptions[0].textContent.trim() : secVal)}`;
     } else {
       homeVivaConfigPanel.classList.remove('collapsed');
-      if (homeVivaConfigToggleText) homeVivaConfigToggleText.textContent = '▲ Collapse Setup';
+      if (homeVivaConfigToggleText) homeVivaConfigToggleText.textContent = 'Hide';
       if (btnRunVivaCompact) btnRunVivaCompact.style.display = 'none';
     }
   }
@@ -5677,7 +5697,7 @@
   function startHomeAiLoadingMessages(isSummarize = false) {
     stopHomeAiLoadingMessages();
     if (homeAiLoadingTitle) {
-      homeAiLoadingTitle.textContent = isSummarize ? 'Summarizing Document & Diagrams...' : 'Synthesizing Exam & Viva Prep...';
+      homeAiLoadingTitle.textContent = isSummarize ? 'Summarizing your file...' : 'Preparing your questions...';
     }
     if (!homeAiLoadingDynamicMsg) return;
     let idx = 0;
@@ -5796,7 +5816,7 @@
   function updateHomeAiSecondaryDropdown(action) {
     if (!homeAiSecondaryOption || !homeAiSecondaryLabel) return;
     if (action === 'summarize') {
-      homeAiSecondaryLabel.textContent = 'Summary Length:';
+      homeAiSecondaryLabel.textContent = 'Summary length';
       homeAiSecondaryOption.innerHTML = `
         <option value="brief">Brief (8 Lines - Fast Review)</option>
         <option value="standard" selected>Standard (25 Lines - Balanced)</option>
@@ -5805,7 +5825,7 @@
       `;
       if (homeAiCustomLines) homeAiCustomLines.style.display = 'none';
     } else {
-      homeAiSecondaryLabel.textContent = 'Difficulty Level:';
+      homeAiSecondaryLabel.textContent = 'Difficulty';
       homeAiSecondaryOption.innerHTML = `
         <option value="easy">Easy (Fundamentals)</option>
         <option value="medium" selected>Medium (Lab Standard)</option>
@@ -5897,13 +5917,13 @@
 
       if (homeVivaBadge) {
         const modeLabels = {
-          viva: 'Oral Lab Viva',
-          internal_20: '20 Marks Internal',
-          semester_100: '100 Marks Semester',
-          rapid_fire: 'Rapid-Fire Flashcards',
+          viva: 'Viva questions',
+          internal_20: '20-mark internal test',
+          semester_100: '100-mark semester paper',
+          rapid_fire: 'Quick flashcards',
           summarize: 'Summary'
         };
-        homeVivaBadge.textContent = `${modeLabels[examType] || 'Exam Prep'} · ${secondaryVal.toUpperCase()}`;
+        homeVivaBadge.textContent = `${modeLabels[examType] || 'Exam Prep'} · ${(homeAiSecondaryOption && homeAiSecondaryOption.selectedOptions[0] ? homeAiSecondaryOption.selectedOptions[0].textContent.trim() : secondaryVal)}`;
       }
 
       if (homeVivaResult) {

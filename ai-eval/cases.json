@@ -1,0 +1,157 @@
+{
+  "_about": "LabDrop AI evaluation set. Each case is a real-world file a student might upload, with checks a good answer must pass. Add a case whenever a user reports a bad answer. uploadName is a realistic, uninformative file name so the AI must read the file, not guess from its name.",
+  "cases": [
+    {
+      "id": "notes-cpu-scheduling",
+      "file": "files/os_notes_cpu_scheduling.pdf",
+      "kind": "theory notes",
+      "mustInclude": [
+        "FCFS",
+        "Round Robin",
+        "SJF",
+        "waiting time"
+      ],
+      "mustNotMatch": [
+        "System \\d+ of",
+        "Activity Diagram",
+        "\\blog ?in\\b",
+        "Fork"
+      ],
+      "drillTerms": [
+        "FCFS",
+        "SJF",
+        "Round Robin",
+        "quantum",
+        "waiting",
+        "burst",
+        "convoy",
+        "starv",
+        "priority",
+        "turnaround"
+      ],
+      "uploadName": "unit2.pdf",
+      "labRecordMustInclude": [
+        "scheduling",
+        "waiting time"
+      ],
+      "_note": "A lab record is one experiment, so it may focus on one algorithm from the notes (usually the worked example)."
+    },
+    {
+      "id": "lab-manual-stack",
+      "file": "files/exp5_lab_manual_stack.pdf",
+      "kind": "lab manual (no code given)",
+      "mustInclude": [
+        "stack",
+        "push",
+        "pop",
+        "overflow",
+        "underflow"
+      ],
+      "mustNotMatch": [
+        "System \\d+ of",
+        "Activity Diagram",
+        "\\blog ?in\\b"
+      ],
+      "labRecordNeedsCode": "c",
+      "drillTerms": [
+        "stack",
+        "push",
+        "pop",
+        "LIFO",
+        "overflow",
+        "underflow",
+        "top",
+        "array"
+      ],
+      "uploadName": "exp5.pdf"
+    },
+    {
+      "id": "uml-atm-library",
+      "file": "files/uml_activity_atm_library.pdf",
+      "kind": "2 activity diagrams",
+      "mustInclude": [
+        "ATM",
+        "Library",
+        "PIN",
+        "Waitlist",
+        "Dispense"
+      ],
+      "mustNotMatch": [
+        "\\blog ?in\\b",
+        "user level"
+      ],
+      "drillTerms": [
+        "ATM",
+        "PIN",
+        "library",
+        "waitlist",
+        "fork",
+        "join",
+        "decision",
+        "balance",
+        "due date",
+        "receipt"
+      ],
+      "uploadName": "SE_assignment.pdf"
+    },
+    {
+      "id": "java-bank-account",
+      "file": "files/java_bank_account.pdf",
+      "kind": "program listing in a PDF",
+      "mustInclude": [
+        "BankAccount",
+        "deposit",
+        "withdraw",
+        "Insufficient balance"
+      ],
+      "mustNotMatch": [
+        "System \\d+ of",
+        "Activity Diagram",
+        "\\blog ?in\\b"
+      ],
+      "labRecordNeedsCode": "java",
+      "expectOutput": "Ravi : 1200.0",
+      "drillTerms": [
+        "BankAccount",
+        "deposit",
+        "withdraw",
+        "constructor",
+        "private",
+        "encapsulation",
+        "balance",
+        "object",
+        "class"
+      ],
+      "uploadName": "program7.pdf"
+    },
+    {
+      "id": "scanned-osi-notes",
+      "file": "files/scanned_cn_osi_notes.pdf",
+      "kind": "scanned page (no text layer)",
+      "mustInclude": [
+        "OSI",
+        "Transport",
+        "TCP",
+        "UDP"
+      ],
+      "mustNotMatch": [
+        "System \\d+ of",
+        "Activity Diagram",
+        "\\blog ?in\\b"
+      ],
+      "drillTerms": [
+        "OSI",
+        "layer",
+        "TCP",
+        "UDP",
+        "transport",
+        "network",
+        "MAC",
+        "IP",
+        "physical",
+        "session"
+      ],
+      "uploadName": "scan_0012.pdf"
+    }
+  ]
+}

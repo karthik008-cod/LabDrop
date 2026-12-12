@@ -152,10 +152,10 @@
       }
     })();
   </script>
-  <link rel="preload" as="style" href="/css/style.css?v=9.7" />
+  <link rel="preload" as="style" href="/css/style.css?v=10.9" />
   <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/LabDropAILogo-icon.webp" type="image/webp" />
-  <link rel="stylesheet" href="/css/style.css?v=9.7" />
+  <link rel="stylesheet" href="/css/style.css?v=10.9" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=optional" media="print" onload="this.media='all'" />
   <script src="/js/site-config.js" defer></script>
 
@@ -261,64 +261,72 @@
 
   <!-- Background Decorative Objects -->
   <div class="decorations">
-    <svg class="dec-item dec-compass" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Simple Compass drawing -->
-      <path d="M50 20 L30 90 M50 20 L70 90 M36 70 L64 70" />
-      <circle cx="50" cy="15" r="5" />
-      <path d="M48 10 L52 10 M50 5 L50 10" />
+    <!-- Light tech sketches (kept few on purpose) -->
+    <svg class="dec-item dec-laptop" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Laptop -->
+      <rect x="18" y="22" width="64" height="42" rx="3" />
+      <path d="M8 70 H92 L86 78 H14 Z" />
+      <path d="M44 74 H56" />
     </svg>
-    <svg class="dec-item dec-ruler" viewBox="0 0 200 50" fill="none" stroke="currentColor" stroke-width="1.5">
-      <rect x="5" y="10" width="190" height="30" rx="2" />
-      <path d="M15 10 V20 M35 10 V15 M55 10 V20 M75 10 V15 M95 10 V20 M115 10 V15 M135 10 V20 M155 10 V15 M175 10 V20" />
-      <circle cx="185" cy="25" r="3" />
+    <svg class="dec-item dec-phone" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Smartphone -->
+      <rect x="32" y="10" width="36" height="80" rx="6" />
+      <path d="M45 17 H55" />
+      <circle cx="50" cy="81" r="3" />
     </svg>
-    <svg class="dec-item dec-flask" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Erlenmeyer flask -->
-      <path d="M40 20 L40 45 L15 85 A 5 5 0 0 0 20 95 L80 95 A 5 5 0 0 0 85 85 L60 45 L60 20 Z" />
-      <path d="M35 20 L65 20 M30 70 L70 70 M25 80 L40 80 M75 80 L60 80" />
+    <svg class="dec-item dec-chip" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Processor chip -->
+      <rect x="28" y="28" width="44" height="44" rx="4" />
+      <rect x="40" y="40" width="20" height="20" rx="2" />
+      <path d="M38 28 V18 M50 28 V18 M62 28 V18 M38 72 V82 M50 72 V82 M62 72 V82 M28 38 H18 M28 50 H18 M28 62 H18 M72 38 H82 M72 50 H82 M72 62 H82" />
     </svg>
-    <svg class="dec-item dec-wrench" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Wrench -->
-      <path d="M25 85 L60 50 A 15 15 0 0 0 85 25 A 20 20 0 0 0 65 15 L60 25 C 60 25 55 35 70 35 L75 30 A 15 15 0 0 1 50 40 L15 75 Z" />
-      <circle cx="20" cy="80" r="3" />
+    <svg class="dec-item dec-wifi" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Wi-Fi signal -->
+      <path d="M14 44 A52 52 0 0 1 86 44" />
+      <path d="M26 57 A35 35 0 0 1 74 57" />
+      <path d="M38 70 A18 18 0 0 1 62 70" />
+      <circle cx="50" cy="81" r="3.5" fill="currentColor" />
     </svg>
-    <svg class="dec-item dec-caliper" viewBox="0 0 200 60" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Vernier caliper approximation -->
-      <rect x="10" y="25" width="180" height="10" />
-      <path d="M20 25 V5 M20 35 V55 M50 25 V15 M50 35 V45" />
-      <rect x="40" y="20" width="20" height="20" />
-      <path d="M70 25 V20 M90 25 V20 M110 25 V20" />
+    <svg class="dec-item dec-cloud" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Cloud upload -->
+      <path d="M30 74 H72 A16 16 0 0 0 70 42 A22 22 0 0 0 28 48 A13 13 0 0 0 30 74 Z" />
+      <path d="M50 66 V50 M43 57 L50 50 L57 57" />
     </svg>
-    <svg class="dec-item dec-protractor" viewBox="0 0 100 55" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Protractor -->
-      <path d="M5,50 A45,45 0 0,1 95,50 Z" />
-      <path d="M25,50 A25,25 0 0,1 75,50 Z" />
-      <path d="M50,50 V25 M32,32 L40,40 M68,32 L60,40 M50,5 V15" />
-      <circle cx="50" cy="50" r="2" />
+    <svg class="dec-item dec-code" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Code brackets -->
+      <path d="M36 30 L16 50 L36 70 M64 30 L84 50 L64 70 M56 24 L44 76" />
     </svg>
-    <svg class="dec-item dec-magnet" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Horseshoe Magnet -->
-      <path d="M20,90 V50 A30,30 0 0,1 80,50 V90" />
-      <path d="M35,90 V50 A15,15 0 0,1 65,50 V90" />
-      <line x1="20" y1="90" x2="35" y2="90" />
-      <line x1="65" y1="90" x2="80" y2="90" />
-      <line x1="20" y1="75" x2="35" y2="75" />
-      <line x1="65" y1="75" x2="80" y2="75" />
+    <svg class="dec-item dec-qr" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- QR code -->
+      <rect x="14" y="14" width="26" height="26" rx="2" />
+      <rect x="22" y="22" width="10" height="10" />
+      <rect x="60" y="14" width="26" height="26" rx="2" />
+      <rect x="68" y="22" width="10" height="10" />
+      <rect x="14" y="60" width="26" height="26" rx="2" />
+      <rect x="22" y="68" width="10" height="10" />
+      <path d="M60 60 H70 V70 M78 60 H86 M60 78 V86 H72 M80 72 V86 H86 M50 14 V30 M50 40 V50 H40 M14 50 H30" />
     </svg>
-    <svg class="dec-item dec-atom" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-      <!-- Atomic Structure -->
-      <ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(30 50 50)" />
-      <ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(90 50 50)" />
-      <ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(150 50 50)" />
-      <circle cx="50" cy="50" r="4" fill="currentColor" />
+    <svg class="dec-item dec-database" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Database -->
+      <ellipse cx="50" cy="22" rx="28" ry="9" />
+      <path d="M22 22 V78 A28 9 0 0 0 78 78 V22" />
+      <path d="M22 41 A28 9 0 0 0 78 41 M22 60 A28 9 0 0 0 78 60" />
     </svg>
-
-    <!-- Hand-drawn Text Formulas -->
-    <div class="dec-item dec-formula dec-f1">E = mc²</div>
-    <div class="dec-item dec-formula dec-f2">∫ f(x) dx</div>
-    <div class="dec-item dec-formula dec-f3">F = ma</div>
-    <div class="dec-item dec-formula dec-f4">C₂H₅OH</div>
-    <div class="dec-item dec-formula dec-f5">x² + y² = r²</div>
+    <svg class="dec-item dec-usb" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- USB drive -->
+      <rect x="30" y="34" width="40" height="56" rx="6" />
+      <rect x="38" y="12" width="24" height="22" rx="2" />
+      <path d="M45 20 H48 M52 20 H55" />
+      <circle cx="50" cy="62" r="5" />
+    </svg>
+    <svg class="dec-item dec-monitor" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Monitor with code -->
+      <rect x="12" y="16" width="76" height="52" rx="4" />
+      <path d="M40 84 H60 M50 68 V84" />
+      <path d="M28 34 L22 42 L28 50 M72 34 L78 42 L72 50 M54 30 L46 54" />
+    </svg>
+    <div class="dec-item dec-formula dec-f1">git push</div>
+    <div class="dec-item dec-formula dec-f2">0101</div>
   </div>
   <script>
     (function () {
@@ -343,7 +351,7 @@
           if (minD > maxMin) { maxMin = minD; best = c; }
         }
         pts.push(best);
-        var rot = Math.floor(Math.random() * 360);
+        var rot = Math.floor(Math.random() * 36) - 18; // slight tilt only: devices shouldn't sit upside-down
         var el = items[i];
         el.style.position = 'absolute';
         el.style.left = ((best.x / w) * 100) + '%';
@@ -706,6 +714,7 @@
                     <line x1="12" y1="20" x2="12.01" y2="20"></line>
                   </svg>
                   <span class="quick-receive-scan-label">Nearby</span>
+                  <span class="nearby-offline-ribbon" aria-hidden="true">Offline</span>
                 </button>
                 <button type="submit" class="btn btn--primary quick-receive-submit-btn" id="homeReceiveBtn">
                   <span>Get Files</span>
@@ -993,6 +1002,10 @@
             <a href="/security.html" class="footer-pill-link">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
             </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
           </div>
           <div class="footer-pill-group">
             <a href="/privacy.html" class="footer-pill-link">
@@ -1811,38 +1824,21 @@
               <source srcset="/LabDropAILogo-icon.webp" type="image/webp" />
               <img src="/LabDropAILogo-icon.png" alt="LabDrop AI" width="32" height="32" style="border-radius: 50%; border: 1.5px solid #fbbf24; display: block;" />
             </picture>
-            <span class="ai-avatar-beta-strip">BETA</span>
           </div>
           <div>
             <div class="modal__title" style="font-size: 1.15rem; font-weight: 700; background: linear-gradient(135deg, #f59e0b, #d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; gap: 8px;">
-              LabDrop AI Assistant
+              LabDrop AI
               <span class="ai-title-beta-tag">BETA</span>
             </div>
-            <div style="font-size: 0.72rem; color: var(--color-text-secondary);">Lab Records · Viva Prep · Summary · Chat</div>
           </div>
         </div>
         <button class="modal__close" id="labRecordModalClose" aria-label="Close LabDrop AI Assistant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
 
-      <!-- LabDrop AI Beta Advisory Strip -->
-      <div class="ai-beta-advisory-strip">
-        <div class="ai-beta-advisory-badge">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 2px;">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-            <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
-          BETA
-        </div>
-        <div class="ai-beta-advisory-text">
-          <strong>Experimental Assistant:</strong> LabDrop AI can make mistakes. Always cross-check calculations, formulas, and viva answers with your lab syllabus.
-        </div>
-      </div>
-
       <!-- Tab Bar -->
       <div class="ai-tab-bar" id="homeAiTabBar">
-        <button class="ai-tab-btn active" data-tab="labrecord" id="homeTabBtnLabRecord">Lab Record</button>
-        <button class="ai-tab-btn" data-tab="viva" id="homeTabBtnViva">Viva &amp; Exam Prep</button>
+        <button class="ai-tab-btn active" data-tab="labrecord" id="homeTabBtnLabRecord"><svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Lab Record</span></button>
+        <button class="ai-tab-btn" data-tab="viva" id="homeTabBtnViva"><svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><span>Exam Prep</span></button>
         <button class="ai-tab-btn" data-tab="drill" id="homeTabBtnDrill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Viva Drill</button>
       </div>
 
@@ -1865,13 +1861,13 @@
         <div id="recordConfigView" class="ai-collapsible-panel">
           <div class="ai-collapsible-header" id="recordConfigToggleHeader">
             <div class="ai-collapsible-header-info">
-              <span class="ai-collapsible-title">Lab Record Setup & Sections</span>
+              <span class="ai-collapsible-title">Create a lab record</span>
               <span class="ai-collapsible-badge" id="recordConfigStatusBadge">Full University (12)</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
               <button type="button" class="btn btn--ai btn--sm" id="btnRunLabRecordCompact" style="display: none; padding: 4px 10px; font-size: 0.78rem;">Generate</button>
               <button type="button" class="ai-collapsible-toggle-btn" id="btnToggleRecordConfig" aria-label="Toggle Configuration Panel">
-                <span id="recordConfigToggleText">▲ Collapse Setup</span>
+                <span id="recordConfigToggleText">Hide</span>
               </button>
             </div>
           </div>
@@ -1880,7 +1876,7 @@
           
           <!-- Source Code Indicator / Selector -->
           <div class="record-source-bar">
-            <label for="recordSourceSelect" class="ai-field-label">Select File:</label>
+            <label for="recordSourceSelect" class="ai-field-label">File</label>
             <div style="display: flex; gap: 8px; align-items: center;">
               <select id="recordSourceSelect" class="form-input ai-select-styled"></select>
               <button type="button" class="ai-browse-btn" id="recordUploadBtn" title="Upload an additional file from your device">Browse</button>
@@ -1891,21 +1887,21 @@
           <!-- Quick Presets -->
           <div class="ai-presets-row" style="margin-top: var(--space-md);">
             <div class="ai-presets-label" style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
-              Quick Presets:
+              Include
             </div>
             <div class="preset-container" id="presetContainer" style="display: flex; flex-wrap: wrap; gap: 6px;">
-              <button type="button" class="preset-chip active" data-preset="full">Full Record (12)</button>
-              <button type="button" class="preset-chip" data-preset="observation">Observation (6)</button>
-              <button type="button" class="preset-chip" data-preset="theory_code">Theory & Code (4)</button>
-              <button type="button" class="preset-chip" data-preset="flowchart_table">Flowchart & Tables</button>
-              <button type="button" class="preset-chip" data-preset="custom">Custom</button>
+              <button type="button" class="preset-chip active" data-preset="full">Full record</button>
+              <button type="button" class="preset-chip" data-preset="observation">Observation</button>
+              <button type="button" class="preset-chip" data-preset="theory_code">Theory &amp; code</button>
+              <button type="button" class="preset-chip" data-preset="flowchart_table">Flowchart &amp; tables</button>
+              <button type="button" class="preset-chip" data-preset="custom">Choose sections</button>
             </div>
           </div>
 
           <!-- Section Selection (Interactive Checkbox Grid) -->
           <div class="ai-sections-wrapper" style="margin-top: var(--space-md);">
             <div class="ai-sections-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span class="ai-sections-label" style="font-size: 0.82rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Sections to Include:</span>
+              <span class="ai-sections-label" style="font-size: 0.82rem; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Sections</span>
               <div class="ai-sections-actions" style="display: flex; align-items: center; gap: 8px;">
                 <span class="ai-sections-badge" id="selectedSectionsCount" style="font-size: 0.76rem; font-weight: 700; color: #B45309; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.25); padding: 2px 8px; border-radius: 12px;">12 / 12 selected</span>
                 <button type="button" class="btn-text-action" id="btnSelectAllSections" title="Select all 12 sections">All</button>
@@ -2004,7 +2000,7 @@
           <!-- Student & Submission Details (Optional Accordion) -->
           <details class="ai-student-details-accordion" id="studentDetailsAccordion" style="margin-top: var(--space-md); background: var(--color-bg); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--color-border);">
             <summary style="cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--color-text); display: flex; justify-content: space-between; align-items: center;">
-              <span>Add Student & Lab Details (Optional)</span>
+              <span>Name, roll no. &amp; experiment (optional)</span>
               <span class="accordion-arrow" style="font-size: 0.8rem; color: var(--color-text-secondary); transition: transform 0.2s;">▾</span>
             </summary>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
@@ -2018,7 +2014,7 @@
           <!-- Submit Button -->
           <div style="margin-top: 10px;">
             <button type="button" class="btn btn--primary btn--ai btn--block" id="btnRunLabRecord" style="width: 100%; padding: 10px 14px; font-size: 0.95rem; font-weight: 700; border-radius: var(--radius-md); height: 40px;">
-              Generate Full Lab Record
+              Generate lab record
             </button>
           </div>
         </div> <!-- end of recordConfigContent -->
@@ -2027,35 +2023,26 @@
         <!-- View 2: Generated Document & Print Preview -->
         <div id="recordResultView" style="display: none;">
           
-          <!-- Sticky Action Toolbar -->
-          <div class="record-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <button type="button" class="btn btn--primary btn--sm" id="btnPrintRecord" title="Print or Save as PDF formatted for standard A4 sheet">
-                Print / Save as PDF
+          <!-- Action Toolbar (simple) -->
+          <div class="record-toolbar ai-result-toolbar">
+            <div class="ai-result-toolbar__main">
+              <button type="button" class="btn btn--primary btn--sm" id="btnPrintRecord" title="Print or save as PDF (A4)">
+                <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg><span>Print / PDF</span>
               </button>
-              <button type="button" class="btn btn--outline btn--sm" id="btnCopyRecordMd" title="Copy raw Markdown">
-                Copy Markdown
-              </button>
-              <button type="button" class="btn btn--outline btn--sm" id="btnCopyRecordRich" title="Copy formatted text to paste into Word or Docs">
-                Copy for Word / Docs
-              </button>
-              <button type="button" class="btn btn--ghost btn--sm" id="btnDownloadRecordMd" title="Download markdown file">
-                Download .md
-              </button>
+              <button type="button" class="btn btn--outline btn--sm" id="btnCopyRecordRich" title="Copy formatted text to paste into Word or Docs">Copy for Word</button>
+              <button type="button" class="btn btn--outline btn--sm" id="btnToggleEditSheet" title="Edit any text before printing">Edit Content</button>
             </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button type="button" class="btn btn--secondary btn--sm" id="btnReconfigureRecord">
-                Adjust Sections
-              </button>
-            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="btnReconfigureRecord">Change sections</button>
           </div>
 
-          <!-- Interactive Report Sizing & Layout Controls Bar -->
+          <details class="ai-more-options">
+            <summary><svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg><span>Page layout &amp; more</span></summary>
+            <div class="ai-more-options__body">
           <div class="report-sizing-bar" id="reportSizingBar">
 
             <!-- Text Font Scaling -->
             <div class="sizing-control-group">
-              <span class="sizing-control-group__label">Text Size:</span>
+              <span class="sizing-control-group__label">Text</span>
               <div class="size-stepper">
                 <button type="button" class="size-stepper-btn" id="btnScaleDown" title="Decrease font size">A−</button>
                 <span class="size-stepper-value" id="scaleValueDisplay">100%</span>
@@ -2070,7 +2057,7 @@
 
             <!-- Flowchart Diagram Scaling -->
             <div class="sizing-control-group">
-              <span class="sizing-control-group__label">Flowchart:</span>
+              <span class="sizing-control-group__label">Flowchart</span>
               <div style="display: flex; gap: 4px;">
                 <button type="button" class="size-pill-btn chart-size-btn" data-chart-size="55%">Small</button>
                 <button type="button" class="size-pill-btn chart-size-btn active" data-chart-size="80%">Medium</button>
@@ -2080,20 +2067,19 @@
 
             <!-- Table Spacing -->
             <div class="sizing-control-group">
-              <span class="sizing-control-group__label">Tables:</span>
+              <span class="sizing-control-group__label">Tables</span>
               <div style="display: flex; gap: 4px;">
                 <button type="button" class="size-pill-btn table-density-btn active" data-density="normal">Standard</button>
                 <button type="button" class="size-pill-btn table-density-btn" data-density="compact">Compact</button>
               </div>
             </div>
-
-            <!-- Interactive Edit Content Mode -->
-            <div class="sizing-control-group">
-              <button type="button" class="size-pill-btn" id="btnToggleEditSheet" title="Click to edit any text directly before printing">
-                Edit Content
-              </button>
-            </div>
           </div>
+              <div class="ai-more-options__row">
+                <button type="button" class="btn btn--outline btn--sm" id="btnCopyRecordMd" title="Copy raw Markdown">Copy Markdown</button>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnDownloadRecordMd" title="Download markdown file">Download .md</button>
+              </div>
+            </div>
+          </details>
 
           <!-- Academic Sheet Preview (Target for Printing) -->
           <div class="lab-record-sheet" id="labRecordSheet">
@@ -2199,7 +2185,7 @@
             </div>
 
             <!-- Status Headlines -->
-            <h2 class="loading-title">Synthesizing University Lab Record...</h2>
+            <h2 class="loading-title">Writing your lab record...</h2>
             <div class="loading-status-pill">
               <span class="status-dot-pulse"></span>
               <span id="loadingDynamicMsg">You can share files <strong>without logging in</strong> or signing up</span>
@@ -2210,14 +2196,8 @@
         <!-- Chat Messages Feed (Expanded Full-Height Visibility) -->
         <div id="labRecordChatMessages" class="ai-chat-messages-container">
           <div class="ai-chat-bot-bubble">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-              <strong>Welcome to LabDrop AI!</strong>
-              <span class="ai-bubble-beta-badge">BETA</span>
-            </div>
-            Select your code or diagram file above and click <strong>Generate Full Lab Record</strong>, or ask any question about code, algorithms, data structures, or lab experiments below.
-            <div class="ai-chat-beta-disclaimer">
-              <em>Experimental Beta: Responses are AI-generated — always verify formulas and code before lab submission.</em>
-            </div>
+            <strong>Hi! I can write your lab record.</strong>
+            Pick a file and tap <strong>Generate</strong>, or ask me anything about your code below.
           </div>
         </div>
 
@@ -2225,11 +2205,18 @@
 
       <!-- Docked Bottom Chat Box for Lab Record -->
       <div class="lab-chat-bottom-bar" id="labRecordChatBar">
+        <div class="ai-quick-chips" data-form="labRecordChatForm" data-input="labRecordChatInput" aria-label="Quick actions">
+          <button type="button" class="chip-btn" data-prompt="Explain this code line by line in simple words.">Explain line by line</button>
+          <button type="button" class="chip-btn" data-prompt="Add short, clear comments to this code. Show the full code.">Add comments</button>
+          <button type="button" class="chip-btn" data-prompt="Find bugs or missing edge cases in this code and show how to fix them.">Find bugs</button>
+          <button type="button" class="chip-btn" data-prompt="Rewrite this code in a simpler way a beginner can follow. Show the full code.">Simplify</button>
+          <button type="button" class="chip-btn" data-prompt="Ask me 5 likely viva questions on this program with short answers.">Viva questions</button>
+        </div>
         <form id="labRecordChatForm" autocomplete="off" style="display: flex; gap: 8px; width: 100%;">
           <input type="text" id="labRecordChatInput" name="labdrop_record_chat" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-input ai-chat-input" placeholder="Ask AI a question or request a change..." required />
           <button type="submit" class="btn btn--primary ai-chat-send-btn" id="labRecordChatSubmitBtn">Send</button>
         </form>
-        <div class="ai-chat-footnote">LabDrop AI is in Beta and may make mistakes. Verify critical academic details.</div>
+        <div class="ai-chat-footnote">AI can make mistakes. Check before submitting.</div>
       </div> <!-- end of labRecordChatBar -->
     </div> <!-- end of homeTabContentLabRecord -->
 
@@ -2243,20 +2230,20 @@
             <div id="homeVivaConfigPanel" class="ai-collapsible-panel">
               <div class="ai-collapsible-header" id="homeVivaConfigHeader">
                 <div class="ai-collapsible-header-info">
-                  <span class="ai-collapsible-title">Viva & Exam Prep Options</span>
-                  <span class="ai-collapsible-badge" id="homeVivaConfigBadge">Oral Viva · Medium</span>
+                  <span class="ai-collapsible-title">Prepare for exams</span>
+                  <span class="ai-collapsible-badge" id="homeVivaConfigBadge">Viva questions · Medium</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <button type="button" class="btn btn--ai btn--sm" id="btnRunVivaCompact" style="display: none; padding: 4px 10px; font-size: 0.78rem;">Generate</button>
                   <button type="button" class="ai-collapsible-toggle-btn" id="btnToggleVivaConfig" aria-label="Toggle Viva Options">
-                    <span id="homeVivaConfigToggleText">▲ Collapse Setup</span>
+                    <span id="homeVivaConfigToggleText">Hide</span>
                   </button>
                 </div>
               </div>
               <div class="ai-collapsible-content" id="homeVivaConfigContent">
                 <!-- Compact File Selector Dropdown -->
                 <div class="record-source-bar">
-                  <label for="homeAiFileSelect" class="ai-field-label">Select File:</label>
+                  <label for="homeAiFileSelect" class="ai-field-label">File</label>
                   <div style="display: flex; gap: 8px; align-items: center;">
                     <select id="homeAiFileSelect" class="form-input ai-select-styled"></select>
                     <button type="button" class="ai-browse-btn" id="btnHomeAiUpload" title="Upload an additional file from your device">Browse</button>
@@ -2267,25 +2254,25 @@
                 <!-- Exam Mode & Dynamic Secondary Option Row -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; margin-top: 8px;">
                   <div>
-                    <label for="homeAiExamType" class="ai-field-label">Target Action / Prep:</label>
+                    <label for="homeAiExamType" class="ai-field-label">Type</label>
                     <select id="homeAiExamType" class="form-input ai-select-styled">
-                      <option value="viva">Oral Lab Viva (Voce)</option>
-                      <option value="internal_20">20 Marks Internal Test</option>
-                      <option value="semester_100">100 Marks Semester Paper</option>
-                      <option value="rapid_fire">Rapid-Fire Flashcards</option>
-                      <option value="summarize">Summarize Content</option>
+                      <option value="viva">Viva questions</option>
+                      <option value="internal_20">20-mark internal test</option>
+                      <option value="semester_100">100-mark semester paper</option>
+                      <option value="rapid_fire">Quick flashcards</option>
+                      <option value="summarize">Summary</option>
                     </select>
                   </div>
 
                   <!-- Dynamic Secondary Option: Difficulty Level OR Summary Length -->
                   <div id="homeAiSecondaryContainer">
-                    <label id="homeAiSecondaryLabel" for="homeAiSecondaryOption" class="ai-field-label">Difficulty Level:</label>
+                    <label id="homeAiSecondaryLabel" for="homeAiSecondaryOption" class="ai-field-label">Difficulty</label>
                     <div style="display: flex; gap: 6px; align-items: center;">
                       <select id="homeAiSecondaryOption" class="form-input ai-select-styled">
-                        <option value="easy">Easy (Fundamentals)</option>
-                        <option value="medium" selected>Medium (Lab Standard)</option>
-                        <option value="hard">Hard (Advanced Traps)</option>
-                        <option value="extreme">Extreme (Compiler & Internals)</option>
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                        <option value="extreme">Expert</option>
                       </select>
                       <input type="number" id="homeAiCustomLines" class="form-input" min="1" max="500" value="15" placeholder="Lines..." title="Number of summary lines" style="width: 65px; font-size: 0.84rem; padding: 6px 8px; height: 38px; border-radius: var(--radius-sm); display: none;" />
                     </div>
@@ -2295,7 +2282,7 @@
                 <!-- Primary Generate Button -->
                 <div style="margin-top: 10px;">
                   <button class="btn btn--primary btn--ai btn--block" id="homeBtnRunViva" style="width: 100%; padding: 10px 14px; font-size: 0.95rem; font-weight: 700; border-radius: var(--radius-md); height: 40px;">
-                    Generate Exam & Viva Prep
+                    Generate
                   </button>
                 </div>
               </div>
@@ -2384,7 +2371,7 @@
                 </div>
 
                 <!-- Status Headlines -->
-                <h2 class="loading-title" id="homeAiLoadingTitle">Synthesizing Academic Intelligence...</h2>
+                <h2 class="loading-title" id="homeAiLoadingTitle">Preparing your questions...</h2>
                 <div class="loading-status-pill">
                   <span class="status-dot-pulse"></span>
                   <span id="homeAiLoadingDynamicMsg">You can share files <strong>without logging in</strong> or signing up</span>
@@ -2395,7 +2382,7 @@
             <!-- Viva Result Output -->
             <div id="homeVivaResult" style="display: none; margin-top: 4px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                <span id="homeVivaBadge" style="font-size: 0.75rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #B45309; padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(245, 158, 11, 0.25);">Oral Viva · Medium</span>
+                <span id="homeVivaBadge" style="font-size: 0.75rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #B45309; padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(245, 158, 11, 0.25);">Viva questions · Medium</span>
                 <div style="display: flex; gap: 8px;">
                   <button class="btn btn--outline btn--sm" id="homeBtnRegenViva">Regenerate</button>
                   <button class="btn btn--outline btn--sm" id="homeBtnCopyViva">Copy Output</button>
@@ -2407,14 +2394,8 @@
             <!-- Messages Feed (Spacious Chat Container) -->
             <div id="homeVivaChatMessages" class="ai-chat-messages-container">
               <div class="ai-chat-bot-bubble">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-                  <strong>Welcome to LabDrop Viva &amp; Exam Prep!</strong>
-                  <span class="ai-bubble-beta-badge">BETA</span>
-                </div>
-                Select your study, code, or diagram file above and click <strong>Generate Exam &amp; Viva Prep</strong>, or chat below with AI to get oral viva drills, rapid-fire questions, and concept explanations.
-                <div class="ai-chat-beta-disclaimer">
-                  <em>Experimental Beta: AI answers may contain inaccuracies. Cross-reference with standard textbooks.</em>
-                </div>
+                <strong>Get ready for your viva or exam.</strong>
+                Pick a file, choose a type and tap <strong>Generate</strong>, or ask a question below.
               </div>
             </div>
 
@@ -2423,11 +2404,17 @@
           <!-- Docked Bottom Chat Box -->
           <div id="homeVivaChatBottomBar" class="lab-chat-bottom-bar">
             <!-- Chat Input Form -->
+            <div class="ai-quick-chips" data-form="homeVivaChatForm" data-input="homeVivaChatInput" aria-label="Quick actions">
+              <button type="button" class="chip-btn" data-prompt="Explain this topic in simple words in 5 lines.">Simple explanation</button>
+              <button type="button" class="chip-btn" data-prompt="List the most important points to remember for the exam.">Key exam points</button>
+              <button type="button" class="chip-btn" data-prompt="Ask me 5 viva questions on this, one line each, with short answers.">Ask me 5 questions</button>
+              <button type="button" class="chip-btn" data-prompt="What mistakes do students commonly make on this topic?">Common mistakes</button>
+            </div>
             <form id="homeVivaChatForm" autocomplete="off" style="display: flex; gap: 8px; width: 100%;">
               <input type="text" id="homeVivaChatInput" name="labdrop_viva_chat" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-input ai-chat-input" placeholder="Ask AI a question or request a change..." required />
               <button type="submit" class="btn btn--primary ai-chat-send-btn" id="homeVivaChatSubmitBtn">Send</button>
             </form>
-            <div class="ai-chat-footnote">LabDrop AI is in Beta and may make mistakes. Verify critical academic details.</div>
+            <div class="ai-chat-footnote">AI can make mistakes. Check before submitting.</div>
           </div>
 
         </div> <!-- end of homeTabContentViva -->
@@ -2444,20 +2431,20 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
                   </div>
                   <div>
-                    <h4 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--color-text, #111);">Interactive Viva Voce Drill</h4>
-                    <p style="margin: 2px 0 0; font-size: 0.82rem; color: var(--color-text-secondary, #6b7280);">1-on-1 AI examiner simulation. Answer 5 questions one by one, get graded 1-10 with detailed critiques &amp; model answers.</p>
+                    <h4 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--color-text, #111);">Practice your viva</h4>
+                    <p style="margin: 2px 0 0; font-size: 0.82rem; color: var(--color-text-secondary, #6b7280);">Answer 5 questions and get a score out of 10.</p>
                   </div>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 6px;">
-                  <label for="drillTopicInput" style="font-size: 0.82rem; font-weight: 700; color: var(--color-text, #111);">Topic or Subject:</label>
+                  <label for="drillTopicInput" style="font-size: 0.82rem; font-weight: 700; color: var(--color-text, #111);">Topic</label>
                   <input type="text" id="drillTopicInput" class="form-input" placeholder="e.g. Bubble Sort, Dijkstra's Algorithm, Operating Systems..." style="width: 100%; box-sizing: border-box; height: 40px; font-size: 0.9rem;" />
-                  <span style="font-size: 0.75rem; color: var(--color-text-secondary, #6b7280);">Tip: Leave empty to automatically use your selected lab file.</span>
+                  <span style="font-size: 0.75rem; color: var(--color-text-secondary, #6b7280);">Leave empty to use your selected file.</span>
                 </div>
 
                 <button type="button" class="btn btn--primary btn--ai" id="drillStartBtn" style="padding: 12px 20px; font-weight: 700; font-size: 0.95rem; justify-content: center; width: 100%; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4.5c1.62-1.63 5-2 5-2"></path><path d="M12 15v5s3.03-.55 4.5-2c1.63-1.62 2-5 2-5"></path></svg>
-                  <span>Start 5-Question Viva Drill</span>
+                  <span>Start practice</span>
                 </button>
               </div>
 
@@ -2567,9 +2554,10 @@
   <!-- Core App Scripts (Non-blocking & Deferred) -->
   <script src="/js/dialogs.js?v=1.8" defer></script>
   <script src="/js/bg.js?v=2.5" defer></script>
-  <script src="/js/main.js?v=10.7" defer></script>
-  <script src="/js/ai-upgrades.js?v=1.2" defer></script>
-  <script src="/js/guides.js?v=1.2" defer></script>
+  <script src="/js/main.js?v=11.2" defer></script>
+  <script src="/js/ai-upgrades.js?v=1.5" defer></script>
+  <script src="/js/ai-panel.js?v=1" defer></script>
+  <script src="/js/guides.js?v=1.3" defer></script>
   
 </body>
 </html>

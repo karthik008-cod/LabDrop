@@ -8,6 +8,91 @@ const https = require('https');
 const path = require('path');
 const { heuristicClassifyPack } = require('./hub-health');
 
+// Shared writing style for every LabDrop AI answer: students read these on phones and say them in vivas.
+const PLAIN_STYLE_RULES = `WRITING STYLE (IMPORTANT):
+- Write in simple, clear English that a college student can understand and say aloud in a viva.
+- Short sentences. Get to the point. No filler, no hype words (avoid: "publication-grade", "robust", "seamless", "comprehensive", "leverage", "paradigm").
+- Be accurate: describe only what the given file really contains. Never invent features, inputs or outputs.
+- Always wrap code in backticks: inline code, variable names, functions and single lines like \`int main()\` or \`f *= i\` go in single backticks; several lines go in a fenced code block with a language tag.
+- When explaining code line by line, use a list where each item starts with the code line in backticks, then a dash and its meaning, e.g. "- \`int n = 5;\` - stores the number 5 in n.".`;
+
+// How to read an attached PDF / image. Used by every action so PDFs get the same careful treatment.
+const DOCUMENT_RULES = `READING THE ATTACHED DOCUMENT (PDF / image):
+- You get the document itself and, when it has a text layer, its extracted text. Use both. If the extracted text is empty, it is a scan or photo: read everything from the page images.
+- First decide what kind of document it is, then answer in the way that fits it:
+  1. Program listing (code printed in the PDF): treat that code as the student's program.
+  2. Lab manual / experiment sheet (aim, problem statement, maybe no code): answer for that exact experiment. If it asks for a program and none is given, write a correct, simple program in the language it asks for.
+  3. Diagrams (UML activity / sequence / use case, flowchart, ER, class, architecture, circuit): describe each diagram on its own, using only the labels actually drawn.
+  4. Theory notes / slides / textbook pages: explain the concepts in the notes, using the document's own examples and numbers.
+  5. Question paper / assignment: work on those exact questions.
+- Cover every page and every diagram, not only the first one.
+- Use the document's own terms, examples and numbers. Never add steps, features or topics that are not in it (for example, no login or logout steps unless they are drawn).
+- Never say you cannot see or open the document.`;
+
+const crypto = require('crypto');
+const pdfPrepCache = new Map(); // sha1 -> result (same PDF is often used for several actions in a row)
+const MAX_INLINE_PDF_B64 = 18 * 1024 * 1024; // Gemini inline request limit is ~20 MB
+
+/**
+ * Prepare an uploaded PDF for the AI: extract its text layer (so backups and the fallback engine can read it too),
+ * count pages, detect scans, and decide whether the file itself can be sent inline.
+ */
+async function preparePdfForAi(pdfBase64, filename = 'document.pdf') {
+  const empty = { text: '', pages: 0, isScanned: false, sendMedia: !!pdfBase64 };
+  if (!pdfBase64 || typeof pdfBase64 !== 'string') return empty;
+  const key = crypto.createHash('sha1').update(pdfBase64).digest('hex');
+  if (pdfPrepCache.has(key)) return pdfPrepCache.get(key);
+
+  let text = '';
+  let pages = 0;
+  try {
+    const buf = Buffer.from(pdfBase64, 'base64');
+    const pdfLib = require('pdf-parse');
+    if (pdfLib && pdfLib.PDFParse) {
+      const parser = new pdfLib.PDFParse({ data: buf });
+      try {
+        const r = await parser.getText();
+        text = (r && r.text) || '';
+        pages = (r && (r.total || (r.pages && r.pages.length))) || 0;
+      } finally {
+        await parser.destroy();
+      }
+    } else if (typeof pdfLib === 'function') {
+      const r = await pdfLib(buf);
+      text = (r && r.text) || '';
+      pages = (r && r.numpages) || 0;
+    }
+  } catch (err) {
+    console.warn(`[LabDrop AI] PDF text extraction failed for ${filename}: ${err.message}`);
+  }
+
+  const clean = text
+    .replace(/\n*-- \d+ of \d+ --\n*/g, '\n\n')   // page markers
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const isScanned = clean.length < 80 * Math.max(1, pages);
+  const result = {
+    text: clean
+      ? `[Extracted text of ${filename}${pages ? `, ${pages} page${pages > 1 ? 's' : ''}` : ''}]\n${clean.slice(0, 60000)}`
+      : `[${filename}: ${pages || 'some'} page(s), no text layer (scanned or image-only). Read it from the attached pages.]`,
+    pages,
+    isScanned,
+    sendMedia: pdfBase64.length <= MAX_INLINE_PDF_B64
+  };
+  if (pdfPrepCache.size > 30) pdfPrepCache.delete(pdfPrepCache.keys().next().value);
+  pdfPrepCache.set(key, result);
+  return result;
+}
+
+/** True when a file's (extracted) content suggests diagrams, or it has almost no text (scans, drawings). */
+function looksLikeDiagramDoc(text = '', isImage = false) {
+  if (isImage) return true;
+  const t = String(text || '');
+  if (/no text layer/i.test(t)) return true;
+  return /activity diagram|sequence diagram|use[- ]case diagram|class diagram|state (machine|diagram)|er diagram|entity[- ]relationship|flow ?chart|data flow diagram|\bdfd\b|architecture diagram|\buml\b|swimlane/i.test(t);
+}
+
 const GEMINI_MODELS = [
   'gemini-3.1-flash-lite',
   'gemini-3.1-flash-lite-preview',
@@ -169,9 +254,12 @@ function stripAiAds(text, allowEmojis = false) {
     // Strictly strip emojis and pictograms unless explicitly requested by user
     // Preserves all technical letters, numbers, punctuation, arrows (→, ←, ↔), and math symbols
     cleaned = cleaned
-      .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
-      .replace(/[ \t]{2,}/g, ' ')
-      .replace(/\n[ \t]+/g, '\n')
+      .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '');
+    // Tidy spaces in prose only: fenced code blocks must keep their indentation (Python breaks without it)
+    cleaned = cleaned
+      .split(/(```[\s\S]*?```)/g)
+      .map((part, i) => (i % 2 === 1 ? part : part.replace(/[ \t]{2,}/g, ' ').replace(/\n[ \t]+/g, '\n')))
+      .join('')
       .replace(/#+\s+(?=[#\n])/g, '')
       .trim();
   }
@@ -250,10 +338,10 @@ function streamSingleGeminiModel(model, bodyString, apiKey, onChunk, onDone, onE
               const parsed = JSON.parse(errData);
               const err = new Error(parsed.error?.message || `Gemini stream error (HTTP ${res.statusCode})`);
               err.statusCode = res.statusCode;
-              onError(err); reject(err);
+              reject(err); // caller tries the next model
             } catch (e) {
               const err = new Error(`Gemini stream error (HTTP ${res.statusCode})`);
-              onError(err); reject(err);
+              reject(err); // caller tries the next model
             }
           });
           return;
@@ -285,8 +373,7 @@ function streamSingleGeminiModel(model, bodyString, apiKey, onChunk, onDone, onE
         });
 
         res.on('error', (err) => {
-          onError(err);
-          reject(err);
+          reject(err); // caller tries the next model, reports only the final failure
         });
       }
     );
@@ -294,13 +381,11 @@ function streamSingleGeminiModel(model, bodyString, apiKey, onChunk, onDone, onE
     req.on('timeout', () => {
       req.destroy();
       const err = new Error('Gemini stream request timed out');
-      onError(err);
-      reject(err);
+      reject(err); // caller tries the next model, reports only the final failure
     });
 
     req.on('error', (err) => {
-      onError(err);
-      reject(err);
+      reject(err); // caller tries the next model, reports only the final failure
     });
 
     req.write(bodyString);
@@ -473,6 +558,70 @@ async function callGemini(contents, systemInstruction = '', maxTokens = 3000, op
   throw lastError || new Error('All Gemini models failed to respond.');
 }
 
+/** Read JSON from an AI reply even when it is wrapped in ``` fences, has extra text, or was cut short. */
+function parseAiJson(raw) {
+  const t = String(raw || '').replace(/```(?:json)?/gi, '').trim();
+  const a = t.indexOf('{');
+  const b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { /* salvage below */ }
+  }
+  const out = {};
+  const str = (key) => { const m = t.match(new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); return m ? m[1].replace(/\\"/g, '"') : undefined; };
+  const score = t.match(/"score"\s*:\s*(\d+)/);
+  if (score) out.score = parseInt(score[1], 10);
+  ['topic', 'feedback', 'modelAnswer'].forEach(k => { const v = str(k); if (v) out[k] = v; });
+  const qs = [...t.matchAll(/"((?:[^"\\]|\\.){12,}?\?)"/g)].map(m => m[1]);
+  if (qs.length) out.questions = qs;
+  if (Object.keys(out).length === 0) throw new Error('AI reply was not valid JSON');
+  return out;
+}
+
+/**
+ * Viva Drill: 5 questions built from the student's actual file (code, PDF, image) or a typed topic.
+ */
+async function generateDrillQuestions({ topic = '', filename = '', text = '', pdfBase64 = null, imageBase64 = null, mimeType = null }) {
+  const mediaParts = [];
+  if (pdfBase64) mediaParts.push({ inlineData: { mimeType: 'application/pdf', data: pdfBase64 } });
+  else if (imageBase64) mediaParts.push({ inlineData: { mimeType: mimeType || 'image/png', data: imageBase64 } });
+  const hasDoc = mediaParts.length > 0 || /\.pdf$/i.test(filename);
+  const body = String(text || '').replace(/^\[Attached [^\]]*\]$/, '').trim();
+
+  const systemPrompt = `You are a fair university viva examiner. Ask exactly 5 short oral viva questions.
+- Every question must be about THIS material: its own concepts, code, diagrams, examples and numbers. No generic questions that would fit any lab.
+- Mix them: 2 basic (what / define), 2 understanding (why / how / difference), 1 applied (trace this, what if, find the issue).
+- One sentence each, the way an examiner speaks.
+${hasDoc ? DOCUMENT_RULES + '\n' : ''}Reply with valid JSON only: { "topic": "<short topic name>", "questions": ["...", "...", "...", "...", "..."] }`;
+
+  const userPrompt = `${topic ? `Topic chosen by the student: ${topic}\n` : ''}${filename ? `File: ${filename}\n` : ''}${body ? `\nCONTENT:\n\`\`\`\n${body.slice(0, 20000)}\n\`\`\`` : (hasDoc ? '\nThe document is attached.' : '')}`;
+
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await callAi(userPrompt, systemPrompt, 2048, mediaParts);
+      const parsed = parseAiJson(raw);
+      const questions = (parsed.questions || []).map(q => String(q).trim()).filter(Boolean).slice(0, 5);
+      if (questions.length < 3) throw new Error('Too few drill questions generated');
+      return Object.assign(questions, { topic: parsed.topic || topic || filename });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+/** Grade one viva answer against the question and (short) document context. */
+async function gradeDrillAnswer({ question, answer, context = '' }) {
+  const prompt = `Question: ${question}
+Student's answer: ${answer}
+${context ? `\nWhat the student's file covers (for reference):\n${context.slice(0, 4000)}\n` : ''}
+Grade it like a fair viva examiner. Give credit for correct ideas in simple words; do not demand textbook wording.
+Respond with JSON only:
+{ "score": <1-10>, "feedback": "<1-2 short sentences: what was right, what was missing>", "modelAnswer": "<2-3 sentences a student could say>" }`;
+  const raw = await callAi(prompt, 'You are a fair, encouraging CS viva examiner. Respond with JSON only. ' + PLAIN_STYLE_RULES, 1024);
+  return parseAiJson(raw);
+}
+
 /**
  * Multi-Provider AI Caller with automatic failover (Gemini primary, Pollinations backup)
  * Accepts optional mediaParts (e.g. inlineData for PDF or Image base64)
@@ -512,6 +661,21 @@ async function callAi(prompt, systemInstruction = '', maxTokens = 3000, mediaPar
  * Extracts language, theoretical concepts, algorithmic steps, test cases, and execution outputs
  * Supports dynamic content sizes: 'brief' (1-page), 'standard' (college level), 'detailed' (in-depth thesis)
  */
+// Compile/run commands per language for the template procedure section.
+function getRunCommands(lang, filename = 'program', strict = false) {
+  const base = String(filename || 'program').replace(/\.[^.]+$/, '');
+  switch (lang) {
+    case 'C': return { compile: `gcc ${strict ? '-Wall -Wextra ' : '-Wall '}${filename} -o app`, run: './app' };
+    case 'C++': return { compile: `g++ ${strict ? '-Wall -Wextra ' : '-Wall '}${filename} -o app`, run: './app' };
+    case 'Java': return { compile: `javac ${filename}`, run: `java ${base}` };
+    case 'Python': return { compile: '', run: `python ${filename}` };
+    case 'JavaScript': return { compile: '', run: `node ${filename}` };
+    case 'SQL': return { compile: '', run: `mysql -u root -p < ${filename}` };
+    case 'HTML/Web': return { compile: '', run: `Open ${filename} in a web browser` };
+    default: return { compile: '', run: filename };
+  }
+}
+
 function analyzeCodeSemantics(code, filename = '', contentSize = 'standard') {
   const lower = (code + ' ' + filename).toLowerCase();
   const ext = filename.split('.').pop().toLowerCase();
@@ -1150,16 +1314,17 @@ function buildAllSectionVariants(codeContent, filename) {
         variants.procedure[sz] = `1. **System Boundary Identification:** Identify primary actors, triggers, external services, and system scope.\n2. **Node Specification:** Map initial state node, action states, and swimlane partitions.\n3. **Decision & Guard Formulation:** Define mutually exclusive Boolean guard conditions at all decision diamonds.\n4. **Concurrency Modeling:** Introduce balanced fork and join synchronization bars for parallel pathways.\n5. **Exception Handling:** Route alternative and failure conditions safely to rollback handlers.\n6. **Verification Trace:** Validate end-to-end traversal from Initial Node to Activity Final Node.`;
       }
     } else if (sz === 'brief') {
-      variants.procedure[sz] = `1. **Compile:** \`gcc ${filename} -o app\`\n2. **Run:** \`./app\` and verify output.`;
+      const cmds = getRunCommands(lang, filename, true);
+      variants.procedure[sz] = cmds.compile
+        ? `1. **Compile:** \`${cmds.compile}\`\n2. **Run:** \`${cmds.run}\` and verify output.`
+        : `1. **Run:** \`${cmds.run}\` and verify output.`;
     } else if (sz === 'detailed') {
-      variants.procedure[sz] = `1. **Authoring Source Code:** Create \`${filename}\` in the project directory.\n2. **Syntax & Header Integrity:** Check header inclusions and balance braces.\n3. **Compilation with Strict Flags:**\n   \`\`\`bash\n   gcc -Wall -Wextra -O2 ${filename} -o app\n   \`\`\`\n4. **Memory Verification:** Check for memory leaks with Valgrind:\n   \`\`\`bash\n   valgrind --leak-check=full ./app\n   \`\`\`\n5. **Execution:** Launch the binary executable in the terminal:\n   \`\`\`bash\n   ./app\n   \`\`\`\n6. **Assertion Verification:** Feed edge-case inputs and verify return codes.`;
+      const cmds = getRunCommands(lang, filename, true);
+      variants.procedure[sz] = `1. **Authoring Source Code:** Create \`${filename}\` in the project directory.\n2. **Syntax Check:** Check imports/headers and balance braces.\n3. **${cmds.compile ? 'Compilation' : 'Preparation'}:**\n   \`\`\`bash\n   ${cmds.compile || '# no separate compile step for ' + lang}\n   \`\`\`\n4. **Execution:** Run the program in the terminal:\n   \`\`\`bash\n   ${cmds.run}\n   \`\`\`\n5. **Verification:** Feed normal and edge-case inputs and compare with expected values.`;
     } else {
-      let compCmd = `gcc -Wall ${filename} -o app`;
-      let runCmd = `./app`;
-      if (lang === 'C++') compCmd = `g++ -Wall ${filename} -o app`;
-      else if (lang === 'Java') { compCmd = `javac ${filename}`; runCmd = `java ${filename.replace('.java', '')}`; }
-      else if (lang === 'Python') { compCmd = `python ${filename}`; runCmd = `python ${filename}`; }
-      else { compCmd = `node ${filename}`; runCmd = `node ${filename}`; }
+      const cmds = getRunCommands(lang, filename, false);
+      const compCmd = cmds.compile || `# no separate compile step for ${lang}`;
+      const runCmd = cmds.run;
       variants.procedure[sz] = `1. **Writing the Source Code:** Create a file named \`${filename}\` using any standard text editor or IDE.\n2. **Code Integrity Check:** Verify that all brackets, semicolons, and necessary library headers are correctly placed.\n3. **Compilation:** Open the terminal console and compile the source code:\n   \`\`\`bash\n   ${compCmd}\n   \`\`\`\n4. **Execution:** Run the compiled binary executable or script:\n   \`\`\`bash\n   ${runCmd}\n   \`\`\`\n5. **Verification:** Supply test inputs and compare the console output against expected theoretical values.`;
     }
 
@@ -1261,11 +1426,11 @@ function parseSectionsFromAiMarkdown(rawMarkdown = '', selectedSections = [], fa
     if (!variants[k]) variants[k] = { brief: '', standard: '', detailed: '' };
     if (extractedSections[k] && extractedSections[k].length > 10) {
       const realContent = extractedSections[k];
+      // Canned templates can contradict the student's real program (e.g. invented "Enter number:" output),
+      // so every size uses the AI's text whenever the AI wrote that section.
       variants[k].standard = realContent;
       variants[k].detailed = realContent;
-      if (!variants[k].brief || variants[k].brief.length < 20) {
-        variants[k].brief = realContent;
-      }
+      variants[k].brief = realContent;
     }
   });
 
@@ -1563,79 +1728,41 @@ async function generateExamPrep({
     }
   });
 
-  const hasMultimodalOrDiagrams = mediaParts.length > 0 || filesData.some(f => 
-    f.isPdf || f.isImage || (f.name && f.name.toLowerCase().endsWith('.pdf')) ||
-    (f.content && /activity diagram|flowchart|uml|architecture|sequence diagram|use case|state machine|system workflow/i.test(f.content))
-  );
+  // Diagram-specific instructions only when the files really contain diagrams (or are scans/images we cannot check)
+  const hasMultimodalOrDiagrams = filesData.some(f => looksLikeDiagramDoc(f.content, !!(f.isImage || f.imageBase64)));
+  const hasDocuments = mediaParts.length > 0 || filesData.some(f => f.isPdf || f.isImage);
 
-  const systemInstruction = `You are a distinguished University Professor and Chief Academic Examiner.
-You are evaluating student submissions across computer science, engineering, and IT subjects (e.g. Operating Systems, Computer Networks, Data Structures, Software Engineering, Electronics, Programming, System Architecture, etc.).
+  const systemInstruction = `You are LabDrop AI, an experienced university examiner who helps students prepare for lab vivas and exams in computer science, IT and engineering.
 
-STRICT EMOJI POLICY:
-Do NOT use ANY emojis or pictograms in your response under any circumstances unless explicitly requested by the student. Keep all markdown headings, titles, bullet points, numbers, explanations, and diagrams 100% free of emojis (no decorative icons or emojis whatsoever).
-
-CRITICAL MULTI-PAGE & MULTI-DIAGRAM DIRECTIVES:
-1. Base all questions, answers, elevator pitches, and summaries STRICTLY on the actual technical topics and content in the provided files.
-2. If the document contains diagrams (such as UML Activity Diagrams, Flowcharts, Architecture, etc.) across multiple pages:
-   - YOU MUST EXAMINE EVERY SINGLE PAGE FROM PAGE 1 TO THE VERY LAST PAGE.
-   - YOU MUST COUNT AND IDENTIFY EVERY SEPARATE SYSTEM AND EVERY DIAGRAM.
-   - YOU MUST PROVIDE AN EXHAUSTIVE, INDIVIDUAL BREAKDOWN FOR EVERY SINGLE SYSTEM (e.g. System 1, System 2, System 3, System 4, System 5).
-   - NEVER STOP AFTER DESCRIBING ONLY THE FIRST SYSTEM. Describing only 1 system when 5 systems are present is strictly forbidden and considered a complete failure.
-   - EVEN IF THE DIAGRAMS LOOK SIMILAR OR FOLLOW THE SAME PATTERN, EACH ONE IS A DIFFERENT SYSTEM AND MUST BE DESCRIBED SEPARATELY WITH ITS OWN TITLE AND FULL DETAILS.
-3. If the document is about Computer Networks, ask questions SPECIFIC to that networking material.
-4. If the document is about Operating Systems, ask questions SPECIFIC to operating systems.
-5. NEVER substitute generic or unrelated C calculator questions unless the file is literally a calculator program.
-6. MANDATORY COMPLETENESS CHECK: Before finishing your response, count how many distinct systems/diagrams you described. If the document has N systems and you described fewer than N, GO BACK and describe the missing ones. Your response is INCOMPLETE until every system is covered.
-7. AUTHENTIC REAL UNICODE ARROWS & SYMBOLS (NO LATEX):
-   - NEVER output LaTeX math notation or dollar signs (e.g. NEVER write $\rightarrow$, \rightarrow, $\Rightarrow$, $\leq$, etc.).
-   - ALWAYS output clean, real Unicode symbols directly: →, ←, ↔, ⇒, ⇐, ⇔, ≥, ≤, ≠, ±, ×, ÷, •, …, etc.
-Format strictly in clean, beautiful GitHub Markdown with bold headings and code snippets where relevant.`;
+RULES:
+1. Base every question, answer and summary STRICTLY on the provided files: their topics, terms, examples and numbers. Never drift to generic or unrelated material.
+2. If the files contain several diagrams or systems, cover every one of them, each under its own heading. Never stop after the first.
+3. No emojis. Use real Unicode symbols (→, ⇒, ≤, ≥, ≠, ×) instead of LaTeX.
+4. Format in clean GitHub Markdown with bold headings and code snippets where relevant.
+${hasDocuments ? '\n' + DOCUMENT_RULES + '\n' : ''}
+${PLAIN_STYLE_RULES}
+- Spoken viva answers: 1-3 short sentences each, in words a student would really say.`;
 
   let prompt = '';
   if (examType === 'summarize') {
     const linesTarget = lengthType === 'short' ? 8 : lengthType === 'large' ? 60 : lengthType === 'custom' ? customLines : 25;
-    prompt = `Generate a rigorous, high-yield academic and technical summary of the provided document(s).
+    prompt = `Write a clear revision summary of the provided document(s) for a student.
+Target length: about ${linesTarget} lines${hasMultimodalOrDiagrams ? ' (diagram documents may go longer so that every diagram is covered)' : ''}.
 
-${hasMultimodalOrDiagrams ? `CRITICAL MANDATORY REQUIREMENT FOR MULTI-PAGE & MULTI-SYSTEM DIAGRAMS:
-1. INSPECT EVERY SINGLE PAGE: This document contains visual diagrams across multiple pages (e.g. 5 distinct Activity Diagrams of 5 different systems across 5 pages). You MUST inspect ALL pages from Page 1 to the final page.
-2. ENUMERATE AND DESCRIBE ALL SYSTEMS: Count every distinct system or diagram in the file.
-3. PROVIDE A DEDICATED, COMPLETE SECTION FOR EVERY SYSTEM: Under "### Comprehensive Diagram & System Breakdown", you MUST generate a separate, numbered breakdown subsection for EVERY SINGLE SYSTEM found in the document without exception (e.g. System 1 of N, System 2 of N, System 3 of N, System 4 of N, System 5 of N):
-   #### System 1 of N: [Exact System Name from Diagram] (Page 1)
-   - **Domain & Core Objective:** [What this specific system does]
-   - **Initial Trigger & Starting Node:** [Initial stimulus or start event]
-   - **Step-by-Step Activity Flow:** [Chronological sequence of actions and activities]
-   - **Decision Diamonds & Guard Conditions:** [List all decision nodes and explicit bracketed guards like [Valid] vs [Invalid]]
-   - **Concurrent / Fork-Join Parallel Operations:** [Parallel branches executed between Fork and Join bars]
-   - **Exception Paths & Rollback States:** [Error handling, cancellation, timeouts, safe abort states]
-   - **Terminal State:** [Activity Final Node / outcome]
-
-   #### System 2 of N: [Exact System Name from Diagram] (Page 2)
-   [Provide the exact same exhaustive breakdown for System 2]
-
-   #### System 3 of N: [Exact System Name from Diagram] (Page 3)
-   [Provide the exact same exhaustive breakdown for System 3]
-
-   #### System 4 of N: [Exact System Name from Diagram] (Page 4)
-   [Provide the exact same exhaustive breakdown for System 4]
-
-   #### System 5 of N: [Exact System Name from Diagram] (Page 5)
-   [Provide the exact same exhaustive breakdown for System 5]
-
-4. STRICT COMPLETENESS RULE: It is an absolute failure to describe only the first system and omit systems 2, 3, 4, 5. Do NOT summarize them together. Every single system must be described in full detail under its own header!
-5. DO NOT shorten or compress the systems to fit a small line count. Provide thorough, publication-grade academic analysis for all systems.` : `Target Length: Approximately ${linesTarget} lines of concise, high-yield technical points.`}
-
-DOCUMENT TEXT REFERENCE:
+DOCUMENT(S):
 ${filesText}
 
-STRUCTURE:
-# Academic Technical Summary & System Architecture Breakdown
-**Source Document(s):** ${filesData.map(f => f.name).join(', ')}
-
-### Core Topic, Architecture & Document Scope
-### Comprehensive Diagram & System Breakdown (Page-by-Page / System-by-System)
-### Key Entities, Decision Logic & State Transitions
-### Important Technical Insights & Engineering Takeaways
-### Quick-Revision Summary Points`;
+STRUCTURE (skip a section if the document has nothing for it):
+# Summary: <topic of the document>
+**Source:** ${filesData.map(f => f.name).join(', ')}
+### What it is about
+2-3 lines.
+### Key points
+Bullets grouped by the document's own sections or topics. Keep its definitions, formulas, examples and numbers.
+${hasMultimodalOrDiagrams ? `### Diagrams
+For EACH diagram, in page order: "#### Diagram N: <exact title> (Page N)" then 3-6 bullets: purpose, start, main steps in order, decisions with their guard conditions, parallel (fork/join) parts, end. Use only the labels drawn.
+` : ''}### Remember for the exam
+5-8 one-line points (definitions, formulas, differences, common traps).`;
   } else if (examType === 'internal_20') {
     prompt = `Generate a formal 20-Mark University Internal Exam Question Paper with Model Answers based on:
 ${filesText}
@@ -1684,8 +1811,8 @@ ${filesText}
 ${difficultyInstruction}
 
 ${hasMultimodalOrDiagrams ? `CRITICAL MULTI-SYSTEM DIRECTIVE:
-1. The document contains multiple systems/diagrams across pages (e.g. 5 activity diagrams of different systems across 5 pages).
-2. The 60-Second Elevator Pitch MUST explicitly name and summarize ALL distinct systems depicted across the pages.
+1. The document contains diagrams. Find every distinct diagram/system across all pages.
+2. The 60-Second Elevator Pitch MUST name and summarize ALL of them.
 3. The Viva Questions MUST formulate questions spanning across ALL the distinct systems (e.g., Question 1 on System 1, Question 2 on System 2, Question 3 on System 3, Question 4 on System 4, Question 5 on System 5), focusing on decision logic, guard conditions, concurrency, and exceptions for each.` : 'CRITICAL DIRECTIVE: If the document contains diagrams (such as Activity Diagrams, Architecture, or Flowcharts), formulate viva questions specifically on the diagram mechanisms, decision diamonds, guard conditions, swimlanes, and concurrency.'}
 
 Include:
@@ -1695,9 +1822,9 @@ Include:
 ### 1. 60-Second Elevator Pitch
 (Provide a crisp 60-second explanation that a student can speak confidently when the examiner asks: "What is this topic / assignment / experiment about?")
 
-### 2. Top Viva Questions & Spoken Answers (Across All Systems)
+### 2. Top Viva Questions & Spoken Answers${hasMultimodalOrDiagrams ? ' (Across All Diagrams)' : ''}
 (For each question include:
-- **Examiner Question** (referencing specific system/diagram)
+- **Examiner Question** (about a specific part of the file${hasMultimodalOrDiagrams ? ': name the diagram' : ''})
 - **How to Speak the Answer** (Exact professional words to speak)
 - **Examiner Trap / Follow-up** (What the examiner might counter-ask to test depth))
 
@@ -2214,15 +2341,16 @@ async function chatWithFiles(userQuery, filesContext, conversationHistory = [], 
   const hasVisualMedia = Array.isArray(mediaParts) && mediaParts.length > 0;
   const isEmojiRequested = /emoji|emoticon|smileys|use emojis|with emojis|add emojis/i.test(userQuery);
 
-  const systemInstruction = `You are LabDrop AI, a distinguished computer science professor and software engineering examiner.
-You have access to the complete context of the student's transferred lab files, generated lab reports, and visual multimodal file attachments (including multi-page PDFs containing software engineering diagrams).
+  const systemInstruction = `You are LabDrop AI, a friendly lab tutor for college students.
+You have access to the student's lab files, any generated lab record, and attached documents (PDFs, images).
+${hasVisualMedia ? '\n' + DOCUMENT_RULES + '\n' : ''}
 
 STRICT EMOJI POLICY:
 ${isEmojiRequested ? 'The student explicitly requested emojis. You may include relevant emojis.' : 'Do NOT use ANY emojis or pictograms in your response under any circumstances unless explicitly requested by the student. Keep all markdown headings, titles, bullet points, numbers, explanations, and diagram analyses 100% free of emojis (no decorative icons or emojis whatsoever).'}
 
 CRITICAL DIRECTIVES:
 1. MULTIPLE SOFTWARE ENGINEERING DIAGRAMS (UML Activity, Sequence, Architecture, Flowcharts, State Machine, ER Models):
-   - When the student's file contains MULTIPLE DIAGRAMS across pages or sections, and the student asks to "prepare different descriptions for each diagram", "describe each diagram separately", "break down all diagrams", or asks about the diagrams:
+   - Only when the file really contains diagrams and the student asks about them, or asks to "prepare different descriptions for each diagram", "describe each diagram separately", "break down all diagrams", or asks about the diagrams:
    - YOU MUST EXAMINE ALL PAGES AND ALL DIAGRAMS.
    - YOU MUST ENUMERATE AND PREPARE DISTINCT, INDEPENDENT DESCRIPTIONS FOR EVERY SINGLE DIAGRAM IDENTIFIED IN THE FILE.
    - DO NOT MERGE THEM TOGETHER. DO NOT DESCRIBE ONLY THE FIRST DIAGRAM AND OMIT THE REST.
@@ -2241,7 +2369,9 @@ CRITICAL DIRECTIVES:
 3. VISUAL RIGOR:
    - Since you have visual multimodal vision of the document, inspect the actual node labels, arrows, guard conditions, and swimlane partitions directly from the image/PDF.
 4. TONE & FORMATTING:
-   - Use clean, beautiful GitHub Markdown with bold labels and clean spacing. Never output generic filler or say you cannot see diagrams.
+   - Use clean GitHub Markdown with bold labels and clean spacing. Never output generic filler or say you cannot see diagrams.
+   - Answer the question first in 1-3 sentences, then add detail only if it helps. Match the length the student asks for.
+${PLAIN_STYLE_RULES}
 5. AUTHENTIC REAL UNICODE ARROWS & SYMBOLS (NO LATEX):
    - NEVER output LaTeX math notation or dollar signs (e.g. NEVER write $\rightarrow$, \rightarrow, $\Rightarrow$, $\leq$, etc.).
    - ALWAYS use clean, real Unicode symbols directly in your text: →, ←, ↔, ⇒, ⇐, ⇔, ≥, ≤, ≠, ±, ×, ÷, •, …, etc.`;
@@ -2301,18 +2431,18 @@ async function generateLabRecord({
   // Auto mode: Try Cloud AI with fast failover, and if anything fails, use the Instant Synthesizer!
   try {
     const sectionInstructions = [];
-    if (sections.includes('aim')) sectionInstructions.push(`### AIM\nFormal academic aim.`);
+    if (sections.includes('aim')) sectionInstructions.push(`### AIM\nOne-sentence aim.`);
     if (sections.includes('requirements')) sectionInstructions.push(`### REQUIREMENTS\nHardware (RAM, CPU) and Software (OS, Compiler).`);
     if (sections.includes('apparatus')) sectionInstructions.push(`### APPARATUS\nWorkstation, Editor, Compiler, and Libraries.`);
-    if (sections.includes('description') || sections.includes('theory')) sectionInstructions.push(`### THEORY\nComprehensive principles and Big-O complexity.`);
+    if (sections.includes('description') || sections.includes('theory')) sectionInstructions.push(`### THEORY\nThe key concepts behind this program or experiment, with time complexity where it applies.`);
     if (sections.includes('algorithm')) sectionInstructions.push(`### ALGORITHM\nStep-by-step numbered steps.`);
     if (sections.includes('flowchart')) sectionInstructions.push(`### FLOWCHART\nValid \`\`\`mermaid flowchart TD ... \`\`\` block.`);
     if (sections.includes('procedure')) sectionInstructions.push(`### PROCEDURE\nExact compilation and execution terminal commands.`);
     if (sections.includes('program')) sectionInstructions.push(`### SOURCE CODE\nClean, formatted code with syntax highlighting.`);
     if (sections.includes('table')) sectionInstructions.push(`### OBSERVATION TABLE\nMarkdown table with Sl No, Test Input, Expected Output, Actual Output, Status.`);
     if (sections.includes('precautions')) sectionInstructions.push(`### PRECAUTIONS\nPractical precautions.`);
-    if (sections.includes('output')) sectionInstructions.push(`### OUTPUT\nRealistic terminal execution log.`);
-    if (sections.includes('result')) sectionInstructions.push(`### RESULT\nFormal academic conclusion statement.`);
+    if (sections.includes('output')) sectionInstructions.push(`### OUTPUT\nThe exact text this program prints for a sample run.`);
+    if (sections.includes('result')) sectionInstructions.push(`### RESULT\nOne or two sentences that answer the aim.`);
 
     let metaBlock = '';
     if (studentDetails && (studentDetails.studentName || studentDetails.rollNo || studentDetails.subject || studentDetails.expNo)) {
@@ -2333,7 +2463,7 @@ async function generateLabRecord({
 - Observation Table: 6 comprehensive test scenarios (Normal, Zero, Negative, Max Boundary, Stress).
 - Precautions: 6-7 rigorous software engineering best practices.`,
       standard: `CRITICAL CONTENT SIZE DIRECTIVE: STANDARD UNIVERSITY LAB MANUAL LEVEL
-- Standard college lab depth: balanced theory (2 paragraphs), 6-step algorithm, 4 test cases, 4-5 precautions.`
+- Standard college lab depth: theory in 2 short paragraphs, a 6-8 step algorithm, 3-4 test cases, 4 precautions.`
     };
 
     const lengthDirective = depthDirectives[contentSize] || depthDirectives.standard;
@@ -2347,41 +2477,39 @@ async function generateLabRecord({
 
     const isVisualFile = !!pdfBase64 || !!imageBase64 || (filename && filename.toLowerCase().endsWith('.pdf')) || (codeContent && codeContent.includes('[Attached Document/Diagram File:'));
 
-    const systemInstruction = `You are a distinguished University Lab Examiner and Professor. Generate a formal, publication-grade academic Lab Record in GitHub Markdown. Strictly include ONLY the requested sections. Ensure any Mermaid flowchart is valid.
+    const diagramRules = `${DOCUMENT_RULES}
 
-STRICT EMOJI POLICY:
-Do NOT use ANY emojis or pictograms anywhere in the generated Lab Record under any circumstances. Keep all headings, titles, bullet points, numbers, code, explanations, and diagram analyses 100% free of emojis (no decorative icons or emojis whatsoever).
+LAB RECORD FROM A DOCUMENT:
+- Program listing → write the record for that program (SOURCE CODE = the printed code, cleanly formatted).
+- Lab manual / experiment sheet → write the record for that experiment. If no code is given, SOURCE CODE is a correct, simple program that meets every requirement in the sheet (menu options, sizes, exact messages), and OUTPUT shows a run of it.
+- Diagrams → AIM and THEORY explain what the diagrams model. Under ALGORITHM add, for EVERY diagram, a heading "#### Diagram N: <exact title> (Page N)" and a short numbered flow: start node, each action in order, each decision with its guard conditions, any fork/join parallel parts, the end node. If no code exists, write "Not applicable (diagram-based experiment)" under SOURCE CODE and OUTPUT.
+- Theory notes → write the record for the topic of the notes. THEORY must briefly cover EVERY concept or algorithm in the notes (not only the first); the program and output may implement the notes' worked example.`;
 
-CRITICAL DIRECTIVES FOR DIAGRAMS (UML Activity Diagrams, Flowcharts, Architecture, Sequence, State Machine, ER Diagrams):
-1. MANDATORY STRUCTURED 6-STEP OPERATIONAL BREAKDOWN (BY DEFAULT LIKE IN CHATBOT):
-   - When the document or file contains diagrams, you MUST describe them by default under THEORY / DESCRIPTION and ALGORITHM using the exact structured 6-step operational breakdown sequence shown below:
-     #### Diagram [N]: [Exact System Title] Activity Diagram (Page [N])
-     Here is the operational breakdown of the [Nth] activity diagram (Page [N]), formatted in a concise 6-step sequence:
-     - **Step 1: Session Initiation (Start):** The workflow begins at the solid black Initial Node (labeled Start), triggering the launch of the [System Name] interface.
-     - **Step 2: User Authentication (Login / Authenticate):** The control token transitions to Login / Authentication, where the user enters their credentials to establish a secure session. If invalid, a decision loop returns to the login prompt; once valid, control proceeds.
-     - **Step 3: Authorization Assessment (Check User Level & Permissions):** Control moves to evaluate permissions, querying user roles and authorization level before enabling services.
-     - **Step 4: Operational Execution & Modular Feature Routing:** Control branches into domain-specific decision diamonds and feature modules:
-       [Enumerate each decision diamond and module accurately from the diagram, e.g.
-       1. Feature 1: Check Permission -> Action State
-       2. Feature 2: Check Permission -> Action State...]
-     - **Step 5: Concurrency & Synchronization (Fork & Join Bars):** [If fork/join exists, detail parallel threads. If parallel permission checks exist, detail how they evaluate concurrently.]
-     - **Step 6: Session Termination (Logout & End):** Completed operations converge into the Logout action state, safely de-allocating session tokens and terminating at the Activity Final Node (bullseye).
+    // Rules only for the sections the student picked, so the model is not tempted to add others
+    const SECTION_RULES = {
+      aim: '- AIM: one sentence, e.g. "To write a C program to find the sum of two numbers."',
+      algorithm: '- ALGORITHM: numbered steps in plain words (not code), from "Start" to "Stop".',
+      procedure: '- PROCEDURE: the real commands for this language and file name (e.g. gcc file.c -o file && ./file, g++, javac/java, python3, node). Use the given file name.',
+      program: '- SOURCE CODE: the student\'s code as given, cleanly formatted in a fenced code block with the right language tag. Do not change its logic.',
+      output: '- OUTPUT: first work out what this exact program prints. Pick realistic sample inputs, trace the code, and show the exact text it prints (same prompts, spacing and wording as its print statements). Never show output the code cannot produce.',
+      table: '- OBSERVATION TABLE: realistic inputs and the exact outputs this program gives for them' + (sections.includes('output') ? '; the first row must use the same input as OUTPUT.' : '.'),
+      flowchart: '- FLOWCHART: one valid Mermaid block starting with "flowchart TD". Short node labels. Wrap any label containing brackets, parentheses, quotes or symbols in double quotes, e.g. B["Read a, b"]. Use ([Start]) and ([Stop]) for terminals and {"..."} for decisions.',
+      result: '- RESULT: one or two sentences that answer the aim.'
+    };
+    const sectionRules = Object.keys(SECTION_RULES).filter(k => sections.includes(k)).map(k => SECTION_RULES[k]).join('\n');
 
-2. MULTI-DIAGRAM COMPLETENESS (CRITICAL MANDATE - DO NOT SKIP ANY DIAGRAM):
-   - If the file contains multiple diagrams across pages (e.g. Page 1: Library Management, Page 2: Banking Management, Page 3: Railway Reservation, Page 4: Tourism Management, Page 5: E-commerce Management):
-   - YOU MUST ENUMERATE AND DESCRIBE EVERY SINGLE DIAGRAM IN THE DOCUMENT (Diagram 1, Diagram 2, Diagram 3, Diagram 4, Diagram 5...)!
-   - Every diagram must have its own dedicated "#### Diagram [N]: [System Title] Activity Diagram (Page [N])" block with its complete 6-step breakdown.
-   - DO NOT summarize them into a single paragraph. DO NOT describe only the first diagram and omit the others. Describe EVERY diagram!
-   - NEVER substitute a generic C addition or calculator program unless the file literally contains only C addition source code.
+    const systemInstruction = `You are LabDrop AI. You write lab records the way a good student writes them in a college lab notebook: correct, neat and easy to read. Output GitHub Markdown. Write ONLY the sections listed under MANDATORY SECTIONS, in that order, using those exact "### HEADING" names. Never add other sections (the rules below also describe sections that may not be requested).
 
-3. AUTHENTIC REAL UNICODE ARROWS & SYMBOLS (NO LATEX):
-   - NEVER output LaTeX math notation or dollar signs (e.g. NEVER write $\rightarrow$, \rightarrow, $\Rightarrow$, $\leq$, etc.).
-   - ALWAYS output clean, real Unicode symbols directly: →, ←, ↔, ⇒, ⇐, ⇔, ≥, ≤, ≠, ±, ×, ÷, •, …, etc.
+${PLAIN_STYLE_RULES}
 
-4. UNIVERSITY ACADEMIC RIGOR:
-   - Adhere strictly to university laboratory observation report conventions.\n\n${lengthDirective}`;
+LAB RECORD RULES:
+${sectionRules}
+- No emojis anywhere. Use real Unicode symbols (→, ≤, ≥, ≠, ×) instead of LaTeX.
+${isVisualFile ? '\n' + diagramRules : ''}
 
-    const prompt = `# UNIVERSITY LAB RECORD GENERATOR
+${lengthDirective}`;
+
+    const prompt = `# LAB RECORD
 File: ${filename}
 ${metaBlock}
 Requested Content Size: ${contentSize.toUpperCase()}
@@ -2389,13 +2517,13 @@ Requested Content Size: ${contentSize.toUpperCase()}
 MANDATORY SECTIONS:
 ${sectionInstructions.join('\n\n')}
 
-${isVisualFile ? 'CRITICAL REQUIREMENT: Visual diagram document is attached via multimodal payload. Inspect ALL pages (Page 1, Page 2, Page 3, Page 4, Page 5...) and describe EVERY diagram in the document individually using the concise 6-step operational breakdown under THEORY and ALGORITHM.' : ''}
-CODE / FILE CONTENT:
+${isVisualFile ? 'The document is attached. Read every page, decide what kind of document it is, and write the record that fits it.' : ''}
+${isVisualFile ? 'EXTRACTED TEXT OF THE DOCUMENT (empty or partial for scans and drawings):' : 'CODE / FILE CONTENT:'}
 \`\`\`
 ${(codeContent || '').slice(0, 25000)}
 \`\`\`
 
-Generate the ${contentSize.toUpperCase()} Lab Record now:`;
+Write the lab record now. Keep it accurate to this file.`;
 
     const rawMarkdown = await callAi(prompt, systemInstruction, 8192, mediaParts);
     const cleanedMarkdown = stripAiAds(rawMarkdown, false);
@@ -2765,6 +2893,13 @@ async function remixLabFiles({ files = [], studentName = '', rollNo = '', custom
 }
 
 module.exports = {
+  PLAIN_STYLE_RULES,
+  DOCUMENT_RULES,
+  preparePdfForAi,
+  looksLikeDiagramDoc,
+  generateDrillQuestions,
+  gradeDrillAnswer,
+  parseAiJson,
   generateExamPrep,
   generateViva,
   generateFlowchart,
