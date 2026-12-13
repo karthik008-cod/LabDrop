@@ -1,8 +1,7 @@
 // ============================================================
 // LabDrop — Website Opening Launch Animation (LabDrop-Launch-Bezel-HD)
 // Plays once per browser tab session before revealing the website.
-// Skipped automatically inside the Android APK (which runs native splash)
-// and when prefers-reduced-motion is enabled.
+// Plays on every screen size. Skipped inside the Android APK (native splash).
 // ============================================================
 (function () {
   'use strict';

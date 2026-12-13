@@ -498,10 +498,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.5',
-  versionCode: 23,
+  version: '1.3.6',
+  versionCode: 24,
   minSupportedVersionCode: 1,
-  releaseNotes: 'New Lab Hub list view, Browse classes with new-post dots, and one header on every page.'
+  releaseNotes: 'New rocket and paper jet loading animations.'
 };
 
 function buildAppReleasePayload(req) {

@@ -269,7 +269,7 @@
 
   // ---- Show state ----
   function showState(state) {
-    loadingState.style.display = state === 'loading' ? 'flex' : 'none';
+    loadingState.style.display = state === 'loading' ? '' : 'none';
     errorState.classList.toggle('section--hidden', state !== 'error');
     transferView.classList.toggle('section--hidden', state !== 'transfer');
     pinState.classList.toggle('section--hidden', state !== 'pin');
@@ -1706,10 +1706,27 @@
     }
   }
 
+  function canPickSaveLocation() {
+    return Boolean(
+      (window.AndroidBridge && typeof window.AndroidBridge.downloadAtLocation === 'function') ||
+      typeof window.showSaveFilePicker === 'function'
+    );
+  }
+
+  // Where no folder picker exists, say so on the button instead of promising one
+  function syncLocationButton(canPick) {
+    if (!btnDownloadBrowse) return;
+    const title = btnDownloadBrowse.querySelector('.download-option-btn__title');
+    const sub = btnDownloadBrowse.querySelector('.download-option-btn__sub');
+    if (title) title.textContent = canPick ? 'Download at Specific Location' : 'Rename & Download';
+    if (sub) sub.textContent = canPick ? 'Browse folders & choose exact save destination' : "Folder picking isn't available here";
+  }
+
   function openDownloadModal(url, filename, btnEl) {
     if (!url || !downloadModal) return;
     const safeName = (filename || 'LabDrop_File').trim();
     pendingDownload = { url, filename: safeName, btnEl };
+    syncLocationButton(canPickSaveLocation());
 
     if (downloadModalFileName) {
       downloadModalFileName.textContent = safeName;
@@ -1819,8 +1836,8 @@
         if (downloadLocationFallbackNote) {
           const isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
           downloadLocationFallbackNote.textContent = isMobileBrowser
-            ? 'Mobile web browsers restrict websites from opening device folder pickers directly. Use the LabDrop Android App or Chrome/Edge on desktop to pick any folder—or rename the file below and download now.'
-            : 'This browser does not allow websites to open a native folder picker directly. Enable "Ask where to save files" in browser settings (or use Chrome/Edge) to pick a folder, or rename and save below.';
+            ? "Phone browsers can't pick folders. Use the LabDrop app, or save to Downloads below."
+            : "This browser can't pick folders. Rename and save to Downloads below.";
         }
         downloadLocationFallbackPanel.style.display = 'block';
         downloadFallbackNameInput.focus();

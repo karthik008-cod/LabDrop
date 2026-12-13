@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.5",
-  "versionCode": 23,
+  "version": "1.3.6",
+  "versionCode": 24,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "New Lab Hub list view, Browse classes with new-post dots, and one header on every page.",
-  "sizeBytes": 5840716,
-  "sha256": "cc511736d2b762ec1bb77ec10626e786182507fab247e318dcb3af23f789f737",
+  "releaseNotes": "New rocket and paper jet loading animations.",
+  "sizeBytes": 5844707,
+  "sha256": "89f5a307574f40b381a782b5f5c5d495f1d97b43024802fabcf9428759cff935",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

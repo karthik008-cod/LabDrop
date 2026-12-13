@@ -1667,12 +1667,29 @@
   });
 
   // ---- Direct vs Specific Location Download Modal (Consistent with Receiver UX) ----
+  function canPickSaveLocation(source) {
+    const appCanPick = source && source.type === 'url' && window.AndroidBridge &&
+      typeof window.AndroidBridge.downloadAtLocation === 'function';
+    return Boolean(appCanPick || typeof window.showSaveFilePicker === 'function');
+  }
+
+  // Where no folder picker exists, say so on the button instead of promising one
+  function syncLocationButton(canPick) {
+    const btn = $('#btnHubDlLocation');
+    if (!btn) return;
+    const title = btn.querySelector('.download-option-btn__title');
+    const sub = btn.querySelector('.download-option-btn__sub');
+    if (title) title.textContent = canPick ? 'Download at Specific Location' : 'Rename & Download';
+    if (sub) sub.textContent = canPick ? 'Browse folders & choose exact save destination' : "Folder picking isn't available here";
+  }
+
   function openDownloadModal(source, btnEl) {
     state.pendingDownload = { ...source, btnEl };
     if (hubDlFileLabel) {
       hubDlFileLabel.textContent = source.filename || 'LabDrop_File';
     }
     if (hubDlFallbackBox) hubDlFallbackBox.style.display = 'none';
+    syncLocationButton(canPickSaveLocation(source));
     openModal(downloadModal);
   }
 
@@ -1696,12 +1713,28 @@
     showToast(`Downloading ${filename || 'file'}...`);
   }
 
+  // The Android app exposes its native downloader as window.AndroidBridge
+  function getAppDownloadBridge(method) {
+    const bridge = window.AndroidBridge;
+    return bridge && typeof bridge[method] === 'function' ? bridge : null;
+  }
+
+  function absoluteDownloadUrl(url) {
+    try { return new URL(url, window.location.href).href; } catch (_) { return url; }
+  }
+
+  function downloadMimeFor(filename) {
+    return /\.zip$/i.test(filename || '') ? 'application/zip' : '';
+  }
+
   $('#btnHubDlDirect').addEventListener('click', () => {
     const dl = state.pendingDownload;
     closeModal(downloadModal);
     if (!dl) return;
-    if (dl.type === 'url' && window.AndroidDownloadBridge && typeof window.AndroidDownloadBridge.downloadDirect === 'function') {
-      window.AndroidDownloadBridge.downloadDirect(dl.url, dl.filename || 'LabDrop_File', '', '');
+    const appBridge = dl.type === 'url' ? getAppDownloadBridge('downloadDirect') : null;
+    if (appBridge) {
+      const name = dl.filename || 'LabDrop_File';
+      appBridge.downloadDirect(absoluteDownloadUrl(dl.url), name, downloadMimeFor(name), '');
       return;
     }
     triggerBlobOrUrlDownload(dl.type === 'blob' ? dl.blob : dl.url, dl.filename);
@@ -1710,9 +1743,11 @@
   $('#btnHubDlLocation').addEventListener('click', async () => {
     const dl = state.pendingDownload;
     if (!dl) return;
-    if (dl.type === 'url' && window.AndroidDownloadBridge && typeof window.AndroidDownloadBridge.downloadAtLocation === 'function') {
+    const appBridge = dl.type === 'url' ? getAppDownloadBridge('downloadAtLocation') : null;
+    if (appBridge) {
       closeModal(downloadModal);
-      window.AndroidDownloadBridge.downloadAtLocation(dl.url, dl.filename || 'LabDrop_File', '', '');
+      const name = dl.filename || 'LabDrop_File';
+      appBridge.downloadAtLocation(absoluteDownloadUrl(dl.url), name, downloadMimeFor(name), '');
       return;
     }
     if (typeof window.showSaveFilePicker === 'function') {
@@ -1745,8 +1780,16 @@
     }
 
     if (hubDlFallbackBox && hubDlFallbackName) {
+      const note = $('#hubDlFallbackNote');
+      if (note) {
+        const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        note.textContent = IS_ANDROID_APP
+          ? 'Rename and save below.'
+          : (isPhone ? "Phone browsers can't pick folders. Use the LabDrop app, or save to Downloads below." : "This browser can't pick folders. Rename and save to Downloads below.");
+      }
       hubDlFallbackName.value = dl.filename;
       hubDlFallbackBox.style.display = 'block';
+      hubDlFallbackName.focus();
     }
   });
 
