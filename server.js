@@ -499,10 +499,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.7',
-  versionCode: 25,
+  version: '1.3.8',
+  versionCode: 26,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Completed Pair Phone: scan or enter a 6-character code once to send any number of files both ways, auto-batching, and instant resume.'
+  releaseNotes: 'Pair Phone: link your phone and computer once to share any number of files and notes both ways live.'
 };
 
 function buildAppReleasePayload(req) {
