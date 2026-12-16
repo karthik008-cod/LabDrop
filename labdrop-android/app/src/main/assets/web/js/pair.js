@@ -33,6 +33,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var session = null;   // { roomId, key, role }
   var stream = null;
+  var pollTimer = null;
+  var sseReady = false;
+  var isPairedShown = false;
   var seen = {};        // item ids already on screen
   var qrState = null;   // { expiresAt, timer, refreshes }
   var peerName = '';
@@ -272,6 +275,16 @@
 
   // ---------- Joining from a scanned code ----------
 
+  function finishJoin(d) {
+    session = { roomId: d.roomId, key: d.key, role: 'guest' };
+    save();
+    isPairedShown = false;
+    applyState({ status: 'paired', peer: d.peer || 'your device', items: [] });
+    setOnline(true);
+    openStream();
+    syncState();
+  }
+
   function join(roomId, joinToken, pairCode) {
     show('loading');
     $('pairLoadingText').textContent = 'Pairing…';
@@ -283,9 +296,7 @@
         ended(res.d.notLive ? 'Coming soon' : res.status === 410 ? 'Code expired' : 'Could not pair', res.d.error || 'Refresh the QR on the other device and try again.');
         return;
       }
-      session = { roomId: res.d.roomId, key: res.d.key, role: 'guest' };
-      save();
-      openStream();
+      finishJoin(res.d);
     }).catch(function () {
       ended('No connection', 'Check your internet and try again.');
     });
@@ -315,9 +326,7 @@
         return;
       }
       if (input) input.value = '';
-      session = { roomId: res.d.roomId, key: res.d.key, role: 'guest' };
-      save();
-      openStream();
+      finishJoin(res.d);
     }).catch(function () {
       if (errEl) {
         errEl.textContent = 'No connection. Check your internet and try again.';
@@ -330,7 +339,39 @@
 
   // ---------- Live updates ----------
 
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function syncState() {
+    if (!session) return Promise.resolve();
+    var s = session;
+    return api('/api/pair/' + encodeURIComponent(s.roomId) + '/state?key=' + encodeURIComponent(s.key)).then(function (res) {
+      if (!session || session.roomId !== s.roomId) return;
+      if (res.status === 404) { endSession('gone'); return; }
+      if (!res.ok) return;
+      var wasPaired = isPairedShown;
+      applyState(res.d);
+      setOnline(true);
+      if (!wasPaired && res.d && res.d.status === 'paired' && s.role === 'host') {
+        toast('Paired with ' + peerName);
+        if (navigator.vibrate) { try { navigator.vibrate(60); } catch (_) {} }
+      }
+    }).catch(function () {});
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(function () {
+      if (!session) { stopPolling(); return; }
+      // Fallback polling whenever SSE is buffered, dropped, or still connecting
+      if (!sseReady || !stream || stream.readyState !== 1) syncState();
+    }, 2500);
+  }
+
   function closeStream() {
+    sseReady = false;
+    stopPolling();
     if (stream) { try { stream.close(); } catch (_) {} stream = null; }
   }
 
@@ -341,36 +382,51 @@
 
   function openStream() {
     closeStream();
+    startPolling();
     var url = API + '/api/pair/' + encodeURIComponent(session.roomId) + '/events?key=' + encodeURIComponent(session.key);
     stream = new EventSource(url);
-    stream.addEventListener('state', function (e) { applyState(JSON.parse(e.data)); setOnline(true); });
-    stream.addEventListener('paired', function (e) {
+    stream.addEventListener('state', function (e) {
+      sseReady = true;
       applyState(JSON.parse(e.data));
-      toast('Paired with ' + peerName);
-      if (navigator.vibrate) { try { navigator.vibrate(60); } catch (_) {} }
+      setOnline(true);
     });
-    stream.addEventListener('item', function (e) { addItem(JSON.parse(e.data), true); });
+    stream.addEventListener('paired', function (e) {
+      sseReady = true;
+      var wasPaired = isPairedShown;
+      applyState(JSON.parse(e.data));
+      setOnline(true);
+      if (!wasPaired) {
+        toast('Paired with ' + peerName);
+        if (navigator.vibrate) { try { navigator.vibrate(60); } catch (_) {} }
+      }
+    });
+    stream.addEventListener('item', function (e) {
+      sseReady = true;
+      addItem(JSON.parse(e.data), true);
+      setOnline(true);
+    });
     stream.addEventListener('closed', function (e) {
       var d = {};
       try { d = JSON.parse(e.data); } catch (_) {}
       endSession(d.reason);
     });
     stream.onerror = function () {
+      sseReady = false;
       if (!session) return;
       setOnline(false);
-      // Find out whether the pair still exists; the browser keeps retrying if it does
-      api('/api/pair/' + encodeURIComponent(session.roomId) + '/state?key=' + encodeURIComponent(session.key)).then(function (res) {
-        if (res.status === 404) endSession('gone');
-      }).catch(function () {});
+      // Find out whether the pair still exists and sync latest items; EventSource retries too
+      syncState();
     };
   }
 
   function applyState(state) {
     peerName = state.peer || 'your device';
     if (state.status === 'waiting') {
+      isPairedShown = false;
       if (session.role === 'host') show('qr');
       return;
     }
+    isPairedShown = true;
     stopQr();
     $('pairPeer').textContent = peerName;
     $('pairDropTitle').textContent = IS_PHONE ? 'Send files' : 'Drop files to send';
@@ -380,6 +436,7 @@
 
   function endSession(reason) {
     if (!session) return; // already ended (the live update and the Unpair reply both land here)
+    isPairedShown = false;
     closeStream();
     stopQr();
     var mine = session && ((reason === 'host-left' && session.role === 'host') || (reason === 'guest-left' && session.role === 'guest'));
@@ -393,6 +450,7 @@
   }
 
   function ended(title, text) {
+    isPairedShown = false;
     closeStream();
     stopQr();
     $('pairEndedTitle').textContent = title;
@@ -772,7 +830,8 @@
       $('pairLoadingText').textContent = 'Reconnecting…';
       api('/api/pair/' + encodeURIComponent(saved.roomId) + '/state?key=' + encodeURIComponent(saved.key)).then(function (res) {
         if (!res.ok) { session = null; save(); IS_PHONE ? show('choose') : startHosting(); return; }
-        if (res.d.status === 'waiting' && saved.role === 'host') { refreshQr(); show('qr'); }
+        applyState(res.d);
+        if (res.d.status === 'waiting' && saved.role === 'host') refreshQr();
         openStream();
       }).catch(function () { openStream(); });
     } else if (IS_PHONE) {

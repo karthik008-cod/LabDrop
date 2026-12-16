@@ -499,8 +499,8 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.8',
-  versionCode: 26,
+  version: '1.3.9',
+  versionCode: 27,
   minSupportedVersionCode: 1,
   releaseNotes: 'Pair Phone: link your phone and computer once to share any number of files and notes both ways live.'
 };

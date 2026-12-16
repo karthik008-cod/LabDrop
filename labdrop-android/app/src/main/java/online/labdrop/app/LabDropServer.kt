@@ -1576,6 +1576,8 @@ class LabDropServer(
         }
 
         val sseResponse = newChunkedResponse(Response.Status.OK, "text/event-stream; charset=UTF-8", pipedIn)
+        sseResponse.setGzipEncoding(false)
+        sseResponse.setChunkedTransfer(true)
         sseResponse.addHeader("Cache-Control", "no-cache, no-store, no-transform")
         sseResponse.addHeader("Connection", "keep-alive")
         return sseResponse
@@ -1805,6 +1807,7 @@ class LabDropServer(
                 session.headers["authorization"]?.let { setRequestProperty("Authorization", it) }
                 session.headers["accept"]?.let { setRequestProperty("Accept", it) }
                 session.headers["user-agent"]?.let { setRequestProperty("User-Agent", it) }
+                if (isSse) setRequestProperty("Accept-Encoding", "identity")
                 session.headers["x-transfer-pin"]?.let { setRequestProperty("x-transfer-pin", it) }
                 session.headers["x-receiver-lat"]?.let { setRequestProperty("x-receiver-lat", it) }
                 session.headers["x-receiver-lon"]?.let { setRequestProperty("x-receiver-lon", it) }
@@ -1879,6 +1882,10 @@ class LabDropServer(
                 proxyResponse.addHeader("Content-Disposition", upstreamDisposition)
             }
             if (isSse || contentType.contains("text/event-stream", ignoreCase = true)) {
+                // NanoHTTPD auto-enables GZIPOutputStream for "text/*" MIME types, which buffers
+                // small initial SSE frames in memory and stalls EventSource on "Pairing...".
+                proxyResponse.setGzipEncoding(false)
+                proxyResponse.setChunkedTransfer(true)
                 proxyResponse.addHeader("Cache-Control", "no-cache, no-store, no-transform")
                 proxyResponse.addHeader("X-Accel-Buffering", "no")
             }
