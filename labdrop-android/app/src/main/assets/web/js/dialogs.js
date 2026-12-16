@@ -7,6 +7,7 @@ window.LabDialog = (function() {
     function createDialogDOM(title, message, type, defaultInputValue = '') {
         return new Promise((resolve) => {
             const overlay = document.createElement('div');
+            overlay.className = 'ld-dialog-overlay';
             overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:999999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);opacity:0;transition:opacity var(--transition-fast);';
             
             const card = document.createElement('div');
@@ -1996,5 +1997,178 @@ window.LabAppUpdater = (function() {
 })();
 
 
+// ============================================================
+// Android app only: one back behaviour for every page.
+//  - Back (phone button or the on-screen one) first closes whatever is open
+//    on top (popup, menu, AI panel), then goes to the previous page.
+//  - Pull-to-refresh is blocked while something is open or an inner list is scrolled.
+//  - Scroll position is restored when coming back to a page.
+// ============================================================
+(function () {
+  'use strict';
+  var bridge = window.AndroidBridge;
+  var isApp = !!bridge || !!(window.LABDROP_CONFIG && window.LABDROP_CONFIG.isAndroidApp);
+  if (!isApp) return;
 
+  var path = location.pathname;
+  var isHome = path === '/' || path === '/index.html';
 
+  // ---------- What is open on top? ----------
+  var LAYERS = '.modal-overlay, .ld-dialog-overlay, .site-drawer--open, .sidebar--open, #userProfileDropdown.open';
+
+  function isShown(el) {
+    if (!el || !el.isConnected) return false;
+    // Popups use .active; one that lost it is closing (still fading out), so it no longer counts.
+    if (el.classList.contains('ld-dialog-overlay')) return true; // removed from the page when closed
+    if (el.classList.contains('modal-overlay')) {
+      return el.classList.contains('active') && getComputedStyle(el).display !== 'none'; // counts even while it animates open
+    }
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    if (parseFloat(cs.opacity) < 0.05 && !el.classList.contains('active')) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function topLayer() {
+    var best = null, bestZ = -Infinity;
+    document.querySelectorAll(LAYERS).forEach(function (el) {
+      if (!isShown(el)) return;
+      var z = parseInt(getComputedStyle(el).zIndex, 10);
+      if (isNaN(z)) z = 0;
+      if (z >= bestZ) { best = el; bestZ = z; } // later in the page wins ties
+    });
+    return best;
+  }
+
+  function closeLayer(el) {
+    if (el.id === 'userProfileDropdown') { el.classList.remove('open'); return; }
+    if (el.classList.contains('ld-dialog-overlay')) {
+      var cancel = el.querySelector('.btn--outline') || el.querySelector('button:last-of-type');
+      if (cancel) cancel.click();
+      return;
+    }
+    if (el.classList.contains('sidebar--open')) {
+      var so = document.getElementById('sidebarOverlay');
+      if (so) { so.click(); if (!el.classList.contains('sidebar--open')) return; }
+    }
+    if (el.classList.contains('site-drawer--open')) {
+      var dov = document.getElementById('siteDrawerOverlay');
+      if (dov) { dov.click(); return; }
+    }
+    var btns = el.querySelectorAll('[id$="Close"], [id$="CloseBtn"], [id^="close"], .modal__close, .modal-close, [data-close], [aria-label="Close"]');
+    for (var i = 0; i < btns.length; i++) {
+      if (isShown(btns[i])) { btns[i].click(); return; }
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (isShown(el) && el.classList.contains('modal-overlay')) {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true })); // backdrop click
+    }
+  }
+
+  // Called by the app when the phone's back button is pressed.
+  // Returns true when it closed something, so the app stays on this page.
+  window.LabDropAppBack = function () {
+    var layer = topLayer();
+    if (!layer) return false;
+    try { closeLayer(layer); } catch (_) {}
+    syncRefresh();
+    setTimeout(syncRefresh, 400); // after closing animations finish
+    return true;
+  };
+
+  // ---------- On-screen back button (every page except home) ----------
+  function goBack() {
+    if (bridge && typeof bridge.goBack === 'function') { bridge.goBack(); return; }
+    if (history.length > 1) history.back();
+    else location.href = '/';
+  }
+
+  function addBackButton() {
+    if (isHome || document.getElementById('appBackBar')) return;
+    var header = document.querySelector('header.header');
+    if (!header) return;
+    var bar = document.createElement('div');
+    bar.id = 'appBackBar';
+    bar.className = 'app-back-bar';
+    bar.innerHTML = '<button type="button" class="app-back-btn" aria-label="Go back">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' +
+      '<span>Back</span></button>';
+    header.insertAdjacentElement('afterend', bar);
+    bar.firstChild.addEventListener('click', goBack);
+    if (!document.getElementById('appBackStyle')) {
+      var st = document.createElement('style');
+      st.id = 'appBackStyle';
+      st.textContent =
+        '.app-back-bar{display:flex;padding:10px 16px 0;max-width:1200px;margin:0 auto;width:100%;box-sizing:border-box}' +
+        '.app-back-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 14px 6px 8px;border-radius:999px;' +
+        'border:1px solid rgba(217,119,6,.35);background:#FFFBEB;color:#92400E;font:600 14px/1.2 inherit;cursor:pointer;' +
+        'box-shadow:0 1px 2px rgba(0,0,0,.05);-webkit-tap-highlight-color:transparent}' +
+        '.app-back-btn:active{transform:scale(.96);background:#FEF3C7}';
+      document.head.appendChild(st);
+    }
+  }
+
+  // ---------- Pull-to-refresh guard ----------
+  var lastBlocked = null;
+  function setBlocked(v) {
+    if (v === lastBlocked) return;
+    lastBlocked = v;
+    try { if (bridge && typeof bridge.setRefreshBlocked === 'function') bridge.setRefreshBlocked(v); } catch (_) {}
+  }
+  function pageLocked() {
+    var de = document.documentElement;
+    return de.classList.contains('ai-scroll-lock') ||
+      document.body.classList.contains('drawer-open') ||
+      document.body.classList.contains('site-drawer-open') ||
+      getComputedStyle(document.body).overflow === 'hidden';
+  }
+  function syncRefresh() { setBlocked(!!topLayer() || pageLocked()); }
+
+  var queued = false;
+  function queueSync() {
+    if (queued) return;
+    queued = true;
+    setTimeout(function () { queued = false; syncRefresh(); }, 50);
+  }
+
+  // A finger on an inner list that is scrolled down must scroll that list, not refresh.
+  document.addEventListener('touchstart', function (e) {
+    if (topLayer() || pageLocked()) { setBlocked(true); return; }
+    for (var el = e.target; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      if (el.scrollTop > 0) {
+        var oy = getComputedStyle(el).overflowY;
+        if (oy === 'auto' || oy === 'scroll') { setBlocked(true); return; }
+      }
+    }
+    setBlocked(false);
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', queueSync, { passive: true, capture: true });
+
+  // ---------- Remember scroll position for when we come back ----------
+  var SCROLL_KEY = 'labdrop_scroll:' + location.pathname + location.search;
+  window.addEventListener('pagehide', function () {
+    try { sessionStorage.setItem(SCROLL_KEY, String(window.scrollY || 0)); } catch (_) {}
+  });
+  function restoreScroll() {
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (!nav || nav.type !== 'back_forward') return;
+    var y = parseInt(sessionStorage.getItem(SCROLL_KEY) || '0', 10);
+    if (!y) return;
+    var tries = 0;
+    (function again() { // content may still be loading, so try for a short while
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) > 4 && ++tries < 20) setTimeout(again, 100);
+    })();
+  }
+
+  function init() {
+    addBackButton();
+    new MutationObserver(queueSync).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], subtree: true, childList: true });
+    new MutationObserver(queueSync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    syncRefresh();
+    restoreScroll();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

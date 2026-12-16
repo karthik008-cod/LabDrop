@@ -350,6 +350,19 @@ const NotifyPref = mongoose.model('NotifyPref', notifyPrefSchema);
 const PushSubscription = mongoose.model('PushSubscription', pushSubscriptionSchema);
 const DevicePushToken = mongoose.model('DevicePushToken', devicePushTokenSchema);
 
+// Computers logged in by scanning a QR code with a phone. The phone can end them early.
+const linkedSessionSchema = new mongoose.Schema({
+  sid: { type: String, required: true, unique: true },
+  userId: { type: String, required: true, index: true },
+  email: String,
+  device: String,
+  createdAt: { type: Number, default: Date.now },
+  expiresAt: { type: Number, required: true },
+  revokedAt: { type: Number, default: 0 },
+  expireAt: { type: Date, expires: 0 } // MongoDB removes the record once the session is long over
+});
+const LinkedSession = mongoose.model('LinkedSession', linkedSessionSchema);
+
 // In-memory transfer, counter, and OTP cache for offline/transient fallbacks
 const memoryTransfers = new Map();
 const memoryCounters = {};
@@ -365,6 +378,7 @@ const memoryHubNotifications = new Map(); // id -> doc
 const memoryPushSubscriptions = new Map(); // `${recipientKey}:${endpoint}` -> doc
 const memoryDevicePushTokens = new Map(); // `${recipientKey}:${token}` -> doc
 const memoryNotifyPrefs = new Map(); // recipientKey -> { recipientKey, publicRequests, mutedSpaces }
+const memoryLinkedSessions = new Map(); // sid -> linked computer session
 
 module.exports = {
   isDbConnected,
@@ -1587,6 +1601,57 @@ module.exports = {
       return new Set(Array.from(memoryNotifyPrefs.values())
         .filter(d => code ? (d.mutedSpaces || []).includes(code) : d.publicRequests === false)
         .map(d => d.recipientKey));
+    }
+  },
+  linkedSessions: {
+    insert: async (doc) => {
+      const record = { ...doc, revokedAt: 0, expireAt: new Date(doc.expiresAt + 24 * 60 * 60 * 1000) };
+      memoryLinkedSessions.set(record.sid, record);
+      if (isDbConnected()) {
+        try {
+          await LinkedSession.create(record);
+        } catch (err) {
+          console.warn('[Storage] LinkedSession insert failed:', err.message);
+        }
+      }
+      return record;
+    },
+    // Returns the session, or null when unknown. Throws ERR_DB_UNAVAILABLE when it can't tell.
+    get: async (sid) => {
+      if (!sid) return null;
+      if (isDbConnected()) {
+        const doc = await LinkedSession.findOne({ sid }).lean();
+        if (doc) memoryLinkedSessions.set(sid, doc);
+        return doc || null;
+      }
+      const cached = memoryLinkedSessions.get(sid);
+      if (cached) return cached;
+      const err = new Error('Database temporarily unavailable.');
+      err.code = 'ERR_DB_UNAVAILABLE';
+      throw err;
+    },
+    listActive: async (userId) => {
+      const now = Date.now();
+      if (isDbConnected()) {
+        try {
+          return await LinkedSession.find({ userId, revokedAt: 0, expiresAt: { $gt: now } }).sort({ createdAt: -1 }).lean();
+        } catch (_) {}
+      }
+      return Array.from(memoryLinkedSessions.values())
+        .filter(d => d.userId === userId && !d.revokedAt && d.expiresAt > now)
+        .sort((a, b) => b.createdAt - a.createdAt);
+    },
+    revoke: async (sid, userId) => {
+      const now = Date.now();
+      const cached = memoryLinkedSessions.get(sid);
+      if (cached && cached.userId === userId) cached.revokedAt = now;
+      if (isDbConnected()) {
+        try {
+          const result = await LinkedSession.updateOne({ sid, userId, revokedAt: 0 }, { $set: { revokedAt: now } });
+          return Boolean(result && result.modifiedCount > 0) || Boolean(cached);
+        } catch (_) {}
+      }
+      return Boolean(cached);
     }
   }
 };

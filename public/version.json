@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.6",
-  "versionCode": 24,
+  "version": "1.3.7",
+  "versionCode": 25,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "New rocket and paper jet loading animations.",
-  "sizeBytes": 5844707,
-  "sha256": "89f5a307574f40b381a782b5f5c5d495f1d97b43024802fabcf9428759cff935",
+  "releaseNotes": "Completed Pair Phone: scan or enter a 6-character code once to send any number of files both ways, auto-batching, and instant resume.",
+  "sizeBytes": 5886166,
+  "sha256": "e1b2210a6e3dbc56d3465c582d498ad4afae55845cfe06c99bd6b3b2f105e538",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

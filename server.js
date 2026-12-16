@@ -11,6 +11,7 @@ const { S3Client, GetObjectCommand, DeleteObjectsCommand, HeadObjectCommand, Lis
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const archiver = require('archiver');
 const QRCode = require('qrcode');
+const createLinkService = require('./link-service');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const fs = require('fs');
@@ -498,10 +499,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.6',
-  versionCode: 24,
+  version: '1.3.7',
+  versionCode: 25,
   minSupportedVersionCode: 1,
-  releaseNotes: 'New rocket and paper jet loading animations.'
+  releaseNotes: 'Completed Pair Phone: scan or enter a 6-character code once to send any number of files both ways, auto-batching, and instant resume.'
 };
 
 function buildAppReleasePayload(req) {
@@ -1212,8 +1213,25 @@ function optionalAuth(req, res, next) {
       // Invalid token, ignore
     }
   }
+  // Computers logged in by QR stop working once the phone logs them out.
+  if (req.user && req.user.sid) {
+    linkService.isSessionUsable(req.user)
+      .then((ok) => { if (!ok) req.user = undefined; next(); })
+      .catch(() => { req.user = undefined; next(); });
+    return;
+  }
   next();
 }
+
+const linkService = createLinkService({
+  jwt,
+  JWT_SECRET,
+  QRCode,
+  storage,
+  optionalAuth,
+  checkSlidingIpLimit,
+  publicDir: path.join(__dirname, 'public')
+});
 
 const RESET_OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const RESET_OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
@@ -4233,6 +4251,7 @@ const hubModule = createHubModule({
   jwt,
   JWT_SECRET,
   optionalAuth,
+  isSessionUsableSync: (decoded) => linkService.isSessionUsableSync(decoded),
   checkSlidingIpLimit,
   hashPin,
   getFileCategory,
@@ -4241,6 +4260,9 @@ const hubModule = createHubModule({
   CONFIG
 });
 hubModule.registerRoutes(app);
+
+// --- Scan to log in & pair devices (phone links) ---
+linkService.registerRoutes(app);
 
 // --- Server info endpoint ---
 app.get('/api/info', (req, res) => {

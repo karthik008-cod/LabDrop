@@ -491,7 +491,7 @@
     
     if (mTransferName) mTransferName.textContent = data.transferName || 'Lab Files';
     if (mStatCodeBadge) {
-      if (data.isOffline || !data.shortCode) {
+      if (!data.shortCode) {
         mStatCodeBadge.textContent = 'Offline LAN';
         mStatCodeBadge.style.letterSpacing = '0.02em';
         mStatCodeBadge.style.fontFamily = 'inherit';
@@ -1350,7 +1350,7 @@
       await openFallbackShareSheet({
         title: `Share ${transferLabel}`,
         subtitle: `Direct browser share is restricted on local HTTP connections. Copy the link, send on WhatsApp, or download directly:`,
-        shareText: activeTransferData?.shortCode && !activeTransferData?.isOffline
+        shareText: activeTransferData?.shortCode
           ? `Download "${transferLabel}" (Code: ${activeTransferData.shortCode}) on LabDrop:\n${singleFileDownloadUrl}`
           : `Download "${transferLabel}" on LabDrop:\n${singleFileDownloadUrl}`,
         shareUrl: singleFileDownloadUrl,

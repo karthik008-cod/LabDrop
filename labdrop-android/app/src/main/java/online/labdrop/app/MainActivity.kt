@@ -42,6 +42,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -88,6 +89,11 @@ class MainActivity : AppCompatActivity() {
     private var startupReady = false
     @Volatile
     private var webViewInitialized = false
+
+    // Set by the page: true while a popup/menu/AI panel is open or an inner list is scrolled,
+    // so a downward swipe scrolls that instead of reloading the page.
+    @Volatile var refreshBlocked = false
+    private var lastExitPressAt = 0L
     @Volatile
     private var pendingInitialUrl: String? = null
     @Volatile
@@ -714,6 +720,15 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(swipeRefresh)
 
+        swipeRefresh.setOnChildScrollUpCallback { _, _ ->
+            refreshBlocked || (webViewInitialized && webView.canScrollVertically(-1))
+        }
+
+        // Phone back button: close what is open on the page, else go to the previous page.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { handleBack(closeLayersFirst = true) }
+        })
+
         swipeRefresh.setOnRefreshListener {
             backgroundExecutor.execute {
                 if (!LabDropServer.isServerAlive()) {
@@ -785,6 +800,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                refreshBlocked = false
                 updateCurrentWebOrigin(url)
             }
 
@@ -1083,6 +1099,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     class WebAppInterface(private val activity: MainActivity) {
+        @JavascriptInterface
+        fun setRefreshBlocked(blocked: Boolean) {
+            activity.refreshBlocked = blocked
+        }
+
+        @JavascriptInterface
+        fun goBack() {
+            activity.mainHandler.post { activity.handleBack(closeLayersFirst = false) }
+        }
+
         @JavascriptInterface
         fun notifyUiReady() {
             activity.uiReadyNotified = true
@@ -1775,11 +1801,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (webViewInitialized && webView.canGoBack()) {
-            webView.goBack()
+    // One back behaviour for the phone button and the on-screen Back button.
+    fun handleBack(closeLayersFirst: Boolean) {
+        if (!webViewInitialized) { finish(); return }
+        if (!closeLayersFirst) { goBackOnePage(); return }
+        val js = "(function(){try{return (window.LabDropAppBack&&window.LabDropAppBack())?'1':'0'}catch(e){return '0'}})()"
+        webView.evaluateJavascript(js) { result ->
+            if (result?.contains("1") == true) return@evaluateJavascript // a popup or menu was closed
+            goBackOnePage()
+        }
+    }
+
+    private fun goBackOnePage() {
+        if (webView.canGoBack()) { webView.goBack(); return }
+        val path = try { Uri.parse(webView.url ?: "").path ?: "/" } catch (_: Exception) { "/" }
+        if (path != "/" && path != "/index.html" && path.isNotEmpty()) {
+            webView.loadUrl("http://127.0.0.1:8080/")
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (now - lastExitPressAt < 2000L) {
+            moveTaskToBack(true) // keep the app as it is, just send it to the background
         } else {
-            super.onBackPressed()
+            lastExitPressAt = now
+            Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show()
         }
     }
 

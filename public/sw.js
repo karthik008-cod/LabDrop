@@ -1,5 +1,5 @@
 // LabDrop — Service Worker (sw.js v8.8)
-const CACHE_NAME = 'labdrop-v11.8';
+const CACHE_NAME = 'labdrop-v11.9';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

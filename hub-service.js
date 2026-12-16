@@ -103,6 +103,7 @@ function createHubModule({
   jwt,
   JWT_SECRET,
   optionalAuth,
+  isSessionUsableSync,
   checkSlidingIpLimit,
   hashPin,
   getFileCategory,
@@ -614,6 +615,9 @@ function createHubModule({
       if (!candidate || !jwt) return null;
       try {
         const decoded = jwt.verify(candidate, JWT_SECRET);
+        if (decoded && decoded.sid && typeof isSessionUsableSync === 'function' && !isSessionUsableSync(decoded)) {
+          return null;
+        }
         if (decoded && decoded.userId) {
           req.user = decoded;
           return decoded;

@@ -966,6 +966,19 @@
     showAlert('Logged out successfully.', 'info');
   });
 
+  // "Log in with phone" (qr-login.js) finished: update in place so queued files stay
+  window.addEventListener('labdrop:qr-login', (e) => {
+    const detail = e.detail || {};
+    if (!detail.token) return;
+    e.preventDefault();
+    applyAuthSession(detail.token, detail.user, false);
+    closeAuthModal();
+    showAlert('Logged in with your phone.', 'success');
+    if (transferMode === 'save') {
+      setTransferMode('save');
+    }
+  });
+
   authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
@@ -4158,6 +4171,12 @@
   } else if (action === 'signup') {
     openAuthModal('register');
     window.history.replaceState({}, document.title, window.location.pathname);
+  } else if (action === 'scan') {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    setTimeout(() => {
+      const scanBtn = document.getElementById('homeScanQrBtn');
+      if (scanBtn) scanBtn.click();
+    }, 90);
   } else if (
     IS_ANDROID_APP &&
     !authToken &&
@@ -4167,6 +4186,32 @@
   ) {
     openAuthModal('login', { isFirstLaunchWelcome: true });
   }
+
+  // Reflect active Pair Phone connection badge in sidebar if paired session is still live
+  (function checkPairedIndicator() {
+    const chip = document.getElementById('homePairStatusChip');
+    if (!chip) return;
+    let raw = null;
+    try { raw = localStorage.getItem('labdrop_pair') || sessionStorage.getItem('labdrop_pair'); } catch (_) {}
+    if (!raw) return;
+    let saved = null;
+    try { saved = JSON.parse(raw); } catch (_) {}
+    if (!saved || !saved.roomId || !saved.key) return;
+    fetch(`${getApiBase(false)}/api/pair/${encodeURIComponent(saved.roomId)}/state?key=${encodeURIComponent(saved.key)}`, { cache: 'no-store' })
+      .then((res) => {
+        if (res.status === 404) {
+          try { localStorage.removeItem('labdrop_pair'); sessionStorage.removeItem('labdrop_pair'); } catch (_) {}
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((state) => {
+        if (state && state.status === 'paired') {
+          chip.style.display = 'inline-flex';
+        }
+      })
+      .catch(() => {});
+  })();
 
   // ============================================================
   // LabDrop — Instant AI Lab Record & Observation Generator
@@ -6469,6 +6514,15 @@
       }
 
       try {
+        // 0. "Log in with phone" and "Pair devices" codes open their own page here
+        const phoneLink = trimmed.match(/^https?:\/\/[^/\s]+\/(link|pair)(?:\.html)?#([A-Za-z0-9_-]{8,40}\.[A-Za-z0-9_-]{16,64})$/);
+        if (phoneLink) {
+          stopCameraStream();
+          closeScannerModal();
+          window.location.href = `/${phoneLink[1]}.html#${phoneLink[2]}`;
+          return;
+        }
+
         // 1. Direct LabDrop transfer link (/t/<id>, /r/<id>)
         if (trimmed.includes('/t/') || trimmed.includes('/r/')) {
           await verifyAndOpenQrUrl(trimmed);
@@ -6777,6 +6831,11 @@
     }
 
     scanTriggerButtons.forEach(btn => btn.addEventListener('click', openScanner));
+
+    if (new URLSearchParams(window.location.search).get('action') === 'scan') {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setTimeout(openScanner, 300);
+    }
 
     if (closeQrScannerBtn) {
       closeQrScannerBtn.addEventListener('click', closeScannerModal);

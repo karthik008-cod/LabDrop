@@ -873,6 +873,14 @@ class LabDropServer(
             return serveAssetFile("my-classes.html", "text/html; charset=UTF-8")
                 ?: newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
         }
+        if (uri.equals("/pair", ignoreCase = true)) {
+            return serveAssetFile("pair.html", "text/html; charset=UTF-8")
+                ?: newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
+        }
+        if (uri.equals("/link", ignoreCase = true)) {
+            return serveAssetFile("link.html", "text/html; charset=UTF-8")
+                ?: newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "404 Not Found")
+        }
 
         // 13. Root or index: / or /index.html
         if (uri == "/" || uri == "/index.html") {
