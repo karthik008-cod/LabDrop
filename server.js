@@ -2589,7 +2589,7 @@ app.get('/download/:transferId/zip', async (req, res) => {
   const zipFilename = `LabDrop-${baseName}.zip`;
 
   res.setHeader('Content-Type', 'application/zip');
-  res.setHeader('Content-Disposition', `attachment; filename="${zipFilename}"`);
+  res.setHeader('Content-Disposition', safeDisposition('attachment', zipFilename));
 
   const archive = archiver('zip', { zlib: { level: 5 } });
 
@@ -2670,6 +2670,13 @@ app.get('/download/:transferId/zip', async (req, res) => {
 });
 
 // --- Download a single file ---
+// Content-Disposition that works for any file name (non-English letters would otherwise crash the header).
+function safeDisposition(type, name) {
+  const full = String(name || 'file');
+  const ascii = full.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(full)}`;
+}
+
 app.get('/download/:transferId/:fileId', async (req, res) => {
   const transfer = await storage.transfers.get(req.params.transferId);
 
@@ -2716,6 +2723,32 @@ app.get('/download/:transferId/:fileId', async (req, res) => {
     Key: s3Key,
   });
 
+  // Fast path: send the browser straight to file storage with a short-lived signed link,
+  // so the file does not have to pass through this server. Only for real downloads
+  // (link clicks, app downloads); page scripts that fetch() a file keep the streamed path.
+  const fetchMode = String(req.get('sec-fetch-mode') || '').toLowerCase();
+  const wantsInline = req.query.inline === '1' || req.query.preview === '1';
+  if (!wantsInline && (!fetchMode || fetchMode === 'navigate') && req.query.stream !== '1') {
+    try {
+      const name = req.query.name ? String(req.query.name) : (file.originalName || 'file');
+      const signed = await getSignedUrl(s3Client, new GetObjectCommand({
+        Bucket: S3_BUCKET_NAME,
+        Key: s3Key,
+        ResponseContentDisposition: safeDisposition('attachment', name),
+        ResponseContentType: file.mimetype || 'application/octet-stream',
+      }), { expiresIn: 600 });
+      transfer.downloadCount = (transfer.downloadCount || 0) + 1;
+      storage.transfers.set(transfer.id, transfer).catch(() => {});
+      analytics.totalDownloads++;
+      scheduleAnalyticsSave();
+      try { storage.dailyMetrics.recordDownload(getTodayDateStr(), { currentTotals: getCurrentTotals() }); } catch (_) {}
+      res.setHeader('Cache-Control', 'no-store');
+      return res.redirect(302, signed);
+    } catch (err) {
+      console.error('Signed download link failed, streaming instead:', err && err.message);
+    }
+  }
+
   try {
     const response = await s3Client.send(command);
     
@@ -2751,10 +2784,10 @@ app.get('/download/:transferId/:fileId', async (req, res) => {
       } else {
         res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');
       }
-      res.setHeader('Content-Disposition', `inline; filename="${downloadFilename}"`);
+      res.setHeader('Content-Disposition', safeDisposition('inline', downloadFilename));
     } else {
       res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');
-      res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
+      res.setHeader('Content-Disposition', safeDisposition('attachment', downloadFilename));
     }
 
     if (file.size) {
