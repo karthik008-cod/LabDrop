@@ -2673,8 +2673,11 @@ app.get('/download/:transferId/zip', async (req, res) => {
 // Content-Disposition that works for any file name (non-English letters would otherwise crash the header).
 function safeDisposition(type, name) {
   const full = String(name || 'file');
-  const ascii = full.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
-  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(full)}`;
+  // Plain fallback name: only characters every parser accepts (storage like B2 is strict).
+  const ascii = full.replace(/[^A-Za-z0-9 ._-]/g, '_') || 'file';
+  // RFC 5987: encodeURIComponent leaves ' ( ) * unescaped, which strict parsers reject.
+  const encoded = encodeURIComponent(full).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 app.get('/download/:transferId/:fileId', async (req, res) => {
