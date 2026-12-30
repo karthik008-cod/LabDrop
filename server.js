@@ -2688,6 +2688,31 @@ app.get('/download/:transferId/zip', async (req, res) => {
 });
 
 // --- Download a single file ---
+function resolveInlineMimeType(filename, fallbackMime) {
+  const ext = path.extname(filename || '').toLowerCase();
+  const codeTextExtensions = [
+    '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp', '.java', '.py', '.js', '.mjs', '.cjs',
+    '.ts', '.tsx', '.jsx', '.html', '.htm', '.css', '.scss', '.json', '.xml', '.sql',
+    '.sh', '.bash', '.zsh', '.bat', '.cmd', '.ps1', '.txt', '.md', '.log', '.csv',
+    '.r', '.kt', '.kts', '.rs', '.go', '.php', '.cs', '.swift', '.yaml', '.yml',
+    '.ini', '.conf', '.asm', '.s', '.toml', '.env'
+  ];
+  const imageMimeTypes = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
+    '.bmp': 'image/bmp',
+    '.ico': 'image/x-icon'
+  };
+  if (codeTextExtensions.includes(ext)) return 'text/plain; charset=utf-8';
+  if (imageMimeTypes[ext]) return imageMimeTypes[ext];
+  if (ext === '.pdf') return 'application/pdf';
+  return fallbackMime || 'application/octet-stream';
+}
+
 // Content-Disposition that works for any file name (non-English letters would otherwise crash the header).
 function safeDisposition(type, name) {
   const full = String(name || 'file');
@@ -2729,9 +2754,11 @@ app.get('/download/:transferId/:fileId', async (req, res) => {
   if (fs.existsSync(localFilePath)) {
     const isInline = req.query.inline === '1' || req.query.preview === '1';
     let downloadFilename = req.query.name ? String(req.query.name) : file.originalName;
-    res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');
-    const disposition = isInline ? 'inline' : `attachment; filename="${encodeURIComponent(downloadFilename)}"`;
-    res.setHeader('Content-Disposition', disposition);
+    const resolvedMime = isInline
+      ? resolveInlineMimeType(downloadFilename || file.originalName, file.mimetype)
+      : (file.mimetype || 'application/octet-stream');
+    res.setHeader('Content-Type', resolvedMime);
+    res.setHeader('Content-Disposition', safeDisposition(isInline ? 'inline' : 'attachment', downloadFilename));
     res.setHeader('Content-Length', fs.statSync(localFilePath).size);
     transfer.downloadCount = (transfer.downloadCount || 0) + 1;
     storage.transfers.set(transfer.id, transfer).catch(() => {});
@@ -2775,36 +2802,9 @@ app.get('/download/:transferId/:fileId', async (req, res) => {
     
     const isInline = req.query.inline === '1' || req.query.preview === '1';
     let downloadFilename = req.query.name ? String(req.query.name) : file.originalName;
-    const ext = path.extname(downloadFilename || file.originalName || '').toLowerCase();
-
-    const codeTextExtensions = [
-      '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp', '.java', '.py', '.js', '.mjs', '.cjs',
-      '.ts', '.tsx', '.jsx', '.html', '.htm', '.css', '.scss', '.json', '.xml', '.sql',
-      '.sh', '.bash', '.zsh', '.bat', '.cmd', '.ps1', '.txt', '.md', '.log', '.csv',
-      '.r', '.kt', '.kts', '.rs', '.go', '.php', '.cs', '.swift', '.yaml', '.yml',
-      '.ini', '.conf', '.asm', '.s', '.toml', '.env'
-    ];
-    const imageMimeTypes = {
-      '.png': 'image/png',
-      '.jpg': 'image/jpeg',
-      '.jpeg': 'image/jpeg',
-      '.gif': 'image/gif',
-      '.webp': 'image/webp',
-      '.svg': 'image/svg+xml',
-      '.bmp': 'image/bmp',
-      '.ico': 'image/x-icon'
-    };
 
     if (isInline) {
-      if (codeTextExtensions.includes(ext)) {
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      } else if (imageMimeTypes[ext]) {
-        res.setHeader('Content-Type', imageMimeTypes[ext]);
-      } else if (ext === '.pdf') {
-        res.setHeader('Content-Type', 'application/pdf');
-      } else {
-        res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');
-      }
+      res.setHeader('Content-Type', resolveInlineMimeType(downloadFilename || file.originalName, file.mimetype));
       res.setHeader('Content-Disposition', safeDisposition('inline', downloadFilename));
     } else {
       res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');

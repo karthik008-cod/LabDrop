@@ -795,6 +795,41 @@
     });
   }
 
+  function wrapDocxTables(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('table').forEach((tbl) => {
+      if (tbl.parentElement && tbl.parentElement.classList.contains('docx-table-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'docx-table-wrap';
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+  }
+
+  function mountPdfFrame(url) {
+    if (!previewPdfContainer) return;
+    previewPdfContainer.innerHTML = '';
+    previewPdfContainer.style.display = 'flex';
+    const frame = document.createElement('iframe');
+    frame.className = 'preview-pdf-frame';
+    frame.id = 'previewPdfFrame';
+    frame.title = 'PDF Document Preview';
+    previewPdfContainer.appendChild(frame);
+    // Defer src assignment by one frame so Chromium initializes PDFium at full modal bounds instead of 0x0.
+    requestAnimationFrame(() => {
+      if (frame.isConnected) frame.src = url;
+    });
+  }
+
+  function clearPdfFrame() {
+    if (previewPdfContainer) {
+      previewPdfContainer.innerHTML = '';
+      previewPdfContainer.style.display = 'none';
+    } else if (previewPdfFrame) {
+      previewPdfFrame.src = 'about:blank';
+    }
+  }
+
   // ---- In-Browser File Preview Modal Logic ----
   async function openFilePreview(file) {
     if (!file || !activeTransferData) return;
@@ -850,9 +885,8 @@
     document.body.style.overflow = 'hidden';
 
     if (isPdf) {
-      if (previewPdfFrame) previewPdfFrame.src = inlineUrl;
       if (previewLoader) previewLoader.style.display = 'none';
-      if (previewPdfContainer) previewPdfContainer.style.display = 'flex';
+      mountPdfFrame(inlineUrl);
     } else if (isOffice) {
       const ext = customName.split('.').pop().toLowerCase();
 
@@ -868,8 +902,13 @@
             const mammothRes = await window.mammoth.convertToHtml({ arrayBuffer: arrayBuf });
             if (mammothRes && mammothRes.value && docxPage) {
               docxPage.innerHTML = mammothRes.value;
+              wrapDocxTables(docxPage);
               if (previewLoader) previewLoader.style.display = 'none';
-              if (previewDocxContainer) previewDocxContainer.style.display = 'flex';
+              if (previewDocxContainer) {
+                previewDocxContainer.style.display = 'block';
+                previewDocxContainer.scrollTop = 0;
+                previewDocxContainer.scrollLeft = 0;
+              }
               return;
             }
           }
@@ -912,7 +951,11 @@
       previewImage.classList.remove('zoomed');
       previewImage.onload = () => {
         if (previewLoader) previewLoader.style.display = 'none';
-        if (previewImageContainer) previewImageContainer.style.display = 'flex';
+        if (previewImageContainer) {
+          previewImageContainer.style.display = 'flex';
+          previewImageContainer.scrollTop = 0;
+          previewImageContainer.scrollLeft = 0;
+        }
       };
       previewImage.onerror = () => {
         if (previewLoader) previewLoader.style.display = 'none';
@@ -927,7 +970,8 @@
         const text = await res.text();
         currentPreviewCodeText = text;
 
-        const lines = text.split('\n');
+        const lines = text.replace(/\r\n/g, '\n').split('\n');
+        if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
         if (previewLineCount) {
           previewLineCount.textContent = `${lines.length} lines`;
           previewLineCount.style.display = 'inline';
@@ -940,7 +984,11 @@
         if (codeText) codeText.textContent = text; // Safe against XSS
 
         if (previewLoader) previewLoader.style.display = 'none';
-        if (previewCodeContainer) previewCodeContainer.style.display = 'flex';
+        if (previewCodeContainer) {
+          previewCodeContainer.style.display = 'flex';
+          previewCodeContainer.scrollTop = 0;
+          previewCodeContainer.scrollLeft = 0;
+        }
         if (previewCopyBtn) previewCopyBtn.style.display = 'inline-flex';
       } catch (err) {
         console.error('Code preview error:', err);
@@ -955,7 +1003,8 @@
     if (filePreviewModal) filePreviewModal.classList.remove('active');
     document.body.style.overflow = '';
     if (previewImage) previewImage.src = '';
-    if (previewPdfFrame) previewPdfFrame.src = '';
+    clearPdfFrame();
+    if (docxPage) docxPage.innerHTML = '';
 
   }
 

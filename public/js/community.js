@@ -1550,7 +1550,7 @@
     if (IMG_EXTS.has(ext)) {
       hubPreviewBody.innerHTML = `<img src="${escapeHtml(inlineUrl)}" alt="${escapeHtml(filename)}" style="max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px;" />`;
     } else if (ext === 'pdf') {
-      hubPreviewBody.innerHTML = `<iframe src="${escapeHtml(inlineUrl)}" style="width:100%;height:70vh;border:none;border-radius:8px;"></iframe>`;
+      hubPreviewBody.innerHTML = `<iframe src="${escapeHtml(inlineUrl)}" style="width:100%;height:70vh;border:none;border-radius:8px;background:#fff;display:block;"></iframe>`;
     } else {
       try {
         const res = await fetch(inlineUrl, { headers: getAuthHeaders() });

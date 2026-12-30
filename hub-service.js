@@ -1976,8 +1976,18 @@ function createHubModule({
         const isInline = req.query.inline === '1';
         const downloadName = sanitizeFilename(req.query.name || fileRecord.originalName || 'file');
 
+        const inlineExt = path.extname(downloadName || fileRecord.originalName || '').toLowerCase();
+        const inlineImgMimes = {
+          '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+          '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+          '.bmp': 'image/bmp', '.ico': 'image/x-icon'
+        };
         if (isInline && fileRecord.category === 'code') {
           res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        } else if (isInline && inlineExt === '.pdf') {
+          res.setHeader('Content-Type', 'application/pdf');
+        } else if (isInline && inlineImgMimes[inlineExt]) {
+          res.setHeader('Content-Type', inlineImgMimes[inlineExt]);
         } else {
           res.setHeader('Content-Type', fileRecord.mimetype || 'application/octet-stream');
         }
