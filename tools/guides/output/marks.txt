@@ -1,0 +1,4 @@
+Name     Total  Average  Grade
+Asha       275    91.67  A
+Ravi       233    77.67  B
+Meena      137    45.67  Fail

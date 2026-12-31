@@ -1,0 +1,100 @@
+title: Singly Linked List Program in C
+seo: Singly Linked List Program in C with Output (Insert, Delete, Reverse)
+short: Insert, delete, reverse and display, with output and viva answers.
+desc: A complete singly linked list program in C with insertion, deletion, reversal and display. Includes real output, algorithms and viva answers.
+section: ds
+order: 1
+date: 2026-12-31
+updated: 2026-12-31
+related: stack-and-queue-programs-in-c, data-structures-viva-questions
+---
+<p>A linked list stores each value in a separate node, and each node holds the address of the next one. Unlike an array, it can grow and shrink while the program runs, and inserting at the front does not move any other element. This is one of the most common experiments in a data structures lab.</p>
+<h2>The node</h2>
+```c
+struct Node {
+    int data;             /* the value */
+    struct Node *next;    /* address of the next node, or NULL */
+};
+```
+<p>The list itself is just one pointer, <code>head</code>, which holds the address of the first node. An empty list has <code>head = NULL</code>.</p>
+<figure class="guide-figure">
+<svg viewBox="0 0 640 96" role="img" aria-label="Linked list with nodes 10, 20 and 30. Head points to 10, and the last node points to NULL." font-family="Inter, system-ui, sans-serif" font-size="15">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#92400E"/></marker></defs>
+  <g fill="#2C2C2C" text-anchor="middle">
+    <text x="32" y="53" font-weight="600">head</text>
+    <g fill="#FFFDF8" stroke="#D9A441" stroke-width="1.5"><rect x="92" y="26" width="116" height="44" rx="6"/><rect x="260" y="26" width="116" height="44" rx="6"/><rect x="428" y="26" width="116" height="44" rx="6"/><path d="M152 26v44M320 26v44M488 26v44"/></g>
+    <text x="122" y="53">10</text><text x="290" y="53">20</text><text x="458" y="53">30</text>
+    <text x="180" y="53" font-size="12" fill="#6B6B6B">next</text><text x="348" y="53" font-size="12" fill="#6B6B6B">next</text><text x="516" y="53" font-size="12" fill="#6B6B6B">next</text>
+    <text x="610" y="53" font-weight="600">NULL</text>
+  </g>
+  <g stroke="#92400E" stroke-width="1.6" fill="none" marker-end="url(#arr)"><path d="M54 48h36"/><path d="M208 48h50"/><path d="M376 48h50"/><path d="M544 48h40"/></g>
+</svg>
+</figure>
+<h2>Algorithms</h2>
+<h3>Insert at the front</h3>
+<ol>
+  <li>Create a new node and store the value.</li>
+  <li>Point its <code>next</code> to the current head.</li>
+  <li>Make the new node the head.</li>
+</ol>
+<h3>Insert at the end</h3>
+<ol>
+  <li>Create a new node with <code>next = NULL</code>.</li>
+  <li>If the list is empty, make it the head and stop.</li>
+  <li>Otherwise move to the last node and point its <code>next</code> to the new node.</li>
+</ol>
+<h3>Delete a value</h3>
+<ol>
+  <li>Move through the list, remembering the previous node.</li>
+  <li>If the value is not found, stop.</li>
+  <li>If it is the first node, move the head to the next node.</li>
+  <li>Otherwise point the previous node's <code>next</code> past it.</li>
+  <li>Free the removed node.</li>
+</ol>
+<h2>Complete program</h2>
+{{code c linked_list.c}}
+<h2>Output</h2>
+{{out linked_list}}
+<p>The test covers the cases an examiner will ask about: an empty list, deleting the first node, deleting a middle node, and deleting a value that does not exist.</p>
+<h2>Why <code>struct Node **head</code>?</h2>
+<p>C passes copies. If <code>insertFront</code> received a plain <code>struct Node *head</code>, it would change only its own copy, and the list in <code>main</code> would stay the same. Passing the address of <code>head</code> lets the function update the original. This is the question asked most often about this program.</p>
+<h2>How the reversal works</h2>
+<p>The function walks the list once and turns each arrow around. It needs three pointers, because changing <code>cur-&gt;next</code> would otherwise lose the rest of the list.</p>
+<table>
+  <thead><tr><th>After step</th><th>prev</th><th>cur</th><th>Reversed part</th></tr></thead>
+  <tbody>
+    <tr><td>Start</td><td>NULL</td><td>20</td><td>empty</td></tr>
+    <tr><td>1</td><td>20</td><td>40</td><td>20 → NULL</td></tr>
+    <tr><td>2</td><td>40</td><td>50</td><td>40 → 20 → NULL</td></tr>
+    <tr><td>3</td><td>50</td><td>NULL</td><td>50 → 40 → 20 → NULL</td></tr>
+  </tbody>
+</table>
+<h2>Time complexity</h2>
+<table>
+  <thead><tr><th>Operation</th><th>Linked list</th><th>Array</th></tr></thead>
+  <tbody>
+    <tr><td>Insert at front</td><td>O(1)</td><td>O(n), elements must shift</td></tr>
+    <tr><td>Insert at end</td><td>O(n), or O(1) with a tail pointer</td><td>O(1) if there is space</td></tr>
+    <tr><td>Delete a value</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Read the k-th element</td><td>O(k)</td><td>O(1)</td></tr>
+    <tr><td>Reverse</td><td>O(n)</td><td>O(n)</td></tr>
+  </tbody>
+</table>
+<h2>Common mistakes</h2>
+<ul>
+  <li><strong>Losing the list:</strong> moving <code>head</code> itself while displaying. Use a separate pointer.</li>
+  <li><strong>Wrong order when inserting:</strong> setting <code>*head = n</code> before <code>n-&gt;next = *head</code> makes the node point to itself.</li>
+  <li><strong>Reading a node after <code>free</code>:</strong> save its <code>next</code> first, as <code>freeList</code> does.</li>
+  <li><strong>Forgetting the empty list:</strong> <code>insertEnd</code> crashes without the <code>*head == NULL</code> check.</li>
+</ul>
+<h2>Viva questions</h2>
+<h3>When is an array better than a linked list?</h3>
+<p>When you need direct access by index, know the size in advance, or want less memory use. A linked list needs extra space for a pointer in every node.</p>
+<h3>How do you find the middle node in one pass?</h3>
+<p>Move one pointer by one node and another by two. When the fast pointer reaches the end, the slow one is at the middle.</p>
+<h3>How do you detect a loop in a linked list?</h3>
+<p>Use the same slow and fast pointers. If they ever meet, the list has a loop. This is Floyd's cycle detection algorithm.</p>
+<h3>What is the difference between singly, doubly and circular lists?</h3>
+<p>A singly linked node stores the next address. A doubly linked node stores the previous and next addresses, so it can be read in both directions. In a circular list the last node points back to the first.</p>
+<h3>What happens if you do not free the nodes?</h3>
+<p>The program leaks memory while it runs. The operating system takes the memory back when the program ends, but a long-running program would keep growing.</p>

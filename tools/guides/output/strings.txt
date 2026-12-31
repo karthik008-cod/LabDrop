@@ -1,0 +1,3 @@
+Original : Data Structures
+Vowels   : 5
+Reversed : serutcurtS ataD

@@ -1,0 +1,14 @@
+Mixed input
+Algorithm  Comp.  Moves    Result
+Bubble        27      14    4 8 17 23 35 42 61 99 
+Selection     28       4    4 8 17 23 35 42 61 99 
+Insertion     18      14    4 8 17 23 35 42 61 99 
+Quick         15       8    4 8 17 23 35 42 61 99 
+
+Already sorted input
+Algorithm  Comp.  Moves    Result
+Bubble         7       0    4 8 17 23 35 42 61 99 
+Selection     28       0    4 8 17 23 35 42 61 99 
+Insertion      7       0    4 8 17 23 35 42 61 99 
+Quick         28       0    4 8 17 23 35 42 61 99 
+

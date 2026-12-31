@@ -1,0 +1,69 @@
+title: How to Share Files Offline with the LabDrop Android App
+seo: How to Share Files Offline with the LabDrop Android App
+short: Phone to laptop over hotspot, zero internet.
+desc: Use the LabDrop Android app to send files from your phone to a laptop over mobile hotspot or Wi-Fi with no internet, using Offline Direct Transfer.
+section: labdrop
+order: 4
+date: 2026-12-12
+updated: 2026-12-31
+related: lab-pc-to-phone-without-usb, request-lab-files-on-lab-hub
+---
+<p>Many college labs have weak or no internet, and some block websites entirely. Mobile data runs out at the worst moment. The <a href="/app.html">LabDrop Android app</a> solves this with <strong>Offline Direct Transfer</strong>: it shares files between your phone and a laptop over your phone's hotspot or the local Wi-Fi, with zero internet. This guide shows how to set it up and use it.</p>
+<h2>How it works</h2>
+<p>The LabDrop app runs a small web server on your phone. When your phone and the laptop are on the same hotspot or Wi-Fi, the laptop opens the transfer page directly from your phone in any browser. Files travel over the local network at Wi-Fi speed, and nothing goes through the internet.</p>
+<p>Only the sender needs the app. The receiver just needs a browser: Chrome, Edge, Safari or Brave, on a laptop or another phone.</p>
+<h2>Step 1: Install the app</h2>
+<ol>
+  <li>On your Android phone (Android 8.0 or newer), open <a href="/app.html">labdrop.online/app.html</a> and tap <strong>Download APK</strong>.</li>
+  <li>Open the downloaded file. If Android says it cannot install apps from this source, tap <strong>Settings</strong>, allow it, then go back and tap <strong>Install</strong>.</li>
+  <li>Optional: compare the SHA-256 checksum shown on the download page to make sure the file is genuine.</li>
+</ol>
+<h2>Step 2: Connect both devices to the same network</h2>
+<p>You have two options:</p>
+<ul>
+  <li><strong>Phone hotspot:</strong> turn on your phone's hotspot and connect the laptop to it. Mobile data can stay off; the transfer does not use it.</li>
+  <li><strong>Same Wi-Fi:</strong> if both devices are already on the lab or hostel Wi-Fi, that works too.</li>
+</ul>
+<h2>Step 3: Send files from your phone</h2>
+<ol>
+  <li>Open LabDrop and add your files. You can also share files into LabDrop from other apps through Android's Share menu.</li>
+  <li>Tap <strong>Create Transfer</strong> and choose <strong>Offline Direct Transfer</strong>.</li>
+  <li>LabDrop shows a QR code and a local link, an address with your phone's IP.</li>
+</ol>
+<h2>Step 4: Receive on the laptop</h2>
+<ol>
+  <li>On the laptop, type the local link shown in the app into the browser's address bar, exactly as shown.</li>
+  <li>Or, if receiving on another phone, scan the QR code.</li>
+  <li>Download the files individually or all at once.</li>
+</ol>
+<div class="guide-tip">
+  <p><strong>Tip:</strong> keep the LabDrop app open on your phone until the download finishes. The offline transfer is active only while the app's server is running.</p>
+</div>
+<h2>Receiving files on your phone from a laptop</h2>
+<p>Going the other way, from the lab PC to your phone, normally uses a regular <a href="/guides/lab-pc-to-phone-without-usb.html">LabDrop Quick Transfer</a>, which needs internet on the lab PC. If the lab PC has no internet at all, connect it to your phone's hotspot first; then it can reach labdrop.online through your phone.</p>
+<h2>Offline or online transfer?</h2>
+<table>
+  <thead><tr><th></th><th>Offline Direct Transfer</th><th>Quick Transfer</th></tr></thead>
+  <tbody>
+    <tr><td>Internet needed</td><td>No</td><td>Yes, on both devices</td></tr>
+    <tr><td>App needed</td><td>On the sending phone</td><td>No</td></tr>
+    <tr><td>Devices must be close</td><td>Yes, on the same network</td><td>No</td></tr>
+    <tr><td>Files available</td><td>While the app is open</td><td>30 minutes</td></tr>
+    <tr><td>Best for</td><td>Large files, no internet</td><td>Lab PC to phone</td></tr>
+  </tbody>
+</table>
+<h2>Troubleshooting</h2>
+<ul>
+  <li><strong>Page will not open on the laptop:</strong> check both devices are on the same network. Some campus Wi-Fi networks block devices from talking to each other; use your phone's hotspot instead.</li>
+  <li><strong>Link typed wrong:</strong> copy the address exactly, including the number after the colon.</li>
+  <li><strong>Transfer stopped:</strong> make sure the app is still open and the phone screen did not lock in the middle of a large download.</li>
+</ul>
+<h2>Other things the app adds</h2>
+<ul>
+  <li>Phone notifications for <a href="/guides/request-lab-files-on-lab-hub.html">Lab Hub requests</a> and <a href="/guides/share-files-with-your-class.html">class</a> posts.</li>
+  <li>Class invite links open directly in the app.</li>
+  <li>Stays signed in on your own phone, so Saved Transfers are always handy.</li>
+  <li>The regular online Quick Transfer and Save for Later modes work in the app too.</li>
+</ul>
+<h2>Summary</h2>
+<p>Install the LabDrop app, connect your phone and laptop to the same hotspot or Wi-Fi, choose Offline Direct Transfer, and open the link on the laptop. Files move at Wi-Fi speed with no internet and no app needed on the receiving side.</p>

@@ -1,0 +1,91 @@
+title: Data Structures Viva Questions and Answers
+seo: Data Structures Viva Questions and Answers for Lab Exams
+short: 28 short answers, grouped by experiment.
+desc: 28 data structures viva questions with short, clear answers on arrays, linked lists, stacks, queues, trees, graphs, sorting and hashing.
+section: exam
+order: 3
+date: 2026-12-31
+updated: 2026-12-31
+related: linked-list-program-in-c, sorting-algorithms-in-c
+---
+<p>These answers are short on purpose. In a viva, a clear one-line answer followed by an example works better than a long definition. The questions are grouped the way most lab manuals are, so you can revise one experiment at a time.</p>
+<h2>Basics</h2>
+<h3>1. What is a data structure?</h3>
+<p>A way of organising data so it can be used efficiently. Arrays, lists, trees and graphs are examples.</p>
+<h3>2. What are linear and non-linear data structures?</h3>
+<p>In a linear structure, items follow one another, as in arrays, lists, stacks and queues. In a non-linear structure, an item can connect to several others, as in trees and graphs.</p>
+<h3>3. What is an abstract data type?</h3>
+<p>A description of what operations are available, without saying how they are built. A stack is an abstract data type. It can be built with an array or a linked list.</p>
+<h3>4. What does Big-O notation describe?</h3>
+<p>How the running time or memory grows as the input grows. It ignores constants, so 3n + 5 is O(n).</p>
+<h2>Arrays and linked lists</h2>
+<h3>5. Why is array access O(1)?</h3>
+<p>Elements are stored next to each other, so the address is calculated directly: start address + index × element size.</p>
+<h3>6. What is the main advantage of a linked list?</h3>
+<p>It can grow easily, and inserting or deleting at a known position does not shift other elements.</p>
+<h3>7. What is its main disadvantage?</h3>
+<p>There is no direct access by index, and each node needs extra memory for a pointer.</p>
+<h3>8. How do you delete a node in the middle?</h3>
+<p>Point the previous node to the next node, then free the removed one. See the <a href="/guides/linked-list-program-in-c.html">linked list program</a>.</p>
+<h3>9. What is a header node?</h3>
+<p>An extra first node that holds no real data. It removes the special case for inserting or deleting at the front.</p>
+<h2>Stacks and queues</h2>
+<h3>10. Name three uses of a stack.</h3>
+<p>Function calls, undo in editors, and evaluating expressions.</p>
+<h3>11. Name three uses of a queue.</h3>
+<p>CPU scheduling, printer jobs, and breadth-first search.</p>
+<h3>12. Why use a circular queue?</h3>
+<p>A simple array queue cannot reuse the space left at the front. A circular queue wraps around and uses it again. See the <a href="/guides/stack-and-queue-programs-in-c.html">stack and queue programs</a>.</p>
+<h3>13. What is a deque?</h3>
+<p>A double-ended queue. Items can be added and removed at both ends.</p>
+<h3>14. Why convert infix to postfix?</h3>
+<p>Postfix needs no brackets or precedence rules, so it can be evaluated in one pass with a stack. <code>a+b*c</code> becomes <code>abc*+</code>.</p>
+<h2>Trees</h2>
+<h3>15. What is a binary search tree?</h3>
+<p>A binary tree where everything in the left subtree is smaller than the node and everything in the right subtree is larger.</p>
+<h3>16. Which traversal of a BST gives sorted order?</h3>
+<p>Inorder: left, node, right.</p>
+<h3>17. What are the three depth-first traversals?</h3>
+<p>Preorder is node, left, right. Inorder is left, node, right. Postorder is left, right, node.</p>
+<h3>18. What is the search time in a BST?</h3>
+<p>O(log n) when balanced. It becomes O(n) if values are inserted in sorted order, because the tree turns into a straight line.</p>
+<h3>19. What is an AVL tree?</h3>
+<p>A BST that balances itself. The heights of the two subtrees of any node differ by at most 1, and rotations restore this after changes.</p>
+<h3>20. What is a heap?</h3>
+<p>A complete binary tree where each parent is larger than its children (max heap) or smaller (min heap). It is used for priority queues and heap sort.</p>
+<h2>Graphs</h2>
+<h3>21. How is a graph stored?</h3>
+<p>As an adjacency matrix, which uses O(V²) space, or an adjacency list, which uses O(V + E). A list is better when there are few edges.</p>
+<h3>22. What is the difference between BFS and DFS?</h3>
+<p>BFS visits level by level with a queue. DFS goes as deep as possible first, with a stack or recursion.</p>
+<h3>23. Which one finds the shortest path?</h3>
+<p>BFS, when all edges have equal weight. For different positive weights, use Dijkstra's algorithm.</p>
+<h3>24. What is a spanning tree?</h3>
+<p>A set of edges that connects every vertex without a cycle. A graph with V vertices has V − 1 edges in its spanning tree. Prim's and Kruskal's algorithms find the cheapest one.</p>
+<h2>Searching, sorting and hashing</h2>
+<h3>25. When can you not use binary search?</h3>
+<p>When the data is not sorted, or when you cannot jump to the middle directly, as in a linked list.</p>
+<h3>26. Which sorting algorithms are O(n log n) in the worst case?</h3>
+<p>Merge sort and heap sort. Quick sort is O(n log n) on average but O(n²) in the worst case.</p>
+<h3>27. What is hashing?</h3>
+<p>Using a function to turn a key into an array index, so that search, insert and delete take O(1) time on average.</p>
+<h3>28. What is a collision, and how is it handled?</h3>
+<p>Two keys give the same index. <strong>Chaining</strong> keeps a list at each index. <strong>Open addressing</strong> looks for another free place, as in linear probing.</p>
+<h2>Complexity table to remember</h2>
+<table>
+  <thead><tr><th>Structure</th><th>Search</th><th>Insert</th><th>Delete</th></tr></thead>
+  <tbody>
+    <tr><td>Unsorted array</td><td>O(n)</td><td>O(1) at the end</td><td>O(n)</td></tr>
+    <tr><td>Sorted array</td><td>O(log n)</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Linked list</td><td>O(n)</td><td>O(1) at the front</td><td>O(n) by value</td></tr>
+    <tr><td>Balanced BST</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+    <tr><td>Hash table (average)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+  </tbody>
+</table>
+<h2>How to revise with this page</h2>
+<ol>
+  <li>Cover the answers and say each one aloud.</li>
+  <li>Give an example from your own program each time.</li>
+  <li>Draw the structure while you explain it. Examiners often ask for a diagram.</li>
+  <li>Mark the ones you missed and repeat only those.</li>
+</ol>

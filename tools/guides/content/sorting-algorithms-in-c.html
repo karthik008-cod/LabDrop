@@ -1,0 +1,78 @@
+title: Sorting Algorithms in C, Compared
+seo: Sorting Algorithms in C: Bubble, Selection, Insertion and Quick Sort
+short: Bubble, selection, insertion and quick sort with measured counts.
+desc: Bubble, selection, insertion and quick sort in one C program, with measured comparisons and moves, complexity table and viva answers.
+section: ds
+order: 3
+date: 2026-12-31
+updated: 2026-12-31
+related: linear-and-binary-search-in-c, data-structures-viva-questions
+---
+<p>Most sorting experiments ask for one algorithm at a time, but the viva asks you to compare them. This program runs four on the same data and counts the work each one does, so you can explain the differences with numbers.</p>
+<h2>How each one works</h2>
+<table>
+  <thead><tr><th>Algorithm</th><th>Idea in one line</th></tr></thead>
+  <tbody>
+    <tr><td>Bubble</td><td>Swap neighbours that are out of order. The largest value reaches the end after each pass.</td></tr>
+    <tr><td>Selection</td><td>Find the smallest remaining value and swap it into place.</td></tr>
+    <tr><td>Insertion</td><td>Take the next value and slide it back into the sorted part.</td></tr>
+    <tr><td>Quick</td><td>Pick a pivot, move smaller values before it, then sort both sides.</td></tr>
+  </tbody>
+</table>
+<h2>Complete program</h2>
+{{code c sorts.c}}
+<h2>Output</h2>
+{{out sorts}}
+<p>"Moves" counts swaps for bubble, selection and quick sort, and shifts for insertion sort.</p>
+<h2>What the numbers show</h2>
+<ul>
+  <li><strong>Selection sort always makes 28 comparisons</strong> for 8 items, which is n(n − 1)/2, whatever the input. It makes the fewest moves, only 4 here.</li>
+  <li><strong>Bubble and insertion sort finish a sorted list in 7 comparisons.</strong> Bubble sort does this only because of the <code>swapped</code> flag. Without it, it would also need 28.</li>
+  <li><strong>Quick sort is best on mixed data and worst on sorted data.</strong> It used 15 comparisons on the mixed list, but 28 on the sorted one. Choosing the last element as the pivot splits a sorted list as badly as possible.</li>
+</ul>
+<h2>Bubble sort, pass by pass</h2>
+<p>Trace this in your record with your own input. For <code>42 17 8 99 23</code>:</p>
+<table>
+  <thead><tr><th>After pass</th><th>List</th><th>Swaps</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>17 8 42 23 <strong>99</strong></td><td>3</td></tr>
+    <tr><td>2</td><td>8 17 23 <strong>42 99</strong></td><td>2</td></tr>
+    <tr><td>3</td><td>8 17 <strong>23 42 99</strong></td><td>0, so it stops</td></tr>
+  </tbody>
+</table>
+<h2>Complexity</h2>
+<table>
+  <thead><tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Extra space</th><th>Stable</th></tr></thead>
+  <tbody>
+    <tr><td>Bubble (with flag)</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>Yes</td></tr>
+    <tr><td>Selection</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>No</td></tr>
+    <tr><td>Insertion</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>Yes</td></tr>
+    <tr><td>Quick</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n) on average</td><td>No</td></tr>
+    <tr><td>Merge</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr>
+  </tbody>
+</table>
+<p>A <strong>stable</strong> sort keeps equal items in their original order. It matters when you sort records, for example by marks after sorting by name.</p>
+<h2>Which one should you use?</h2>
+<ul>
+  <li><strong>Small or nearly sorted list:</strong> insertion sort.</li>
+  <li><strong>Large list in memory:</strong> quick sort with a random or middle pivot.</li>
+  <li><strong>Guaranteed speed or a stable result:</strong> merge sort.</li>
+  <li><strong>Writing to memory is expensive:</strong> selection sort, since it makes few swaps.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+  <li>Looping to <code>j &lt; n - i</code> in bubble sort. When <code>i</code> is 0, <code>a[j + 1]</code> then reads past the end of the array.</li>
+  <li>Forgetting to store <code>key</code> in insertion sort, so the value is overwritten by the first shift.</li>
+  <li>Missing the <code>low &gt;= high</code> check in quick sort, which makes the recursion never stop.</li>
+</ul>
+<h2>Viva questions</h2>
+<h3>Why is quick sort often faster than merge sort in practice?</h3>
+<p>It sorts in place and reads memory in order, which suits the CPU cache. Merge sort copies data into a second array.</p>
+<h3>How do you avoid the worst case of quick sort?</h3>
+<p>Choose a random pivot, or the median of the first, middle and last values.</p>
+<h3>Why can selection sort be unstable?</h3>
+<p>A long-distance swap can move an item past another with the same value.</p>
+<h3>What is an in-place algorithm?</h3>
+<p>One that needs only a small, fixed amount of extra memory. Bubble, selection and insertion sort are in-place.</p>
+<h3>How do you sort in descending order?</h3>
+<p>Reverse the comparison. In bubble sort, change <code>a[j] &gt; a[j + 1]</code> to <code>a[j] &lt; a[j + 1]</code>.</p>

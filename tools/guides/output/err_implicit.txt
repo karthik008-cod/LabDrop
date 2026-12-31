@@ -1,0 +1,6 @@
+implicit.c: In function 'main':
+implicit.c:2:5: warning: implicit declaration of function 'printf' [-Wimplicit-function-declaration]
+     printf("Hello\n");
+     ^~~~~~
+implicit.c:2:5: warning: incompatible implicit declaration of built-in function 'printf'
+implicit.c:2:5: note: include '<stdio.h>' or provide a declaration of 'printf'

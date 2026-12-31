@@ -1,0 +1,4 @@
+Numbers        : [4, 7, 4, 1, 9, 7, 2]
+Unique         : [4, 7, 1, 9, 2]
+Even squares   : [16, 4]
+Second largest : 7

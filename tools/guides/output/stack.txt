@@ -1,0 +1,8 @@
+push 10 : top index is now 0
+push 20 : top index is now 1
+push 30 : top index is now 2
+push 40 : Stack overflow
+pop     : removed 30
+pop     : removed 20
+pop     : removed 10
+pop     : Stack underflow

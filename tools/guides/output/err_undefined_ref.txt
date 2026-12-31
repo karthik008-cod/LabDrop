@@ -1,0 +1,2 @@
+cc8RkJde.o:undefined_ref.c:(.text+0x3f): undefined reference to `square'
+collect2.exe: error: ld returned 1 exit status

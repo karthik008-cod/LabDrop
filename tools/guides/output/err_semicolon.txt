@@ -1,0 +1,7 @@
+semicolon.c: In function 'main':
+semicolon.c:5:5: error: expected ',' or ';' before 'printf'
+     printf("%d\n", total);
+     ^~~~~~
+semicolon.c:4:9: warning: unused variable 'total' [-Wunused-variable]
+     int total = 10
+         ^~~~~

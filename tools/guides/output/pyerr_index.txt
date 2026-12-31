@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "index.py", line 2, in <module>
+    print(marks[3])
+          ~~~~~^^^
+IndexError: list index out of range

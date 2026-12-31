@@ -1,0 +1,4 @@
+(a+b)*[c-d]  : balanced
+{(a+b)]      : not balanced
+((a+b)       : not balanced
+a+b)         : not balanced

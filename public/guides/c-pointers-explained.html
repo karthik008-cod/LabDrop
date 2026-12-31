@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pointers in C Explained with Programs and Output | LabDrop Guides</title>
+  
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="Pointers in C Explained with Programs and Output | LabDrop Guides" />
+  <meta name="description" content="Understand C pointers through short tested programs: call by reference, pointers and arrays, malloc and realloc, plus common pointer mistakes." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://labdrop.online/guides/c-pointers-explained.html" />
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
+
+  <!-- Google Chrome & Mobile Web App Meta -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Guides" />
+  <meta name="application-name" content="LabDrop" />
+
+  <!-- Resource Preconnect Hints -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LabDrop" />
+  <meta property="og:url" content="https://labdrop.online/guides/c-pointers-explained.html" />
+  <meta property="og:title" content="Pointers in C, Explained with Programs" />
+  <meta property="og:description" content="Understand C pointers through short tested programs: call by reference, pointers and arrays, malloc and realloc, plus common pointer mistakes." />
+  <meta property="og:image" content="https://labdrop.online/labdroplogo.png" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Favicons and Manifest -->
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Stylesheets -->
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=12.0" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=12.0" />
+  <script src="/js/site-config.js" defer></script>
+  <link rel="stylesheet" href="/css/guides.css?v=3" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pointers in C, Explained with Programs", "description": "Understand C pointers through short tested programs: call by reference, pointers and arrays, malloc and realloc, plus common pointer mistakes.", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "author": {"@type": "Person", "name": "Yuvaan Kaarthikeyaa Adulapuram", "url": "https://labdrop.online/about.html"}, "publisher": {"@type": "Organization", "name": "LabDrop", "logo": {"@type": "ImageObject", "url": "https://labdrop.online/labdroplogo.png"}}, "mainEntityOfPage": "https://labdrop.online/guides/c-pointers-explained.html", "image": "https://labdrop.online/labdroplogo.png", "articleSection": "C Programming"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://labdrop.online/guides/"}, {"@type": "ListItem", "position": 2, "name": "C Programming", "item": "https://labdrop.online/guides/#c"}, {"@type": "ListItem", "position": 3, "name": "Pointers in C, Explained with Programs"}]}</script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- Header -->
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+                <a href="/link.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Linked Computers</span>
+                    <span class="dropdown-item-subtitle">Logged in with your phone</span>
+                  </div>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/pair.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect></svg>
+            <span>Pair Devices</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <a href="/link.html" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>Linked computers</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
+
+  <div class="page-wrapper">
+    <main class="main-area guide-container guide-container--article">
+      <article class="guide-card">
+        <nav class="guide-crumbs" aria-label="Breadcrumb"><a href="/guides/">Guides</a><span aria-hidden="true">/</span><a href="/guides/#c">C Programming</a></nav>
+        <h1>Pointers in C, Explained with Programs</h1>
+        <div class="guide-subtitle">Addresses, swap, arrays and dynamic memory, one step at a time.</div>
+        <div class="guide-meta">
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><a href="/about.html">Yuvaan Kaarthikeyaa Adulapuram</a></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Updated <time datetime="2026-12-31">31 Dec 2026</time></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>4 min read</span>
+        </div>
+        <aside class="guide-side">
+          <details class="guide-toc">
+            <summary>On this page</summary>
+            <ul>
+            <li><a href="#the-two-operators">The two operators</a></li>
+            <li><a href="#call-by-value-and-call-by-reference">Call by value and call by reference</a></li>
+            <li><a href="#pointers-and-arrays">Pointers and arrays</a></li>
+            <li><a href="#dynamic-memory">Dynamic memory</a></li>
+            <li><a href="#common-pointer-mistakes">Common pointer mistakes</a></li>
+            <li><a href="#viva-questions">Viva questions</a></li>
+            </ul>
+          </details>
+        </aside>
+        <div class="guide-body">
+<p>A pointer is a variable that stores a memory address. That one idea is behind call by reference, arrays in functions, dynamic memory and linked lists. This guide builds it up with three short programs, each compiled and run with GCC.</p>
+<h2 id="the-two-operators">The two operators</h2>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>Operator</th><th>Read it as</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><code>&amp;</code></td><td>address of</td><td><code>int *p = &amp;x;</code> stores the address of <code>x</code> in <code>p</code></td></tr>
+    <tr><td><code>*</code></td><td>value at</td><td><code>*p = 5;</code> changes <code>x</code> to 5</td></tr>
+  </tbody>
+</table></div>
+<p>The star has two jobs. In a declaration, <code>int *p</code> says that <code>p</code> is a pointer. In an expression, <code>*p</code> goes to the address and uses the value there.</p>
+<h2 id="call-by-value-and-call-by-reference">Call by value and call by reference</h2>
+<p>C always passes copies. A function that must change the caller's variables needs their addresses. The swap program shows the difference.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">swap.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+
+<span class="tk-key">void</span> swapByValue(<span class="tk-key">int</span> a, <span class="tk-key">int</span> b)    { <span class="tk-key">int</span> t = a; a = b; b = t; }
+<span class="tk-key">void</span> swapByPointer(<span class="tk-key">int</span> *a, <span class="tk-key">int</span> *b) { <span class="tk-key">int</span> t = *a; *a = *b; *b = t; }
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> x = <span class="tk-num">10</span>, y = <span class="tk-num">20</span>;
+
+    swapByValue(x, y);
+    printf(<span class="tk-str">"After swapByValue   : x = %d, y = %d\n"</span>, x, y);
+
+    swapByPointer(&amp;x, &amp;y);
+    printf(<span class="tk-str">"After swapByPointer : x = %d, y = %d\n"</span>, x, y);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>After swapByValue   : x = 10, y = 20
+After swapByPointer : x = 20, y = 10</samp></pre></figure>
+<p><code>swapByValue</code> swapped its own copies, which were discarded when it returned. <code>swapByPointer</code> received the addresses of <code>x</code> and <code>y</code>, so it changed the originals. This is also why <code>scanf</code> needs <code>&amp;</code>: it must write into your variable.</p>
+<h2 id="pointers-and-arrays">Pointers and arrays</h2>
+<p>In most expressions, an array name becomes the address of its first element. So <code>marks[i]</code> and <code>*(marks + i)</code> mean the same thing.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">ptr_array.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+
+<span class="tk-key">void</span> show(<span class="tk-key">int</span> arr[]) {
+    <span class="tk-key">int</span> *q = arr;                         <span class="tk-com">/* arr is already just a pointer */</span>
+    printf(<span class="tk-str">"In show: sizeof q = %u (one pointer only)\n"</span>, (<span class="tk-key">unsigned</span>)<span class="tk-key">sizeof</span> q);
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> marks[<span class="tk-num">4</span>] = {<span class="tk-num">72</span>, <span class="tk-num">85</span>, <span class="tk-num">90</span>, <span class="tk-num">64</span>};
+    <span class="tk-key">int</span> *p = marks;                       <span class="tk-com">/* same as &amp;marks[0] */</span>
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">4</span>; i++)
+        printf(<span class="tk-str">"marks[%d] = %d, *(p + %d) = %d, offset = %u bytes\n"</span>,
+               i, marks[i], i, *(p + i), (<span class="tk-key">unsigned</span>)((<span class="tk-key">char</span> *)(p + i) - (<span class="tk-key">char</span> *)p));
+
+    printf(<span class="tk-str">"In main: sizeof marks = %u (whole array)\n"</span>, (<span class="tk-key">unsigned</span>)<span class="tk-key">sizeof</span> marks);
+    show(marks);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>marks[0] = 72, *(p + 0) = 72, offset = 0 bytes
+marks[1] = 85, *(p + 1) = 85, offset = 4 bytes
+marks[2] = 90, *(p + 2) = 90, offset = 8 bytes
+marks[3] = 64, *(p + 3) = 64, offset = 12 bytes
+In main: sizeof marks = 16 (whole array)
+In show: sizeof q = 4 (one pointer only)</samp></pre></figure>
+<p>Two things to notice:</p>
+<ul>
+  <li><strong>Pointer arithmetic moves by elements, not bytes.</strong> Adding 1 to an <code>int *</code> moved 4 bytes here, the size of one <code>int</code>.</li>
+  <li><strong>A function receives a pointer, not the array.</strong> In <code>main</code> the size is 16 bytes. Inside <code>show</code> it is only the size of a pointer: 4 bytes on this 32-bit compiler, and 8 on a 64-bit one. That is why array functions need a separate length argument.</li>
+</ul>
+<h2 id="dynamic-memory">Dynamic memory</h2>
+<p>Use <code>malloc</code> when the size is known only while the program runs. The memory stays reserved until you call <code>free</code>.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">dynamic.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#include &lt;stdlib.h&gt;</span>
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> n = <span class="tk-num">5</span>;
+    <span class="tk-key">int</span> *squares = malloc(n * <span class="tk-key">sizeof</span> *squares);
+    <span class="tk-key">if</span> (squares == <span class="tk-key">NULL</span>) {
+        printf(<span class="tk-str">"Memory allocation failed\n"</span>);
+        <span class="tk-key">return</span> <span class="tk-num">1</span>;
+    }
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; n; i++) squares[i] = (i + <span class="tk-num">1</span>) * (i + <span class="tk-num">1</span>);
+
+    <span class="tk-com">/* Grow the block. Use a second pointer in case realloc fails. */</span>
+    <span class="tk-key">int</span> *bigger = realloc(squares, <span class="tk-num">8</span> * <span class="tk-key">sizeof</span> *squares);
+    <span class="tk-key">if</span> (bigger == <span class="tk-key">NULL</span>) { free(squares); <span class="tk-key">return</span> <span class="tk-num">1</span>; }
+    squares = bigger;
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = n; i &lt; <span class="tk-num">8</span>; i++) squares[i] = (i + <span class="tk-num">1</span>) * (i + <span class="tk-num">1</span>);
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">8</span>; i++) printf(<span class="tk-str">"%d "</span>, squares[i]);
+    printf(<span class="tk-str">"\n"</span>);
+
+    free(squares);
+    squares = <span class="tk-key">NULL</span>;                       <span class="tk-com">/* avoids a dangling pointer */</span>
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>1 4 9 16 25 36 49 64</samp></pre></figure>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>malloc(size)</code></td><td>Reserves memory. The contents are not set.</td></tr>
+    <tr><td><code>calloc(n, size)</code></td><td>Reserves memory for <code>n</code> items and sets every byte to 0.</td></tr>
+    <tr><td><code>realloc(p, size)</code></td><td>Changes the size and keeps the existing values. The block may move.</td></tr>
+    <tr><td><code>free(p)</code></td><td>Gives the memory back.</td></tr>
+  </tbody>
+</table></div>
+<p>Writing <code>squares = realloc(squares, ...)</code> is a common mistake. If <code>realloc</code> fails it returns <code>NULL</code>, and you lose the only pointer to the old block. Use a second pointer, as in the program.</p>
+<h2 id="common-pointer-mistakes">Common pointer mistakes</h2>
+<h3>Using a pointer before setting it</h3>
+<figure class="guide-code"><figcaption><span>C</span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-key">int</span> *p;
+*p = <span class="tk-num">10</span>;        <span class="tk-com">/* p points to an unknown address */</span></code></pre></figure>
+<p>This is a <strong>wild pointer</strong>. Set it to a valid address, or to <code>NULL</code>, when you declare it.</p>
+<h3>Using memory after <code>free</code></h3>
+<figure class="guide-code"><figcaption><span>C</span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code>free(p);
+printf(<span class="tk-str">"%d"</span>, *p);   <span class="tk-com">/* p is now a dangling pointer */</span></code></pre></figure>
+<p>It may appear to work in one run and crash in the next. Set <code>p = NULL</code> after <code>free(p)</code>.</p>
+<h3>Returning the address of a local variable</h3>
+<figure class="guide-code"><figcaption><span>C</span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-key">int</span> *getValue(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> x = <span class="tk-num">5</span>;
+    <span class="tk-key">return</span> &amp;x;      <span class="tk-com">/* x no longer exists after the return */</span>
+}</code></pre></figure>
+<p>Return the value itself, or use memory from <code>malloc</code>.</p>
+<h3>Forgetting <code>free</code></h3>
+<p>Memory that is never released is a <strong>memory leak</strong>. Each <code>malloc</code> needs one matching <code>free</code>.</p>
+<h2 id="viva-questions">Viva questions</h2>
+<h3>What is a NULL pointer?</h3>
+<p>A pointer that deliberately points to nothing. Checking <code>if (p == NULL)</code> is safe; reading <code>*p</code> when it is <code>NULL</code> is an error that usually crashes the program.</p>
+<h3>What is a void pointer?</h3>
+<p>A pointer that can hold the address of any data type. It must be converted to a specific type before you use <code>*</code>. <code>malloc</code> returns a <code>void *</code>.</p>
+<h3>What is a pointer to a pointer?</h3>
+<p>A variable that stores the address of another pointer, written <code>int **pp</code>. Linked list functions use it to change the head of the list.</p>
+<h3>Is an array the same as a pointer?</h3>
+<p>No. An array is a block of elements with a fixed address, and <code>sizeof</code> gives its full size. A pointer is one variable that can be pointed somewhere else.</p>
+<h3>Why does the size of a pointer not depend on the type?</h3>
+<p>On ordinary PCs every data pointer stores the same kind of thing, an address. The type only tells the compiler how to read the value there and how far to move in pointer arithmetic.</p>
+        </div>
+        <div class="guide-more">
+          <h2>Related guides</h2>
+          <div class="guide-list">
+          <a class="guide-item" href="/guides/linked-list-program-in-c.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span>
+            <h3>Singly Linked List Program in C</h3>
+            <p>Insert, delete, reverse and display, with output and viva answers.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          <a class="guide-item" href="/guides/c-programs-for-lab-exams.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>
+            <h3>C Programs for Lab Exams, with Output</h3>
+            <p>Prime, palindrome, Fibonacci, matrix and string programs, explained.</p>
+            <span class="guide-item__read">6 min read</span>
+          </a>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+          </a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.9" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/guide-page.js?v=1" defer></script>
+</body>
+</html>
+

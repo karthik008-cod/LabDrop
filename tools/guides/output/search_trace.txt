@@ -1,0 +1,6 @@
+Searching for 23
+Step  low  high  mid  a[mid]  Decision
+   1    0     9    4      37  go left
+   2    0     3    1      12  go right
+   3    2     3    2      18  go right
+   4    3     3    3      23  found

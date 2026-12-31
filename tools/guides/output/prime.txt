@@ -1,0 +1,7 @@
+  0 is not prime
+  1 is not prime
+  2 is prime
+  9 is not prime
+ 29 is prime
+ 97 is prime
+100 is not prime

@@ -1,0 +1,117 @@
+title: DBMS Viva Questions and Answers
+seo: DBMS Viva Questions and Answers for Lab Exams
+short: 25 answers on keys, normal forms, SQL and transactions.
+desc: 25 DBMS viva questions with short answers on keys, normalisation with a worked example, SQL, transactions, ACID and indexes.
+section: exam
+order: 4
+date: 2026-12-31
+updated: 2026-12-31
+related: sql-queries-for-dbms-lab, data-structures-viva-questions
+---
+<p>A DBMS viva mixes theory with questions about the queries you just ran. These answers cover both. For the queries themselves, see <a href="/guides/sql-queries-for-dbms-lab.html">SQL queries for the DBMS lab</a>.</p>
+<h2>Basics</h2>
+<h3>1. What is a DBMS?</h3>
+<p>Software that stores, organises and controls access to data. MySQL, Oracle and PostgreSQL are examples.</p>
+<h3>2. How is it better than storing data in files?</h3>
+<p>It reduces duplicate data, enforces rules, lets many users work at once, and recovers from failures.</p>
+<h3>3. What is a schema and an instance?</h3>
+<p>The schema is the structure: tables, columns and rules. The instance is the data stored at a particular moment.</p>
+<h3>4. What is an ER diagram?</h3>
+<p>A drawing of entities, their attributes and the relationships between them. It is made before the tables.</p>
+<h2>Keys</h2>
+<h3>5. What are the main types of key?</h3>
+<table>
+  <thead><tr><th>Key</th><th>Meaning</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Super key</td><td>Any set of columns that identifies a row</td><td>(roll_no, name)</td></tr>
+    <tr><td>Candidate key</td><td>A super key with nothing extra</td><td>roll_no, email</td></tr>
+    <tr><td>Primary key</td><td>The candidate key you choose</td><td>roll_no</td></tr>
+    <tr><td>Foreign key</td><td>A column that refers to a key in another table</td><td>dept_id in student</td></tr>
+    <tr><td>Composite key</td><td>A key made of two or more columns</td><td>(roll_no, course_id)</td></tr>
+  </tbody>
+</table>
+<h3>6. What is the difference between a primary key and a unique key?</h3>
+<p>A table has one primary key, and it cannot be <code>NULL</code>. It can have several unique keys, and most systems allow <code>NULL</code> in them.</p>
+<h3>7. What is referential integrity?</h3>
+<p>A foreign key value must exist in the table it refers to, or be <code>NULL</code>.</p>
+<h2>Normalisation</h2>
+<h3>8. What is normalisation, and why do it?</h3>
+<p>Splitting tables to remove repeated data, so that inserting, updating and deleting do not create inconsistencies.</p>
+<h3>9. What are the normal forms?</h3>
+<ul>
+  <li><strong>1NF:</strong> each cell holds one value.</li>
+  <li><strong>2NF:</strong> 1NF, and no non-key column depends on only part of a composite key.</li>
+  <li><strong>3NF:</strong> 2NF, and no non-key column depends on another non-key column.</li>
+  <li><strong>BCNF:</strong> for every dependency X → Y that is not trivial, X is a super key.</li>
+</ul>
+<h3>10. Can you show an example?</h3>
+<p>Take a table with the key (roll_no, course_id):</p>
+<table>
+  <thead><tr><th>roll_no</th><th>name</th><th>course_id</th><th>course_name</th><th>marks</th></tr></thead>
+  <tbody>
+    <tr><td>101</td><td>Asha</td><td>C1</td><td>DBMS</td><td>91</td></tr>
+    <tr><td>101</td><td>Asha</td><td>C2</td><td>OS</td><td>84</td></tr>
+    <tr><td>102</td><td>Ravi</td><td>C1</td><td>DBMS</td><td>67</td></tr>
+  </tbody>
+</table>
+<p><code>name</code> depends only on <code>roll_no</code>, and <code>course_name</code> only on <code>course_id</code>. These are partial dependencies, so the table is not in 2NF. Split it into three:</p>
+<ul>
+  <li>student (<strong>roll_no</strong>, name)</li>
+  <li>course (<strong>course_id</strong>, course_name)</li>
+  <li>result (<strong>roll_no, course_id</strong>, marks)</li>
+</ul>
+<p>Each name is now stored once, so a correction needs only one change.</p>
+<h3>11. What is denormalisation?</h3>
+<p>Adding some repetition back on purpose, to make reading faster by avoiding joins.</p>
+<h2>SQL</h2>
+<h3>12. What are DDL, DML, DCL and TCL?</h3>
+<table>
+  <thead><tr><th>Group</th><th>Purpose</th><th>Commands</th></tr></thead>
+  <tbody>
+    <tr><td>DDL</td><td>Define structure</td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code></td></tr>
+    <tr><td>DML</td><td>Work with data</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td></tr>
+    <tr><td>DCL</td><td>Control access</td><td><code>GRANT</code>, <code>REVOKE</code></td></tr>
+    <tr><td>TCL</td><td>Control transactions</td><td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td></tr>
+  </tbody>
+</table>
+<p><code>SELECT</code> is listed under DML in some books and as DQL in others.</p>
+<h3>13. What is the difference between DELETE, TRUNCATE and DROP?</h3>
+<p><code>DELETE</code> removes chosen rows. <code>TRUNCATE</code> removes all rows but keeps the table. <code>DROP</code> removes the table itself.</p>
+<h3>14. What is the difference between WHERE and HAVING?</h3>
+<p><code>WHERE</code> filters rows before grouping. <code>HAVING</code> filters groups after it and can use <code>COUNT</code> or <code>AVG</code>.</p>
+<h3>15. What is a join?</h3>
+<p>Combining rows from two tables using a related column. An inner join keeps only matches. An outer join also keeps unmatched rows.</p>
+<h3>16. What is a self join?</h3>
+<p>A table joined to itself, for example to list each employee beside their manager when both are in one table.</p>
+<h3>17. What is the difference between UNION and UNION ALL?</h3>
+<p><code>UNION</code> removes duplicate rows. <code>UNION ALL</code> keeps them and is faster.</p>
+<h3>18. What is a view?</h3>
+<p>A saved query that can be used like a table. A normal view does not store data of its own.</p>
+<h3>19. What is a trigger?</h3>
+<p>Code that runs automatically when a row is inserted, updated or deleted.</p>
+<h2>Transactions</h2>
+<h3>20. What is a transaction?</h3>
+<p>A group of operations that must all succeed or all fail. A bank transfer is the usual example: money must leave one account and reach the other.</p>
+<h3>21. What are the ACID properties?</h3>
+<ul>
+  <li><strong>Atomicity:</strong> all steps happen, or none do.</li>
+  <li><strong>Consistency:</strong> the rules hold before and after.</li>
+  <li><strong>Isolation:</strong> transactions running together do not disturb each other.</li>
+  <li><strong>Durability:</strong> committed changes survive a crash.</li>
+</ul>
+<h3>22. What is a deadlock?</h3>
+<p>Two transactions each wait for a lock the other holds. The DBMS usually cancels one of them so the other can continue.</p>
+<h3>23. What is a dirty read?</h3>
+<p>Reading data that another transaction has changed but not yet committed. If it rolls back, the value you read never really existed.</p>
+<h2>Indexes</h2>
+<h3>24. What is an index?</h3>
+<p>A separate structure, usually a B-tree or B+ tree, that finds rows without scanning the whole table.</p>
+<h3>25. Why not index every column?</h3>
+<p>Each index takes space and must be updated on every insert, update and delete, which slows down writing.</p>
+<h2>Questions about your own experiment</h2>
+<ul>
+  <li>Why did you choose this primary key?</li>
+  <li>What happens if you delete a department that still has students?</li>
+  <li>Rewrite this subquery as a join.</li>
+  <li>Which normal form is your table in, and why?</li>
+</ul>

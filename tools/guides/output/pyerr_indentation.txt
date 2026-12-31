@@ -1,0 +1,4 @@
+  File "indentation.py", line 2
+    print(i)
+    ^^^^^
+IndentationError: expected an indented block after 'for' statement on line 1

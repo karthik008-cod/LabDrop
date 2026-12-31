@@ -1,0 +1,7 @@
+name   dept_name
+-----  ---------
+Asha   CSE      
+Divya  CSE      
+Kiran  ECE      
+Meena  ECE      
+Ravi   CSE      

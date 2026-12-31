@@ -1,0 +1,93 @@
+title: ZIP Files: How to Make, Open and Share Them
+seo: How to Make and Open ZIP Files on Windows, Android and iPhone
+short: Steps for every device, and what really gets smaller.
+desc: Make, open and share ZIP files on Windows, Android, iPhone and Linux, with a real test showing which file types get smaller and which do not.
+section: share
+order: 6
+date: 2026-12-31
+updated: 2026-12-31
+related: send-files-too-big-for-email, make-a-pdf-smaller
+---
+<p>A ZIP file packs many files and folders into one. That makes them easier to send, keeps the folder structure, and can make some files smaller. Windows, Android, iPhone and Mac can all open ZIP files without extra software.</p>
+<h2>Make a ZIP file</h2>
+<h3>Windows</h3>
+<ol>
+  <li>Select the files or folder.</li>
+  <li>Right-click and choose <strong>Show more options</strong> on Windows 11.</li>
+  <li>Choose <strong>Send to &gt; Compressed (zipped) folder</strong>.</li>
+  <li>Give it a clear name.</li>
+</ol>
+<h3>Android</h3>
+<ol>
+  <li>Open the <strong>Files by Google</strong> app and select the files.</li>
+  <li>Tap <strong>More</strong>, then <strong>Compress</strong>.</li>
+  <li>Type a name. This needs Android 8 or later.</li>
+</ol>
+<h3>iPhone</h3>
+<ol>
+  <li>Open the <strong>Files</strong> app and find the file or folder.</li>
+  <li>Touch and hold it, then tap <strong>Compress</strong>.</li>
+  <li>For several files, tap <strong>Select</strong>, choose them, then tap the More button and <strong>Compress</strong>.</li>
+</ol>
+<h3>Lab PC, by command</h3>
+<p>These are useful in a programming lab. Each one packs a folder named <code>Exp05_LinkedList</code>.</p>
+```text
+Windows PowerShell:
+Compress-Archive -Path Exp05_LinkedList -DestinationPath Exp05.zip
+
+Windows Command Prompt:
+tar -a -c -f Exp05.zip Exp05_LinkedList
+
+Linux:
+zip -r Exp05.zip Exp05_LinkedList
+```
+<h2>Open a ZIP file</h2>
+<table>
+  <thead><tr><th>Device</th><th>Steps</th></tr></thead>
+  <tbody>
+    <tr><td>Windows</td><td>Right-click it, choose <strong>Extract All</strong>, and pick a folder.</td></tr>
+    <tr><td>Android</td><td>Open Files by Google, tap the ZIP, then tap <strong>Extract</strong>.</td></tr>
+    <tr><td>iPhone</td><td>Tap the ZIP in Files. A folder appears next to it.</td></tr>
+    <tr><td>Linux</td><td>Run <code>unzip Exp05.zip</code>.</td></tr>
+  </tbody>
+</table>
+<div class="guide-tip"><p><strong>Extract before you edit.</strong> Windows lets you open a file while it is still inside the ZIP. If you change it there, your changes may not be saved. Programs may also fail to compile.</p></div>
+<h2>Does a ZIP make files smaller?</h2>
+<p>It depends on the file type. We zipped several kinds of file and measured the result:</p>
+<table>
+  <thead><tr><th>What we zipped</th><th>Before</th><th>After</th><th>Saved</th></tr></thead>
+  <tbody>
+    <tr><td>Sensor readings (CSV, 20,000 rows)</td><td>389 KB</td><td>53 KB</td><td>86%</td></tr>
+    <tr><td>Screenshot (BMP)</td><td>5,183 KB</td><td>428 KB</td><td>92%</td></tr>
+    <tr><td>56 small program files</td><td>25 KB</td><td>17 KB</td><td>32%</td></tr>
+    <tr><td>The same screenshot (JPG)</td><td>114 KB</td><td>91 KB</td><td>20%</td></tr>
+    <tr><td>The same screenshot (PNG)</td><td>413 KB</td><td>409 KB</td><td>1%</td></tr>
+    <tr><td>Video (MP4)</td><td>4,748 KB</td><td>4,748 KB</td><td>0%</td></tr>
+  </tbody>
+</table>
+<p>Text and uncompressed images shrink a lot. PNG and MP4 files are already compressed, so there is little left to remove. JPG photos are compressed too. Ours was a plain screenshot, and Microsoft notes that a ZIP of photos ends up about the same size as the originals.</p>
+<p><strong>In short:</strong> zip photos and videos to keep them together, not to save space.</p>
+<h2>ZIP, RAR and 7z</h2>
+<p>All three do the same job. <strong>ZIP is the safest choice for sharing</strong>, because every device opens it. Windows 11 can also open RAR and 7z files from version 24H2. Older versions need an app such as 7-Zip.</p>
+<h2>Password-protected ZIP files</h2>
+<p>Windows can't add a password when it makes a ZIP. The free 7-Zip app can. Before you use one, know that Files by Google can't open password-protected ZIPs, so the other person may need an extra app. Send the password separately, not in the same message.</p>
+<p>If you only need to keep a transfer private, a PIN is simpler. On <a href="/">LabDrop</a>, choose <strong>Protect with PIN</strong> when you create it.</p>
+<h2>Open ZIP files safely</h2>
+<ul>
+  <li>Don't open a ZIP you weren't expecting, even from a friend's account. Ask them first.</li>
+  <li>Be careful with names such as <code>notes.pdf.exe</code>. That is a program, not a PDF.</li>
+  <li>If an email gives you a password for an attached ZIP, treat it as suspicious. A password stops email scanners from checking what's inside.</li>
+</ul>
+<h2>Common problems</h2>
+<h3>"The compressed folder is invalid"</h3>
+<p>The download was probably cut off. Delete it and download again. If it still fails, ask the sender to make a new ZIP.</p>
+<h3>"Path too long" when extracting</h3>
+<p>Move the ZIP to a short location, such as <code>C:\Lab</code>, then extract it there.</p>
+<h3>My teacher can't open my submission</h3>
+<p>Check that you sent a <code>.zip</code>, not a <code>.rar</code>. Download your own submission and open it to be sure.</p>
+<h2>Official help pages</h2>
+<ul>
+  <li><a href="https://support.microsoft.com/en-us/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5" rel="noopener">Microsoft: Zip and unzip files</a></li>
+  <li><a href="https://support.apple.com/en-us/102532" rel="noopener">Apple: Create or open ZIP files on iPhone or iPad</a></li>
+  <li><a href="https://support.google.com/files/answer/15679548?hl=en" rel="noopener">Google: Compress your files</a></li>
+</ul>

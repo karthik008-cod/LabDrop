@@ -1,0 +1,80 @@
+title: Java OOP Lab Programs, with Output
+seo: Java OOP Lab Programs with Output: Inheritance, Interfaces, Exceptions
+short: Inheritance, interfaces, exceptions, strings and collections.
+desc: Five Java lab programs with real output covering abstract classes, polymorphism, interfaces, custom exceptions, strings and collections.
+section: java
+order: 1
+date: 2026-12-31
+updated: 2026-12-31
+related: programming-lab-viva-questions, sql-queries-for-dbms-lab
+---
+<p>Object-oriented programming labs in Java test a short list of ideas: classes, inheritance, polymorphism, interfaces, exceptions and collections. These programs show one idea each. All were compiled and run with JDK 23, and they need Java 9 or newer.</p>
+<h2>How to compile and run</h2>
+```text
+javac ShapeDemo.java
+java ShapeDemo
+```
+<p>The file name must match the <code>public</code> class name exactly, including capital letters. Run the class name without <code>.class</code>.</p>
+<h2>The four principles</h2>
+<table>
+  <thead><tr><th>Principle</th><th>Meaning</th><th>Seen in</th></tr></thead>
+  <tbody>
+    <tr><td>Encapsulation</td><td>Keep data private and change it through methods</td><td>Program 2, <code>private double balance</code></td></tr>
+    <tr><td>Inheritance</td><td>A class reuses and extends another</td><td>Program 1, <code>Circle extends Shape</code></td></tr>
+    <tr><td>Polymorphism</td><td>One call, different behaviour for each object</td><td>Program 1, <code>shape.print()</code></td></tr>
+    <tr><td>Abstraction</td><td>Show what it does, hide how</td><td>Program 1, <code>abstract double area()</code></td></tr>
+  </tbody>
+</table>
+<h2>1. Abstract class and polymorphism</h2>
+<p><strong>Aim:</strong> calculate the area of different shapes through one common type.</p>
+{{code java java/ShapeDemo.java}}
+{{out ShapeDemo}}
+<p>The loop knows only about <code>Shape</code>. Java picks the right <code>area()</code> while the program runs, based on the actual object. This is <strong>dynamic method dispatch</strong>. Adding a triangle later needs no change to the loop.</p>
+<h2>2. Encapsulation and a custom exception</h2>
+<p><strong>Aim:</strong> stop a withdrawal that is larger than the balance.</p>
+{{code java java/BankDemo.java}}
+{{out BankDemo}}
+<p><code>InsufficientFundsException</code> extends <code>Exception</code>, so it is a <strong>checked</strong> exception. The compiler forces the caller to handle it or declare it with <code>throws</code>. The <code>finally</code> block ran both times, once after success and once after the error.</p>
+<h2>3. Implementing two interfaces</h2>
+<p><strong>Aim:</strong> show how Java supports multiple inheritance of type.</p>
+{{code java java/InterfaceDemo.java}}
+{{out InterfaceDemo}}
+<p>A class can extend only one class but implement many interfaces. <code>backup()</code> has a <code>default</code> body, so <code>Report</code> did not need to write it.</p>
+<table>
+  <thead><tr><th></th><th>Abstract class</th><th>Interface</th></tr></thead>
+  <tbody>
+    <tr><td>Keyword</td><td><code>extends</code>, one only</td><td><code>implements</code>, many</td></tr>
+    <tr><td>Fields</td><td>Any kind</td><td>Constants only</td></tr>
+    <tr><td>Constructor</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Use it when</td><td>Classes are closely related and share code</td><td>Unrelated classes share an ability</td></tr>
+  </tbody>
+</table>
+<h2>4. Comparing strings</h2>
+<p><strong>Aim:</strong> show the difference between <code>==</code> and <code>equals()</code>.</p>
+{{code java java/StringDemo.java}}
+{{out StringDemo}}
+<p><code>==</code> asks whether both variables refer to the same object. Java stores equal string literals once, in the string pool, so <code>a == b</code> is true. <code>new String()</code> creates a separate object, so <code>a == c</code> is false even though the text is the same. <strong>Always compare text with <code>equals()</code>.</strong></p>
+<h2>5. List, set and map</h2>
+<p><strong>Aim:</strong> store the same names in three collections.</p>
+{{code java java/CollectionsDemo.java}}
+{{out CollectionsDemo}}
+<p><code>visits.merge(name, 1, Integer::sum)</code> stores 1 the first time and adds 1 after that. Use <code>HashSet</code> or <code>HashMap</code> when order does not matter, <code>LinkedHashMap</code> for insertion order, and <code>TreeSet</code> or <code>TreeMap</code> for sorted order.</p>
+<h2>Common errors</h2>
+<ul>
+  <li><strong>class X is public, should be declared in a file named X.java:</strong> rename the file to match the class.</li>
+  <li><strong>cannot find symbol:</strong> a typo, a missing import, or a variable used outside its block.</li>
+  <li><strong>non-static method cannot be referenced from a static context:</strong> <code>main</code> is static. Create an object first, then call the method on it.</li>
+  <li><strong>NullPointerException:</strong> a method was called on a variable that holds <code>null</code>. Recent Java versions name the variable in the message.</li>
+  <li><strong>Could not find or load main class:</strong> check the folder and the spelling, and do not add <code>.class</code>.</li>
+</ul>
+<h2>Viva questions</h2>
+<h3>What is the difference between overloading and overriding?</h3>
+<p>Overloading is the same method name with different parameters, chosen at compile time. Overriding is a child class replacing a parent's method with the same signature, chosen at run time.</p>
+<h3>Why are strings immutable?</h3>
+<p>Their content cannot change after creation. This lets Java share them safely in the string pool. Use <code>StringBuilder</code> when you change text many times.</p>
+<h3>What is the difference between <code>final</code>, <code>finally</code> and <code>finalize</code>?</h3>
+<p><code>final</code> prevents change to a variable, method or class. <code>finally</code> is the block that runs after <code>try</code>. <code>finalize</code> was a clean-up method called before garbage collection, and is now deprecated.</p>
+<h3>What is a constructor?</h3>
+<p>A special method with the same name as the class and no return type. It runs when an object is created.</p>
+<h3>What are JDK, JRE and JVM?</h3>
+<p>The JVM runs bytecode. The JRE is the JVM plus the libraries needed to run programs. The JDK adds the tools to build them, such as <code>javac</code>.</p>

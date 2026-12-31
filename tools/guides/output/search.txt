@@ -1,0 +1,6 @@
+Key    Index   Linear steps   Binary steps
+1          0              1              9
+500       -1           1000              9
+999      499            500              1
+1999     999           1000             10
+2000      -1           1000             10

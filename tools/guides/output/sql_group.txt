@@ -1,0 +1,4 @@
+dept_name  students  with_marks  average
+---------  --------  ----------  -------
+CSE        3         2           79.0   
+ECE        2         2           66.5   

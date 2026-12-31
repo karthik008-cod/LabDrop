@@ -138,3 +138,107 @@
   .guide-card { padding: var(--space-xl) var(--space-md); }
   .guide-card h1 { font-size: 1.6rem; }
 }
+
+/* ---------- Article layout ---------- */
+.guide-container--article { max-width: 1140px; }
+.guide-container--index { max-width: 1040px; }
+.guide-container--article .guide-card { position: relative; }
+.guide-side { margin-bottom: var(--space-lg); }
+.guide-body ul { list-style: disc; }
+
+.guide-crumbs { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 0.85rem; color: var(--color-text-secondary, #6B6B6B); }
+.guide-card .guide-crumbs a { color: #92400E; text-decoration: none; }
+.guide-card .guide-crumbs a:hover { text-decoration: underline; }
+.guide-meta a { color: inherit !important; font-weight: 500 !important; text-decoration: none; }
+.guide-meta a:hover { text-decoration: underline; }
+.guide-body a { color: #B45309; }
+.guide-body h2 { padding-top: var(--space-lg); border-top: 1px solid var(--color-border); scroll-margin-top: 88px; }
+.guide-body > p:first-child { font-size: 1.04rem; }
+.guide-body :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.88em;
+  background: #F8EFD9;
+  border-radius: 4px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+
+/* On this page */
+.guide-toc {
+  background: var(--color-surface, #FFFDF8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  padding: 12px 16px;
+  font-size: 0.88rem;
+}
+.guide-toc summary { font-weight: 700; color: var(--color-text, #2C2C2C); cursor: pointer; }
+.guide-card .guide-toc ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: inherit; }
+.guide-card .guide-toc li { margin: 0; }
+.guide-card .guide-toc a { display: block; font-weight: 400; padding: 5px 0 5px 12px; border-left: 2px solid var(--color-border); color: #4B5563; text-decoration: none; line-height: 1.4; }
+.guide-card .guide-toc a:hover { color: #92400E; }
+.guide-card .guide-toc a.is-current { color: #92400E; border-left-color: var(--color-primary-dark, #F59E0B); font-weight: 600; }
+
+@media (min-width: 1100px) {
+  body, .guide-container--article { overflow: clip visible; } /* not a scroll container, so the list can stick */
+  .guide-container--article { padding-right: 272px; }
+  .guide-side { position: absolute; top: 0; bottom: 0; left: calc(100% + 24px); width: 224px; margin: 0; }
+  .guide-toc { position: sticky; top: 92px; background: none; border: 0; padding: 4px 0; max-height: calc(100vh - 120px); overflow-y: auto; }
+  .guide-toc summary { list-style: none; pointer-events: none; }
+  .guide-toc summary::-webkit-details-marker { display: none; }
+}
+
+/* Code and output */
+.guide-code { margin: var(--space-md) 0; border: 1px solid var(--color-border); border-radius: var(--radius-md, 8px); overflow: hidden; background: #FDF9EE; }
+.guide-code figcaption {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 36px; padding: 4px 12px;
+  background: #F6ECD3; border-bottom: 1px solid var(--color-border);
+  font-size: 0.78rem; font-weight: 600; color: #5B4A25;
+}
+.guide-code__file { margin-left: 10px; font-weight: 400; color: #6B5D3A; }
+.guide-code pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.84rem; line-height: 1.6; color: #2B2B2B; tab-size: 4;
+}
+.guide-code pre code, .guide-code pre samp { font: inherit; white-space: pre; }
+.guide-code pre:focus-visible { outline: 2px solid var(--color-primary-dark, #F59E0B); outline-offset: -2px; }
+.guide-code--out { background: #FFFFFF; }
+.guide-code--out figcaption { background: #F7F5EF; color: #55524A; }
+.guide-code:not(.guide-code--out) + .guide-code--out { margin-top: calc(var(--space-xs) * -1); }
+.guide-copy {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+  font: inherit; color: #5B4A25; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+}
+.guide-copy[hidden] { display: none; }
+.guide-copy:hover { background: #FFFDF8; border-color: var(--color-border); }
+.tk-com { color: #6F6A5E; font-style: italic; }
+.tk-key { color: #9A3412; font-weight: 600; }
+.tk-str { color: #3F6212; }
+.tk-num { color: #1E40AF; }
+.tk-pre { color: #7C2D92; }
+
+/* Figures and sample record */
+.guide-figure { margin: var(--space-md) 0 var(--space-lg); }
+.guide-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md, 8px); }
+.guide-figure svg { display: block; width: 100%; height: auto; }
+.guide-figure figcaption { margin-top: 6px; font-size: 0.84rem; color: var(--color-text-secondary, #6B6B6B); }
+.guide-figure--tall { max-width: 480px; }
+.guide-figure--small { max-width: 360px; }
+.guide-sample { border: 1px solid var(--color-border); border-radius: var(--radius-md, 8px); background: #FFFFFF; padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-md); }
+
+/* Index */
+.guide-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-md); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-border); }
+.guide-card .guide-topics a { padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 6px; background: #FFFDF8; color: #374151; font-size: 0.86rem; font-weight: 500; text-decoration: none; }
+.guide-card .guide-topics a:hover { border-color: var(--color-primary-dark, #F59E0B); color: #92400E; }
+.guide-section { scroll-margin-top: 88px; margin-top: var(--space-xl); }
+.guide-section h2 { margin: 0; font-size: 1.25rem; }
+.guide-section__desc { margin: 2px 0 0 !important; color: var(--color-text-secondary, #6B6B6B); font-size: 0.92rem !important; }
+.guide-section .guide-list { margin-top: var(--space-md); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+@media (max-width: 600px) {
+  .guide-code pre { font-size: 0.78rem; padding: 12px; }
+  .guide-table-wrap table:has(th:nth-child(4)) { min-width: 580px; }
+  .guide-sample { padding: var(--space-md); }
+  .guide-section .guide-list { grid-template-columns: 1fr; }
+}

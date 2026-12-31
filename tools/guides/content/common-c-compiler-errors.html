@@ -1,0 +1,94 @@
+title: Common C Compiler Errors and How to Fix Them
+seo: Common C Compiler Errors in GCC and How to Fix Them
+short: Real GCC messages, what they mean, and the fix for each.
+desc: Real GCC error messages and warnings from C lab programs, explained in plain words, with the exact fix for each one.
+section: c
+order: 3
+date: 2026-12-31
+updated: 2026-12-31
+related: c-programs-for-lab-exams, c-pointers-explained
+---
+<p>Compiler messages look harsh, but they follow a fixed pattern. Once you can read one, you can fix most of them in seconds. Every message below was produced by compiling the code shown with GCC 6.3. Newer versions word some of them slightly differently.</p>
+<h2>How to read a GCC message</h2>
+```text
+semicolon.c:5:5: error: expected ',' or ';' before 'printf'
+```
+<table>
+  <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>semicolon.c</code></td><td>The file</td></tr>
+    <tr><td><code>5:5</code></td><td>Line 5, column 5</td></tr>
+    <tr><td><code>error</code></td><td>No program was built. A <code>warning</code> still builds, but often points to a real bug.</td></tr>
+    <tr><td>The rest</td><td>What the compiler expected or found</td></tr>
+  </tbody>
+</table>
+<div class="guide-tip"><p><strong>Fix the first error, then compile again.</strong> One missing symbol can cause a long list of errors that all disappear together.</p></div>
+<h2>Errors that stop the build</h2>
+<h3>expected ',' or ';'</h3>
+{{code c errors/semicolon.c}}
+{{out err_semicolon}}
+<p>The message names line 5, but the mistake is on line 4: <code>int total = 10</code> has no semicolon. The compiler notices only when it reaches the next word. <strong>Always check the line above too.</strong></p>
+<h3>undeclared (first use in this function)</h3>
+{{code c errors/undeclared.c}}
+{{out err_undeclared}}
+<p>C is case-sensitive, so <code>count</code> and <code>Count</code> are different names. The warning is a useful clue: <code>count</code> is reported as unused because the program never uses it. This error also appears when a variable is declared inside a block and used outside it.</p>
+<h3>expected declaration or statement at end of input</h3>
+{{code c errors/brace.c}}
+{{out err_brace}}
+<p>A closing brace is missing. The compiler reached the end of the file while still inside a block. Here the <code>for</code> loop was never closed. Consistent indentation makes this easy to spot.</p>
+<h3>undefined reference to a function</h3>
+{{code c errors/undefined_ref.c}}
+{{out err_undefined_ref}}
+<p>This comes from the <strong>linker</strong> (<code>ld</code>), not the compiler. The function was declared but its body was not found. Check for:</p>
+<ul>
+  <li>a function you declared but forgot to write,</li>
+  <li>a spelling difference between the declaration and the definition,</li>
+  <li>a second <code>.c</code> file you did not include in the <code>gcc</code> command,</li>
+  <li>on Linux, a missing <code>-lm</code> when using functions such as <code>sqrt</code>.</li>
+</ul>
+<h2>Warnings you should never ignore</h2>
+<p>These programs build and run, and then give wrong results. Compile with <code>-Wall</code> so you see the warnings.</p>
+<h3>implicit declaration of function</h3>
+{{code c errors/implicit.c}}
+{{out err_implicit}}
+<p>The header is missing. Add <code>#include &lt;stdio.h&gt;</code>. From GCC 14 onwards this is an error by default.</p>
+<table>
+  <thead><tr><th>Function</th><th>Header</th></tr></thead>
+  <tbody>
+    <tr><td><code>printf</code>, <code>scanf</code>, <code>fopen</code></td><td><code>stdio.h</code></td></tr>
+    <tr><td><code>malloc</code>, <code>free</code>, <code>exit</code>, <code>atoi</code></td><td><code>stdlib.h</code></td></tr>
+    <tr><td><code>strlen</code>, <code>strcpy</code>, <code>strcmp</code></td><td><code>string.h</code></td></tr>
+    <tr><td><code>sqrt</code>, <code>pow</code></td><td><code>math.h</code></td></tr>
+    <tr><td><code>toupper</code>, <code>isdigit</code></td><td><code>ctype.h</code></td></tr>
+  </tbody>
+</table>
+<h3>format '%d' expects argument of type 'int'</h3>
+{{code c errors/format.c}}
+{{out err_format}}
+<p>When we ran it, this printed <code>0</code> instead of 7.5. Use <code>%f</code> for <code>float</code> and <code>double</code> in <code>printf</code>. In <code>scanf</code>, use <code>%f</code> for <code>float</code> and <code>%lf</code> for <code>double</code>.</p>
+<h3>format '%d' expects argument of type 'int *'</h3>
+{{code c errors/scanf_amp.c}}
+{{out err_scanf_amp}}
+<p>The <code>&amp;</code> is missing. <code>scanf</code> needs the address, so write <code>scanf("%d", &amp;age);</code>. Without it, the program usually crashes as soon as you type a value.</p>
+<h3>suggest parentheses around assignment</h3>
+{{code c errors/assign.c}}
+{{out err_assign}}
+<p>This program prints <code>Full marks</code> although the marks are 35. A single <code>=</code> stores 100 in <code>marks</code>, and any non-zero value counts as true. Use <code>==</code> to compare.</p>
+<h3>control reaches end of non-void function</h3>
+{{code c errors/noreturn.c}}
+{{out err_noreturn}}
+<p>The function promises an <code>int</code> but never returns one. Add <code>return sum;</code>. The result may look correct by luck on one machine and be wrong on another.</p>
+<h2>No message, wrong answer: integer division</h2>
+<p>This compiles without a single warning:</p>
+{{code c errors/intdiv.c}}
+{{out intdiv}}
+<p>Dividing two integers drops the decimal part, even when the result is stored in a <code>float</code>. Convert one side first, as in the second line.</p>
+<h2>A quick checklist</h2>
+<ol>
+  <li>Compile with <code>-Wall</code> and read the first message only.</li>
+  <li>Look at the line it names and the line above.</li>
+  <li>Check semicolons, braces and spelling.</li>
+  <li>Check that each library function has its header.</li>
+  <li>Match every format specifier to its variable type.</li>
+  <li>Compile again after each fix.</li>
+</ol>

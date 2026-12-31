@@ -1,0 +1,26 @@
+
+FCFS
+Process  Arrival  Burst  Finish  Turnaround  Waiting
+P1            0      8       8           8        0
+P2            1      4      12          11        7
+P3            2      9      21          19       10
+P4            3      5      26          23       18
+Average turnaround = 15.25, average waiting = 8.75
+
+SJF (non-preemptive)
+Process  Arrival  Burst  Finish  Turnaround  Waiting
+P1            0      8       8           8        0
+P2            1      4      12          11        7
+P3            2      9      26          24       15
+P4            3      5      17          14        9
+Average turnaround = 14.25, average waiting = 7.75
+
+Round Robin order (quantum 4): P1[0-4] P2[4-8] P3[8-12] P4[12-16] P1[16-20] P3[20-24] P4[24-25] P3[25-26] 
+
+Round Robin
+Process  Arrival  Burst  Finish  Turnaround  Waiting
+P1            0      8      20          20       12
+P2            1      4       8           7        3
+P3            2      9      26          24       15
+P4            3      5      25          22       17
+Average turnaround = 18.25, average waiting = 11.75

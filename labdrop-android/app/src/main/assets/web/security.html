@@ -12,9 +12,6 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://labdrop.online/security.html" />
 
-  <!-- Google AdSense -->
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
-
   <!-- Google Chrome & Mobile Web App Meta -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -426,7 +423,7 @@
 
         <h3>1. Ephemeral Lifecycle &amp; Hard Deletion</h3>
         <p>
-          When files are dragged into the LabDrop workspace, they are assigned a cryptographically random UUIDv4 transfer token and a 4-digit numeric verification code. The files are uploaded to isolated, time-bounded S3-compatible cloud buckets.
+          When files are dragged into the LabDrop workspace, they are assigned a cryptographically random UUIDv4 transfer ID and a short transfer code. You can also choose your own code of 4 to 20 letters and numbers. The files are uploaded to isolated, time-bounded S3-compatible cloud buckets.
         </p>
         <p>
           Our background cron worker checks active transfers every 60 seconds. Any session whose timestamp exceeds the expiry window (30 minutes for guest transfers, or 7 days for saved transfers) is deleted using bulk <code>DeleteObjectsCommand</code> instructions directly on the storage provider, ensuring that data cannot be undeleted or exfiltrated later.
@@ -434,7 +431,7 @@
 
         <h3>2. Optional PIN Protection &amp; Salted Verification</h3>
         <p>
-          When sharing sensitive research, lab test answers, or personal projects, senders can toggle PIN Protection. The 4-digit PIN is salted and hashed using secure cryptographic primitives before submission. 
+          When sharing sensitive research, lab test answers, or personal projects, senders can toggle PIN Protection. The 6-digit PIN is salted and hashed on our server before it is stored, so the PIN itself is never saved. 
         </p>
         <p>
           A recipient attempting to access the transfer code must provide the exact PIN before any pre-signed file download URLs or ZIP download endpoints are returned by our API.

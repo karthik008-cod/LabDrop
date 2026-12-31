@@ -1,0 +1,84 @@
+title: CPU Scheduling Programs in C
+seo: CPU Scheduling Programs in C: FCFS, SJF and Round Robin with Output
+short: FCFS, SJF and Round Robin on the same processes, with timelines.
+desc: FCFS, SJF and Round Robin scheduling in one C program with arrival times, real output, Gantt charts, formulas and viva answers.
+section: core
+order: 2
+date: 2026-12-31
+updated: 2026-12-31
+related: stack-and-queue-programs-in-c, dbms-viva-questions
+---
+<p>CPU scheduling is a standard operating systems experiment. The program decides which waiting process runs next, then reports how long each one waited. Here FCFS, SJF and Round Robin run on the same four processes, so you can compare them fairly.</p>
+<h2>Terms and formulas</h2>
+<table>
+  <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Arrival time</td><td>When the process enters the ready queue</td></tr>
+    <tr><td>Burst time</td><td>CPU time it needs</td></tr>
+    <tr><td>Finish time</td><td>When it completes</td></tr>
+    <tr><td>Turnaround time</td><td>Finish time − arrival time</td></tr>
+    <tr><td>Waiting time</td><td>Turnaround time − burst time</td></tr>
+  </tbody>
+</table>
+<h2>The three algorithms</h2>
+<ul>
+  <li><strong>FCFS (first come, first served):</strong> run processes in order of arrival.</li>
+  <li><strong>SJF (shortest job first):</strong> of the processes that have arrived, run the one with the smallest burst. This version is non-preemptive, so a running process is never interrupted.</li>
+  <li><strong>Round Robin:</strong> each process runs for a fixed time, called the quantum, then goes to the back of the queue.</li>
+</ul>
+<h2>Complete program</h2>
+{{code c scheduling.c}}
+<h2>Output</h2>
+{{out scheduling}}
+<h2>Gantt charts</h2>
+<p><strong>FCFS</strong></p>
+<table>
+  <thead><tr><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead>
+  <tbody><tr><td>0 to 8</td><td>8 to 12</td><td>12 to 21</td><td>21 to 26</td></tr></tbody>
+</table>
+<p><strong>SJF</strong></p>
+<table>
+  <thead><tr><th>P1</th><th>P2</th><th>P4</th><th>P3</th></tr></thead>
+  <tbody><tr><td>0 to 8</td><td>8 to 12</td><td>12 to 17</td><td>17 to 26</td></tr></tbody>
+</table>
+<p><strong>Round Robin, quantum 4</strong></p>
+<table>
+  <thead><tr><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P1</th><th>P3</th><th>P4</th><th>P3</th></tr></thead>
+  <tbody><tr><td>0 to 4</td><td>4 to 8</td><td>8 to 12</td><td>12 to 16</td><td>16 to 20</td><td>20 to 24</td><td>24 to 25</td><td>25 to 26</td></tr></tbody>
+</table>
+<h2>Comparing the results</h2>
+<table>
+  <thead><tr><th>Algorithm</th><th>Average turnaround</th><th>Average waiting</th></tr></thead>
+  <tbody>
+    <tr><td>FCFS</td><td>15.25</td><td>8.75</td></tr>
+    <tr><td>SJF (non-preemptive)</td><td>14.25</td><td>7.75</td></tr>
+    <tr><td>Round Robin (quantum 4)</td><td>18.25</td><td>11.75</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>SJF has the lowest average waiting time.</strong> P4 needs only 5 units, so running it before P3 helps the average.</li>
+  <li><strong>P1 runs first even under SJF.</strong> At time 0 it is the only process that has arrived, and it cannot be interrupted.</li>
+  <li><strong>Round Robin has the highest averages but the fastest first response.</strong> P4 first runs at time 12, against 21 under FCFS.</li>
+</ul>
+<h2>Check one value by hand</h2>
+<p>For P3 under Round Robin: it arrives at 2 and finishes at 26, so turnaround is 26 − 2 = 24. Its burst is 9, so waiting is 24 − 9 = 15. This matches the output.</p>
+<h2>Common mistakes</h2>
+<ul>
+  <li><strong>Ignoring arrival time.</strong> Many textbook programs assume every process arrives at 0. Check which one your question asks for.</li>
+  <li><strong>Choosing the shortest job overall in SJF.</strong> Pick only from processes that have already arrived.</li>
+  <li><strong>Wrong queue order in Round Robin.</strong> When a process arrives during a time slice, this program adds it before the process that was just stopped. State the rule you use, because some books do the opposite.</li>
+  <li><strong>Integer division in the average.</strong> The totals here are <code>float</code>, so the decimals are kept.</li>
+</ul>
+<h2>Viva questions</h2>
+<h3>What is the convoy effect?</h3>
+<p>In FCFS, short processes wait behind one long process, which raises the average waiting time.</p>
+<h3>What is starvation, and how is it prevented?</h3>
+<p>A process waits forever because others are always chosen first. Long jobs can starve under SJF. <strong>Aging</strong> prevents it by raising the priority of a process the longer it waits.</p>
+<h3>What is the difference between preemptive and non-preemptive scheduling?</h3>
+<p>Preemptive scheduling can stop a running process and give the CPU to another. Non-preemptive scheduling lets it run until it finishes or waits for input or output.</p>
+<h3>What happens if the quantum is too large or too small?</h3>
+<p>If it is very large, Round Robin behaves like FCFS. If it is very small, the CPU spends much of its time switching between processes.</p>
+<h3>Why is SJF hard to use in a real system?</h3>
+<p>The burst time is not known in advance. Systems can only estimate it from past behaviour.</p>
+<h3>What is a context switch?</h3>
+<p>Saving the state of one process and loading the state of another, so the CPU can switch between them.</p>

@@ -1,0 +1,8 @@
+dept_name  name 
+---------  -----
+CSE        Asha 
+CSE        Divya
+CSE        Ravi 
+ECE        Kiran
+ECE        Meena
+MECH       NULL 

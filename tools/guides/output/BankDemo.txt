@@ -1,0 +1,4 @@
+Withdrew 400.00
+Balance is 600.00
+Declined: Short by 300.00
+Balance is 600.00

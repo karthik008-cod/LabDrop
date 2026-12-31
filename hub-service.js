@@ -106,6 +106,8 @@ function createHubModule({
   isSessionUsableSync,
   checkSlidingIpLimit,
   hashPin,
+  checkPin,
+  needsRehash,
   getFileCategory,
   sanitizeFilename,
   BLOCKED_EXTENSIONS,
@@ -639,9 +641,14 @@ function createHubModule({
         res.status(401).json({ error: 'PIN required to access this class Space.', requirePin: true });
         return false;
       }
-      if (hashPin(candidate) !== space.pinHash) {
+      if (!checkPin(candidate, space.pinHash)) {
         res.status(403).json({ error: 'Incorrect Space PIN.', requirePin: true });
         return false;
+      }
+      if (needsRehash(space.pinHash)) {
+        // Class created before salted hashing: upgrade it now that the PIN is known.
+        space.pinHash = hashPin(candidate);
+        storage.labSpaces.set(space).catch(() => {});
       }
       return true;
     }

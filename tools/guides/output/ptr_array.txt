@@ -1,0 +1,6 @@
+marks[0] = 72, *(p + 0) = 72, offset = 0 bytes
+marks[1] = 85, *(p + 1) = 85, offset = 4 bytes
+marks[2] = 90, *(p + 2) = 90, offset = 8 bytes
+marks[3] = 64, *(p + 3) = 64, offset = 12 bytes
+In main: sizeof marks = 16 (whole array)
+In show: sizeof q = 4 (one pointer only)

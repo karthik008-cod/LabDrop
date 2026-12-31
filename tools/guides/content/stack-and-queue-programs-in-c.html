@@ -1,0 +1,71 @@
+title: Stack and Queue Programs in C
+seo: Stack and Queue Programs in C Using Arrays, with Output
+short: Array versions with overflow checks, plus a bracket checker.
+desc: Stack, circular queue and balanced brackets programs in C using arrays. Real output, overflow and underflow handling, and viva answers.
+section: ds
+order: 2
+date: 2026-12-31
+updated: 2026-12-31
+related: linked-list-program-in-c, sorting-algorithms-in-c
+---
+<p>Stacks and queues both store a line of items. They differ only in which item leaves first. This guide implements both with arrays, tests the full and empty cases, and then uses a stack to solve a real problem.</p>
+<h2>Stack and queue at a glance</h2>
+<table>
+  <thead><tr><th></th><th>Stack</th><th>Queue</th></tr></thead>
+  <tbody>
+    <tr><td>Order</td><td>Last in, first out (LIFO)</td><td>First in, first out (FIFO)</td></tr>
+    <tr><td>Add</td><td><code>push</code> at the top</td><td><code>enqueue</code> at the rear</td></tr>
+    <tr><td>Remove</td><td><code>pop</code> from the top</td><td><code>dequeue</code> from the front</td></tr>
+    <tr><td>Used in</td><td>Function calls, undo, bracket checks</td><td>Printer jobs, CPU scheduling, breadth-first search</td></tr>
+  </tbody>
+</table>
+<h2>Stack using an array</h2>
+<p><code>top</code> holds the index of the last item, so an empty stack has <code>top = -1</code>. The size is set to 3 to make overflow easy to see.</p>
+{{code c stack.c}}
+{{out stack}}
+<p>The items came out in reverse order: 30, 20, 10. The fourth <code>push</code> was refused with an overflow message, and the fourth <code>pop</code> with an underflow message.</p>
+<p><strong>Why <code>++top</code> and <code>top--</code>?</strong> <code>stack[++top]</code> moves up first and then stores. <code>stack[top--]</code> reads first and then moves down. Swapping them is a common error.</p>
+<h2>Circular queue using an array</h2>
+<p>In a simple array queue, the front moves right after each <code>dequeue</code> and the freed spaces are never used again. A circular queue fixes this by wrapping the index back to 0 with <code>%</code>.</p>
+{{code c queue.c}}
+{{out queue}}
+<p>After two items leave, 55 and 66 are stored at indexes 0 and 1. A simple queue would have reported "full" at that point, even with two empty places.</p>
+<p>This version keeps a <code>count</code>, so full and empty are easy to tell apart. If your syllabus uses only <code>front</code> and <code>rear</code>, one place is usually left empty instead, and the queue is full when <code>(rear + 1) % SIZE == front</code>.</p>
+<h2>Application: balanced brackets</h2>
+<p>Compilers check brackets with a stack. The rule is that the most recent opening bracket must be closed first, which is exactly LIFO order.</p>
+<ol>
+  <li>Read the expression one character at a time.</li>
+  <li>Push every opening bracket.</li>
+  <li>For a closing bracket, pop one item. If there is nothing to pop, or it does not match, the expression is not balanced.</li>
+  <li>At the end, the stack must be empty.</li>
+</ol>
+{{code c brackets.c}}
+{{out brackets}}
+<p>The four tests fail or pass for different reasons: the first is correct, the second closes the wrong bracket, the third leaves one open, and the fourth closes one that was never opened.</p>
+<h2>Time complexity</h2>
+<table>
+  <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>push</code>, <code>pop</code></td><td>O(1)</td></tr>
+    <tr><td><code>enqueue</code>, <code>dequeue</code> (circular)</td><td>O(1)</td></tr>
+    <tr><td>Bracket check</td><td>O(n), each character is read once</td></tr>
+  </tbody>
+</table>
+<h2>Viva questions</h2>
+<h3>What is the difference between overflow and underflow?</h3>
+<p>Overflow is adding to a full structure. Underflow is removing from an empty one.</p>
+<h3>Can a stack be built with a linked list?</h3>
+<p>Yes. Insert and delete at the head, both O(1). There is no fixed size, so overflow happens only when memory runs out.</p>
+<h3>How do you build a queue from two stacks?</h3>
+<p>Push new items onto the first stack. To remove one, pop from the second stack. If the second is empty, first move everything across from the first, which reverses the order.</p>
+<h3>How does recursion use a stack?</h3>
+<p>Each call saves its local variables and return address on the call stack. The last call finishes first. Recursion without a base case fills this stack, which is a stack overflow.</p>
+<h3>What is a priority queue?</h3>
+<p>A queue where the item with the highest priority leaves first, whatever its arrival order. It is usually built with a heap.</p>
+<h2>Practice changes</h2>
+<ul>
+  <li>Add a <code>peek</code> function that shows the top item without removing it.</li>
+  <li>Reverse a string with a stack.</li>
+  <li>Convert an infix expression such as <code>a+b*c</code> to postfix.</li>
+  <li>Rewrite the queue without <code>count</code>.</li>
+</ul>

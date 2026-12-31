@@ -1,0 +1,2 @@
+After swapByValue   : x = 10, y = 20
+After swapByPointer : x = 20, y = 10

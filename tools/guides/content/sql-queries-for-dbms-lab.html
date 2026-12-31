@@ -1,0 +1,90 @@
+title: SQL Queries for the DBMS Lab
+seo: SQL Queries for DBMS Lab with Output: Joins, GROUP BY, Subqueries
+short: One small database, eleven queries, real results.
+desc: DBMS lab SQL queries with real results: tables and constraints, joins, GROUP BY, HAVING, subqueries, NULL handling and common mistakes.
+section: core
+order: 1
+date: 2026-12-31
+updated: 2026-12-31
+related: dbms-viva-questions, python-lab-programs
+---
+<p>DBMS experiments build on each other: create tables, insert rows, then query them in harder ways. This guide uses one small college database throughout, so you can compare each query with the same data. Every result was produced by running the query in SQLite 3.44.</p>
+<h2>The database</h2>
+<p>Two tables, with a one-to-many link: one department has many students.</p>
+{{code sql sql/schema.sql}}
+<p>The data includes three awkward cases on purpose: Divya has no marks, Arjun has no department, and MECH has no students. They show how <code>NULL</code> and joins really behave.</p>
+<div class="guide-tip"><p><strong>On other systems:</strong> Oracle uses <code>VARCHAR2</code>, and versions before 23ai need a separate <code>INSERT</code> for each row. MySQL enforces <code>CHECK</code> only from version 8.0.16.</p></div>
+<h2>Constraints in action</h2>
+<h3>Foreign key</h3>
+{{code sql sql/fk.sql}}
+{{out sql_fk}}
+<p>Department 9 does not exist, so the row is refused. In SQLite, foreign keys are checked only after you run <code>PRAGMA foreign_keys = ON;</code>.</p>
+<h3>Check</h3>
+{{code sql sql/check.sql}}
+{{out sql_check}}
+<h2>Filtering and sorting</h2>
+{{code sql sql/where.sql}}
+{{out sql_where}}
+<p>Kiran is left out because 55 is below 60. Divya is left out because comparing <code>NULL</code> with anything is never true.</p>
+<h3>Finding missing values</h3>
+{{code sql sql/nulls.sql}}
+{{out sql_nulls}}
+<p>Writing <code>marks = NULL</code> returns no rows at all. Always use <code>IS NULL</code> or <code>IS NOT NULL</code>.</p>
+<h2>Joins</h2>
+<h3>Inner join: only matching rows</h3>
+{{code sql sql/inner.sql}}
+{{out sql_inner}}
+<p>Arjun is missing because that row has no department. MECH is missing because it has no students.</p>
+<h3>Left join: keep every row from the left table</h3>
+{{code sql sql/left.sql}}
+{{out sql_left}}
+<p>MECH now appears, with <code>NULL</code> where a student would be. Add <code>WHERE s.roll_no IS NULL</code> to list only the departments with no students, a popular exam question.</p>
+<table>
+  <thead><tr><th>Join</th><th>Returns</th></tr></thead>
+  <tbody>
+    <tr><td><code>INNER JOIN</code></td><td>Rows that match in both tables</td></tr>
+    <tr><td><code>LEFT JOIN</code></td><td>All rows from the left table, plus matches</td></tr>
+    <tr><td><code>RIGHT JOIN</code></td><td>All rows from the right table, plus matches</td></tr>
+    <tr><td><code>FULL OUTER JOIN</code></td><td>All rows from both. MySQL does not support it directly.</td></tr>
+    <tr><td><code>CROSS JOIN</code></td><td>Every combination of rows</td></tr>
+  </tbody>
+</table>
+<h2>Grouping and totals</h2>
+{{code sql sql/group.sql}}
+{{out sql_group}}
+<p>CSE has 3 students but only 2 with marks. <code>COUNT(*)</code> counts rows, while <code>COUNT(s.marks)</code> skips <code>NULL</code>. <code>AVG</code> also skips it, so the average is (91 + 67) / 2 = 79, not divided by 3.</p>
+<h3>HAVING filters groups</h3>
+{{code sql sql/having.sql}}
+{{out sql_having}}
+<p><code>WHERE</code> filters rows before grouping. <code>HAVING</code> filters groups after it. That is why <code>WHERE AVG(marks) &gt; 70</code> is an error.</p>
+<h2>Subqueries</h2>
+<h3>Students above the average</h3>
+{{code sql sql/sub.sql}}
+{{out sql_sub}}
+<p>The inner query runs first and returns 74.6. The outer query compares each student with it.</p>
+<h3>Second highest marks</h3>
+{{code sql sql/second.sql}}
+{{out sql_second}}
+<p>Read it from the inside: find the highest marks, then find the highest value below that. This works even when two students share the top score.</p>
+<h2>Updating data</h2>
+{{code sql sql/update.sql}}
+{{out sql_update}}
+<p>Without <code>WHERE</code>, <code>UPDATE</code> and <code>DELETE</code> change every row. Run a <code>SELECT</code> with the same condition first to check which rows it will touch.</p>
+<h2>Order of execution</h2>
+<p>You write <code>SELECT</code> first, but the database works through the query in this logical order:</p>
+<ol>
+  <li><code>FROM</code> and <code>JOIN</code></li>
+  <li><code>WHERE</code></li>
+  <li><code>GROUP BY</code></li>
+  <li><code>HAVING</code></li>
+  <li><code>SELECT</code></li>
+  <li><code>ORDER BY</code></li>
+</ol>
+<p>This explains why, in standard SQL, a column alias from <code>SELECT</code> can be used in <code>ORDER BY</code> but not in <code>WHERE</code>.</p>
+<h2>Practice queries</h2>
+<ul>
+  <li>List each department with its highest marks.</li>
+  <li>Show students whose name starts with A.</li>
+  <li>Find departments with more than two students.</li>
+  <li>Delete students who have no department, after checking them with <code>SELECT</code>.</li>
+</ul>

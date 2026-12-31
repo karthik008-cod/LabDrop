@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "zero.py", line 5, in <module>
+    print(average([]))
+          ^^^^^^^^^^^
+  File "zero.py", line 2, in average
+    return sum(values) / len(values)
+           ~~~~~~~~~~~~^~~~~~~~~~~~~
+ZeroDivisionError: division by zero

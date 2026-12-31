@@ -1,0 +1,4 @@
+assign.c: In function 'main':
+assign.c:5:5: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+     if (marks = 100)
+     ^~

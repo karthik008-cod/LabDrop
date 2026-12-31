@@ -1,0 +1,8 @@
+Empty list            : NULL
+After four insertions : 10 -> 20 -> 30 -> 40 -> NULL
+Delete first (10)     : 20 -> 30 -> 40 -> NULL
+Delete middle (30)    : 20 -> 40 -> NULL
+Delete missing (99)   : value not found
+Insert 50 at end      : 20 -> 40 -> 50 -> NULL
+Reversed              : 50 -> 40 -> 20 -> NULL
+After freeing         : NULL

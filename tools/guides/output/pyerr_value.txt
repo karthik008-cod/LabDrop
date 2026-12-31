@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "value.py", line 1, in <module>
+    number = int("12.5")
+             ^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '12.5'

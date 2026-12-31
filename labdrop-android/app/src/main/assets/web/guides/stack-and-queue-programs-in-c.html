@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stack and Queue Programs in C Using Arrays, with Output | LabDrop Guides</title>
+  
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="Stack and Queue Programs in C Using Arrays, with Output | LabDrop Guides" />
+  <meta name="description" content="Stack, circular queue and balanced brackets programs in C using arrays. Real output, overflow and underflow handling, and viva answers." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://labdrop.online/guides/stack-and-queue-programs-in-c.html" />
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
+
+  <!-- Google Chrome & Mobile Web App Meta -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Guides" />
+  <meta name="application-name" content="LabDrop" />
+
+  <!-- Resource Preconnect Hints -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LabDrop" />
+  <meta property="og:url" content="https://labdrop.online/guides/stack-and-queue-programs-in-c.html" />
+  <meta property="og:title" content="Stack and Queue Programs in C" />
+  <meta property="og:description" content="Stack, circular queue and balanced brackets programs in C using arrays. Real output, overflow and underflow handling, and viva answers." />
+  <meta property="og:image" content="https://labdrop.online/labdroplogo.png" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Favicons and Manifest -->
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Stylesheets -->
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=12.0" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=12.0" />
+  <script src="/js/site-config.js" defer></script>
+  <link rel="stylesheet" href="/css/guides.css?v=3" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Stack and Queue Programs in C", "description": "Stack, circular queue and balanced brackets programs in C using arrays. Real output, overflow and underflow handling, and viva answers.", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "author": {"@type": "Person", "name": "Yuvaan Kaarthikeyaa Adulapuram", "url": "https://labdrop.online/about.html"}, "publisher": {"@type": "Organization", "name": "LabDrop", "logo": {"@type": "ImageObject", "url": "https://labdrop.online/labdroplogo.png"}}, "mainEntityOfPage": "https://labdrop.online/guides/stack-and-queue-programs-in-c.html", "image": "https://labdrop.online/labdroplogo.png", "articleSection": "Data Structures"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://labdrop.online/guides/"}, {"@type": "ListItem", "position": 2, "name": "Data Structures", "item": "https://labdrop.online/guides/#ds"}, {"@type": "ListItem", "position": 3, "name": "Stack and Queue Programs in C"}]}</script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- Header -->
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+                <a href="/link.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Linked Computers</span>
+                    <span class="dropdown-item-subtitle">Logged in with your phone</span>
+                  </div>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/pair.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect></svg>
+            <span>Pair Devices</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <a href="/link.html" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>Linked computers</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
+
+  <div class="page-wrapper">
+    <main class="main-area guide-container guide-container--article">
+      <article class="guide-card">
+        <nav class="guide-crumbs" aria-label="Breadcrumb"><a href="/guides/">Guides</a><span aria-hidden="true">/</span><a href="/guides/#ds">Data Structures</a></nav>
+        <h1>Stack and Queue Programs in C</h1>
+        <div class="guide-subtitle">Array versions with overflow checks, plus a bracket checker.</div>
+        <div class="guide-meta">
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><a href="/about.html">Yuvaan Kaarthikeyaa Adulapuram</a></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Updated <time datetime="2026-12-31">31 Dec 2026</time></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>5 min read</span>
+        </div>
+        <aside class="guide-side">
+          <details class="guide-toc">
+            <summary>On this page</summary>
+            <ul>
+            <li><a href="#stack-and-queue-at-a-glance">Stack and queue at a glance</a></li>
+            <li><a href="#stack-using-an-array">Stack using an array</a></li>
+            <li><a href="#circular-queue-using-an-array">Circular queue using an array</a></li>
+            <li><a href="#application-balanced-brackets">Application: balanced brackets</a></li>
+            <li><a href="#time-complexity">Time complexity</a></li>
+            <li><a href="#viva-questions">Viva questions</a></li>
+            <li><a href="#practice-changes">Practice changes</a></li>
+            </ul>
+          </details>
+        </aside>
+        <div class="guide-body">
+<p>Stacks and queues both store a line of items. They differ only in which item leaves first. This guide implements both with arrays, tests the full and empty cases, and then uses a stack to solve a real problem.</p>
+<h2 id="stack-and-queue-at-a-glance">Stack and queue at a glance</h2>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th></th><th>Stack</th><th>Queue</th></tr></thead>
+  <tbody>
+    <tr><td>Order</td><td>Last in, first out (LIFO)</td><td>First in, first out (FIFO)</td></tr>
+    <tr><td>Add</td><td><code>push</code> at the top</td><td><code>enqueue</code> at the rear</td></tr>
+    <tr><td>Remove</td><td><code>pop</code> from the top</td><td><code>dequeue</code> from the front</td></tr>
+    <tr><td>Used in</td><td>Function calls, undo, bracket checks</td><td>Printer jobs, CPU scheduling, breadth-first search</td></tr>
+  </tbody>
+</table></div>
+<h2 id="stack-using-an-array">Stack using an array</h2>
+<p><code>top</code> holds the index of the last item, so an empty stack has <code>top = -1</code>. The size is set to 3 to make overflow easy to see.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">stack.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#define MAX 3</span>
+
+<span class="tk-key">int</span> stack[MAX];
+<span class="tk-key">int</span> top = -<span class="tk-num">1</span>;
+
+<span class="tk-key">void</span> push(<span class="tk-key">int</span> value) {
+    <span class="tk-key">if</span> (top == MAX - <span class="tk-num">1</span>) { printf(<span class="tk-str">"push %d : Stack overflow\n"</span>, value); <span class="tk-key">return</span>; }
+    stack[++top] = value;
+    printf(<span class="tk-str">"push %d : top index is now %d\n"</span>, value, top);
+}
+
+<span class="tk-key">void</span> pop(<span class="tk-key">void</span>) {
+    <span class="tk-key">if</span> (top == -<span class="tk-num">1</span>) { printf(<span class="tk-str">"pop     : Stack underflow\n"</span>); <span class="tk-key">return</span>; }
+    printf(<span class="tk-str">"pop     : removed %d\n"</span>, stack[top--]);
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    push(<span class="tk-num">10</span>); push(<span class="tk-num">20</span>); push(<span class="tk-num">30</span>); push(<span class="tk-num">40</span>);
+    pop(); pop(); pop(); pop();
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>push 10 : top index is now 0
+push 20 : top index is now 1
+push 30 : top index is now 2
+push 40 : Stack overflow
+pop     : removed 30
+pop     : removed 20
+pop     : removed 10
+pop     : Stack underflow</samp></pre></figure>
+<p>The items came out in reverse order: 30, 20, 10. The fourth <code>push</code> was refused with an overflow message, and the fourth <code>pop</code> with an underflow message.</p>
+<p><strong>Why <code>++top</code> and <code>top--</code>?</strong> <code>stack[++top]</code> moves up first and then stores. <code>stack[top--]</code> reads first and then moves down. Swapping them is a common error.</p>
+<h2 id="circular-queue-using-an-array">Circular queue using an array</h2>
+<p>In a simple array queue, the front moves right after each <code>dequeue</code> and the freed spaces are never used again. A circular queue fixes this by wrapping the index back to 0 with <code>%</code>.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">queue.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#define SIZE 4</span>
+
+<span class="tk-key">int</span> queue[SIZE];
+<span class="tk-key">int</span> front = <span class="tk-num">0</span>, count = <span class="tk-num">0</span>;
+
+<span class="tk-key">void</span> enqueue(<span class="tk-key">int</span> value) {
+    <span class="tk-key">if</span> (count == SIZE) { printf(<span class="tk-str">"enqueue %d : Queue is full\n"</span>, value); <span class="tk-key">return</span>; }
+    <span class="tk-key">int</span> rear = (front + count) % SIZE;    <span class="tk-com">/* wraps back to 0 */</span>
+    queue[rear] = value;
+    count++;
+    printf(<span class="tk-str">"enqueue %d : stored at index %d\n"</span>, value, rear);
+}
+
+<span class="tk-key">void</span> dequeue(<span class="tk-key">void</span>) {
+    <span class="tk-key">if</span> (count == <span class="tk-num">0</span>) { printf(<span class="tk-str">"dequeue    : Queue is empty\n"</span>); <span class="tk-key">return</span>; }
+    printf(<span class="tk-str">"dequeue    : removed %d from index %d\n"</span>, queue[front], front);
+    front = (front + <span class="tk-num">1</span>) % SIZE;
+    count--;
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    enqueue(<span class="tk-num">11</span>); enqueue(<span class="tk-num">22</span>); enqueue(<span class="tk-num">33</span>); enqueue(<span class="tk-num">44</span>);
+    enqueue(<span class="tk-num">55</span>);
+    dequeue(); dequeue();
+    enqueue(<span class="tk-num">55</span>); enqueue(<span class="tk-num">66</span>);
+
+    printf(<span class="tk-str">"Front to rear: "</span>);
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; count; i++) printf(<span class="tk-str">"%d "</span>, queue[(front + i) % SIZE]);
+    printf(<span class="tk-str">"\n"</span>);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>enqueue 11 : stored at index 0
+enqueue 22 : stored at index 1
+enqueue 33 : stored at index 2
+enqueue 44 : stored at index 3
+enqueue 55 : Queue is full
+dequeue    : removed 11 from index 0
+dequeue    : removed 22 from index 1
+enqueue 55 : stored at index 0
+enqueue 66 : stored at index 1
+Front to rear: 33 44 55 66</samp></pre></figure>
+<p>After two items leave, 55 and 66 are stored at indexes 0 and 1. A simple queue would have reported "full" at that point, even with two empty places.</p>
+<p>This version keeps a <code>count</code>, so full and empty are easy to tell apart. If your syllabus uses only <code>front</code> and <code>rear</code>, one place is usually left empty instead, and the queue is full when <code>(rear + 1) % SIZE == front</code>.</p>
+<h2 id="application-balanced-brackets">Application: balanced brackets</h2>
+<p>Compilers check brackets with a stack. The rule is that the most recent opening bracket must be closed first, which is exactly LIFO order.</p>
+<ol>
+  <li>Read the expression one character at a time.</li>
+  <li>Push every opening bracket.</li>
+  <li>For a closing bracket, pop one item. If there is nothing to pop, or it does not match, the expression is not balanced.</li>
+  <li>At the end, the stack must be empty.</li>
+</ol>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">brackets.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#include &lt;string.h&gt;</span>
+
+<span class="tk-key">int</span> isBalanced(<span class="tk-key">const</span> <span class="tk-key">char</span> *s) {
+    <span class="tk-key">char</span> stack[<span class="tk-num">100</span>];
+    <span class="tk-key">int</span> top = -<span class="tk-num">1</span>;
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; s[i] != <span class="tk-str">'\0'</span>; i++) {
+        <span class="tk-key">char</span> c = s[i];
+        <span class="tk-key">if</span> (c == <span class="tk-str">'('</span> || c == <span class="tk-str">'['</span> || c == <span class="tk-str">'{'</span>) {
+            <span class="tk-key">if</span> (top == <span class="tk-num">99</span>) <span class="tk-key">return</span> <span class="tk-num">0</span>;
+            stack[++top] = c;
+        } <span class="tk-key">else</span> <span class="tk-key">if</span> (c == <span class="tk-str">')'</span> || c == <span class="tk-str">']'</span> || c == <span class="tk-str">'}'</span>) {
+            <span class="tk-key">if</span> (top == -<span class="tk-num">1</span>) <span class="tk-key">return</span> <span class="tk-num">0</span>;               <span class="tk-com">/* nothing to match */</span>
+            <span class="tk-key">char</span> open = stack[top--];
+            <span class="tk-key">if</span> ((c == <span class="tk-str">')'</span> &amp;&amp; open != <span class="tk-str">'('</span>) ||
+                (c == <span class="tk-str">']'</span> &amp;&amp; open != <span class="tk-str">'['</span>) ||
+                (c == <span class="tk-str">'}'</span> &amp;&amp; open != <span class="tk-str">'{'</span>)) <span class="tk-key">return</span> <span class="tk-num">0</span>;
+        }
+    }
+    <span class="tk-key">return</span> top == -<span class="tk-num">1</span>;                              <span class="tk-com">/* nothing left open */</span>
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">const</span> <span class="tk-key">char</span> *tests[] = {<span class="tk-str">"(a+b)*[c-d]"</span>, <span class="tk-str">"{(a+b)]"</span>, <span class="tk-str">"((a+b)"</span>, <span class="tk-str">"a+b)"</span>};
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">4</span>; i++)
+        printf(<span class="tk-str">"%-12s : %s\n"</span>, tests[i], isBalanced(tests[i]) ? <span class="tk-str">"balanced"</span> : <span class="tk-str">"not balanced"</span>);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>(a+b)*[c-d]  : balanced
+{(a+b)]      : not balanced
+((a+b)       : not balanced
+a+b)         : not balanced</samp></pre></figure>
+<p>The four tests fail or pass for different reasons: the first is correct, the second closes the wrong bracket, the third leaves one open, and the fourth closes one that was never opened.</p>
+<h2 id="time-complexity">Time complexity</h2>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>push</code>, <code>pop</code></td><td>O(1)</td></tr>
+    <tr><td><code>enqueue</code>, <code>dequeue</code> (circular)</td><td>O(1)</td></tr>
+    <tr><td>Bracket check</td><td>O(n), each character is read once</td></tr>
+  </tbody>
+</table></div>
+<h2 id="viva-questions">Viva questions</h2>
+<h3>What is the difference between overflow and underflow?</h3>
+<p>Overflow is adding to a full structure. Underflow is removing from an empty one.</p>
+<h3>Can a stack be built with a linked list?</h3>
+<p>Yes. Insert and delete at the head, both O(1). There is no fixed size, so overflow happens only when memory runs out.</p>
+<h3>How do you build a queue from two stacks?</h3>
+<p>Push new items onto the first stack. To remove one, pop from the second stack. If the second is empty, first move everything across from the first, which reverses the order.</p>
+<h3>How does recursion use a stack?</h3>
+<p>Each call saves its local variables and return address on the call stack. The last call finishes first. Recursion without a base case fills this stack, which is a stack overflow.</p>
+<h3>What is a priority queue?</h3>
+<p>A queue where the item with the highest priority leaves first, whatever its arrival order. It is usually built with a heap.</p>
+<h2 id="practice-changes">Practice changes</h2>
+<ul>
+  <li>Add a <code>peek</code> function that shows the top item without removing it.</li>
+  <li>Reverse a string with a stack.</li>
+  <li>Convert an infix expression such as <code>a+b*c</code> to postfix.</li>
+  <li>Rewrite the queue without <code>count</code>.</li>
+</ul>
+        </div>
+        <div class="guide-more">
+          <h2>Related guides</h2>
+          <div class="guide-list">
+          <a class="guide-item" href="/guides/linked-list-program-in-c.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span>
+            <h3>Singly Linked List Program in C</h3>
+            <p>Insert, delete, reverse and display, with output and viva answers.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          <a class="guide-item" href="/guides/sorting-algorithms-in-c.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span>
+            <h3>Sorting Algorithms in C, Compared</h3>
+            <p>Bubble, selection, insertion and quick sort with measured counts.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+          </a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.9" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/guide-page.js?v=1" defer></script>
+</body>
+</html>
+

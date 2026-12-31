@@ -1,0 +1,72 @@
+title: Linear and Binary Search in C
+seo: Linear Search and Binary Search Programs in C with Output
+short: Both programs, a step-by-step trace and measured step counts.
+desc: Linear and binary search programs in C with real step counts on 1000 items, a full binary search trace, complexity and viva answers.
+section: ds
+order: 4
+date: 2026-12-31
+updated: 2026-12-31
+related: sorting-algorithms-in-c, c-programs-for-lab-exams
+---
+<p>Searching is usually the first place where the choice of algorithm makes a visible difference. Linear search checks every item in turn. Binary search checks the middle and throws away half of what remains, but it works only on sorted data.</p>
+<h2>Algorithms</h2>
+<h3>Linear search</h3>
+<ol>
+  <li>Start at the first element.</li>
+  <li>If it equals the key, return its index.</li>
+  <li>Otherwise move to the next element.</li>
+  <li>If the array ends, return −1.</li>
+</ol>
+<h3>Binary search</h3>
+<ol>
+  <li>Set <code>low</code> to the first index and <code>high</code> to the last.</li>
+  <li>While <code>low &lt;= high</code>, find the middle index.</li>
+  <li>If the middle value equals the key, return its index.</li>
+  <li>If it is smaller than the key, search the right half: <code>low = mid + 1</code>.</li>
+  <li>If it is larger, search the left half: <code>high = mid - 1</code>.</li>
+  <li>If the loop ends, return −1.</li>
+</ol>
+<h2>Complete program</h2>
+<p>The array holds the 1000 odd numbers from 1 to 1999. Each function counts how many elements it checks.</p>
+{{code c search.c}}
+{{out search}}
+<h2>What the output shows</h2>
+<ul>
+  <li><strong>Binary search never needed more than 10 steps</strong> for 1000 items, because 1000 can be halved only about 10 times.</li>
+  <li><strong>Linear search wins when the key is first.</strong> For key 1 it took 1 step, against 9.</li>
+  <li><strong>A missing key is the worst case for linear search.</strong> It must check all 1000 items to be sure.</li>
+</ul>
+<p>The gap grows with size. For one million sorted items, binary search needs at most 20 steps.</p>
+<h2>Binary search, step by step</h2>
+<p>This is the trace for finding 23 in <code>5 12 18 23 37 41 56 72 88 91</code>, printed by a small version of the same loop:</p>
+{{out search_trace}}
+<p>Including a trace like this in your record is the clearest way to show how the algorithm works.</p>
+<h2>Comparison</h2>
+<table>
+  <thead><tr><th></th><th>Linear search</th><th>Binary search</th></tr></thead>
+  <tbody>
+    <tr><td>Data must be sorted</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Best case</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Worst case</td><td>O(n)</td><td>O(log n)</td></tr>
+    <tr><td>Works on a linked list</td><td>Yes</td><td>Not efficiently, since the middle cannot be reached directly</td></tr>
+    <tr><td>Best for</td><td>Small or unsorted data</td><td>Large sorted data searched many times</td></tr>
+  </tbody>
+</table>
+<h2>Common mistakes</h2>
+<ul>
+  <li><strong>Searching unsorted data.</strong> Binary search gives no error. It simply misses values that are there.</li>
+  <li><strong>Using <code>low &lt; high</code>.</strong> The loop then stops before checking the last remaining element. Use <code>&lt;=</code>.</li>
+  <li><strong>Writing <code>low = mid</code>.</strong> When two elements remain, <code>mid</code> can equal <code>low</code> and the loop never ends. Use <code>mid + 1</code>.</li>
+  <li><strong>Printing "not found" inside the loop.</strong> It then prints once for every element that does not match.</li>
+</ul>
+<h2>Viva questions</h2>
+<h3>Why write <code>low + (high - low) / 2</code>?</h3>
+<p>It gives the same middle as <code>(low + high) / 2</code>, but <code>low + high</code> can exceed the largest <code>int</code> for very big arrays.</p>
+<h3>Is it worth sorting just to use binary search?</h3>
+<p>Not for a single search. Sorting costs O(n log n), more than one linear search. It pays off when you search the same data many times.</p>
+<h3>Can binary search be written with recursion?</h3>
+<p>Yes. Each call searches one half. It uses O(log n) stack space, while the loop uses O(1).</p>
+<h3>What does it return if the key appears more than once?</h3>
+<p>Any one of the matching positions. To get the first one, keep searching the left half after a match.</p>
+<h3>Why is it O(log n)?</h3>
+<p>Each step halves the remaining items: n, n/2, n/4 and so on. The number of halvings needed to reach 1 is log₂ n.</p>

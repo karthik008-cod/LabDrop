@@ -1,0 +1,103 @@
+title: How to Write a Good Lab Record (with LabDrop AI Record)
+seo: How to Write a Good Lab Record (with LabDrop AI Record)
+short: Each section explained, plus a print-ready AI draft.
+desc: What to write in each section of an engineering lab record, common mistakes, and how LabDrop AI Record turns your program into a print-ready draft.
+section: exam
+order: 1
+date: 2026-12-12
+updated: 2026-12-31
+related: programming-lab-viva-questions, organize-lab-files-for-the-semester
+---
+<p>A lab record is the proof of what you did in each experiment. In many colleges it carries internal marks and is checked again in the practical exam. This guide explains what goes in each section of a record, the mistakes that cost marks, and how <strong>LabDrop AI Record</strong> can turn your program into a clean, print-ready draft in a minute.</p>
+<h2>Generate a draft with LabDrop AI Record</h2>
+<ol>
+  <li>Add your program, PDF or output screenshot to the LabDrop workspace, or open a file you received.</li>
+  <li>Click <strong>AI Record</strong> next to the file.</li>
+  <li>Choose the sections you need, such as Aim, Algorithm, Complexity and Output.</li>
+  <li>Fill in your name and roll number.</li>
+  <li>Review the draft, then export it as a print-ready PDF.</li>
+</ol>
+<p>Treat the draft as a starting point. Read it, fix anything that does not match what you actually did in the lab, and make sure you understand every line. Your faculty, and the viva, will expect you to.</p>
+<h2>The standard structure</h2>
+<p>Always follow your college's template. Most records use these sections:</p>
+<ol>
+  <li>Experiment number, title and date</li>
+  <li>Aim</li>
+  <li>Apparatus or software required</li>
+  <li>Theory</li>
+  <li>Procedure or algorithm</li>
+  <li>Program, circuit or observations</li>
+  <li>Output or calculations</li>
+  <li>Result</li>
+</ol>
+<h2>What to write in each section</h2>
+<h3>Aim</h3>
+<p>One or two lines, starting with a verb. <em>Example:</em> "To write a C program to implement a singly linked list with insertion, deletion and display."</p>
+<h3>Apparatus or software</h3>
+<p>For programming labs, the operating system and compiler, such as "Ubuntu 22.04, GCC". For hardware labs, equipment with ranges, such as "Voltmeter (0 to 30 V)".</p>
+<h3>Theory</h3>
+<p>About half a page in your own words: what the concept is, why it works, and any formulas. A small diagram helps.</p>
+<h3>Procedure or algorithm</h3>
+<p>Numbered steps in plain language, not code. A good algorithm lets someone write the program without seeing yours. Start with "Start" and end with "Stop".</p>
+<h3>Program or observations</h3>
+<p>Neat, indented code with short comments for each function. For hardware, an observation table with units in the header.</p>
+<h3>Output or calculations</h3>
+<p>At least one complete sample run, including inputs. For hardware, one full worked calculation with units.</p>
+<h3>Result</h3>
+<p>Mirror the aim: "Thus the C program to implement a singly linked list was written, executed and verified."</p>
+<h2>A complete sample record</h2>
+<p>This is a full entry for one experiment. The program is short, so you can see how much to write in each part.</p>
+<div class="guide-sample">
+<p><strong>Experiment 6: Binary Search</strong></p>
+<p><strong>Aim:</strong> To write a C program to find an element in a sorted array using binary search.</p>
+<p><strong>Software required:</strong> GCC compiler, text editor.</p>
+<p><strong>Theory:</strong> Binary search finds a value in a sorted array by comparing it with the middle element. If they are equal, the search ends. If the value is larger, only the right half can contain it; if smaller, only the left half. Half of the remaining elements are removed at each step, so the time complexity is O(log n).</p>
+<p><strong>Algorithm:</strong></p>
+<ol>
+  <li>Start.</li>
+  <li>Set low = 0 and high = n − 1.</li>
+  <li>Repeat steps 4 to 6 while low is not greater than high.</li>
+  <li>Set mid = low + (high − low) / 2.</li>
+  <li>If a[mid] equals the key, print its position and go to step 8.</li>
+  <li>If a[mid] is less than the key, set low = mid + 1. Otherwise set high = mid − 1.</li>
+  <li>Print that the key was not found.</li>
+  <li>Stop.</li>
+</ol>
+<p><strong>Trace for key 23:</strong></p>
+{{out search_trace}}
+<p><strong>Result:</strong> Thus the C program for binary search was written, executed and verified. The key 23 was found in 4 steps.</p>
+</div>
+<p>The full program is in <a href="/guides/linear-and-binary-search-in-c.html">Linear and Binary Search in C</a>.</p>
+<h2>Example of an observation table</h2>
+<p>For hardware experiments, put the unit in the heading and keep the same number of decimals in each column. This example is for Ohm's law with a 1 kΩ resistor. The readings are only illustrative; record your own.</p>
+<table>
+  <thead><tr><th>S. No.</th><th>Voltage (V)</th><th>Current (mA)</th><th>R = V / I (kΩ)</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>2.0</td><td>2.04</td><td>0.98</td></tr>
+    <tr><td>2</td><td>4.0</td><td>3.96</td><td>1.01</td></tr>
+    <tr><td>3</td><td>6.0</td><td>6.06</td><td>0.99</td></tr>
+  </tbody>
+</table>
+<p><strong>Sample calculation:</strong> R = 2.0 V / 2.04 mA = 0.98 kΩ. The mean is 0.99 kΩ, which is within 1% of the marked value.</p>
+<h2>Mistakes that cost marks</h2>
+<ul>
+  <li><strong>Copied theory</strong>, word for word from a textbook or AI, without understanding.</li>
+  <li><strong>Missing sample output.</strong></li>
+  <li><strong>No units</strong> in tables and results.</li>
+  <li><strong>Readings that match theory perfectly.</strong> Real readings have small errors; explain them.</li>
+  <li><strong>Leaving it all to the last week.</strong></li>
+</ul>
+<h2>Write it the same day</h2>
+<p>The biggest time saver is writing the record right after the lab, while you remember what you did. At the end of the session, send your program and output screenshot to your phone with <a href="/guides/lab-pc-to-phone-without-usb.html">LabDrop</a>. Paste the output screenshot into the workspace with <strong>Ctrl + V</strong> so it travels with the code. If you cannot download it right away, use <strong>Save for Later</strong> to keep it for 7 days.</p>
+<div class="guide-tip">
+  <p><strong>Tip:</strong> keep each experiment's program, output and record draft together in one LabDrop folder. See <a href="/guides/organize-lab-files-for-the-semester.html">how to organise your lab files with LabDrop</a>.</p>
+</div>
+<h2>Neatness</h2>
+<ul>
+  <li>One pen colour for text, pencil for diagrams and graphs.</li>
+  <li>Same headings for every experiment.</li>
+  <li>Label every diagram and graph, with units.</li>
+  <li>Keep the index page updated and get experiments signed on time.</li>
+</ul>
+<h2>Summary</h2>
+<p>A good record is short, honest and consistent. Use LabDrop AI Record for a quick, structured draft, check it against what you actually did, and write it on the same day as the lab. Then use the record, and LabDrop's <a href="/guides/programming-lab-viva-questions.html">Viva Drill</a>, to revise before your exam.</p>

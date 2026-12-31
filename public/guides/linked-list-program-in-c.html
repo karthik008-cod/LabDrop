@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Singly Linked List Program in C with Output (Insert, Delete, Reverse) | LabDrop Guides</title>
+  
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="Singly Linked List Program in C with Output (Insert, Delete, Reverse) | LabDrop Guides" />
+  <meta name="description" content="A complete singly linked list program in C with insertion, deletion, reversal and display. Includes real output, algorithms and viva answers." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://labdrop.online/guides/linked-list-program-in-c.html" />
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
+
+  <!-- Google Chrome & Mobile Web App Meta -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Guides" />
+  <meta name="application-name" content="LabDrop" />
+
+  <!-- Resource Preconnect Hints -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LabDrop" />
+  <meta property="og:url" content="https://labdrop.online/guides/linked-list-program-in-c.html" />
+  <meta property="og:title" content="Singly Linked List Program in C" />
+  <meta property="og:description" content="A complete singly linked list program in C with insertion, deletion, reversal and display. Includes real output, algorithms and viva answers." />
+  <meta property="og:image" content="https://labdrop.online/labdroplogo.png" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Favicons and Manifest -->
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Stylesheets -->
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=12.0" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=12.0" />
+  <script src="/js/site-config.js" defer></script>
+  <link rel="stylesheet" href="/css/guides.css?v=3" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Singly Linked List Program in C", "description": "A complete singly linked list program in C with insertion, deletion, reversal and display. Includes real output, algorithms and viva answers.", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "author": {"@type": "Person", "name": "Yuvaan Kaarthikeyaa Adulapuram", "url": "https://labdrop.online/about.html"}, "publisher": {"@type": "Organization", "name": "LabDrop", "logo": {"@type": "ImageObject", "url": "https://labdrop.online/labdroplogo.png"}}, "mainEntityOfPage": "https://labdrop.online/guides/linked-list-program-in-c.html", "image": "https://labdrop.online/labdroplogo.png", "articleSection": "Data Structures"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://labdrop.online/guides/"}, {"@type": "ListItem", "position": 2, "name": "Data Structures", "item": "https://labdrop.online/guides/#ds"}, {"@type": "ListItem", "position": 3, "name": "Singly Linked List Program in C"}]}</script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- Header -->
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+                <a href="/link.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Linked Computers</span>
+                    <span class="dropdown-item-subtitle">Logged in with your phone</span>
+                  </div>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/pair.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect></svg>
+            <span>Pair Devices</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <a href="/link.html" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>Linked computers</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
+
+  <div class="page-wrapper">
+    <main class="main-area guide-container guide-container--article">
+      <article class="guide-card">
+        <nav class="guide-crumbs" aria-label="Breadcrumb"><a href="/guides/">Guides</a><span aria-hidden="true">/</span><a href="/guides/#ds">Data Structures</a></nav>
+        <h1>Singly Linked List Program in C</h1>
+        <div class="guide-subtitle">Insert, delete, reverse and display, with output and viva answers.</div>
+        <div class="guide-meta">
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><a href="/about.html">Yuvaan Kaarthikeyaa Adulapuram</a></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Updated <time datetime="2026-12-31">31 Dec 2026</time></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>5 min read</span>
+        </div>
+        <aside class="guide-side">
+          <details class="guide-toc">
+            <summary>On this page</summary>
+            <ul>
+            <li><a href="#the-node">The node</a></li>
+            <li><a href="#algorithms">Algorithms</a></li>
+            <li><a href="#complete-program">Complete program</a></li>
+            <li><a href="#output">Output</a></li>
+            <li><a href="#why-struct-node-head">Why struct Node **head?</a></li>
+            <li><a href="#how-the-reversal-works">How the reversal works</a></li>
+            <li><a href="#time-complexity">Time complexity</a></li>
+            <li><a href="#common-mistakes">Common mistakes</a></li>
+            <li><a href="#viva-questions">Viva questions</a></li>
+            </ul>
+          </details>
+        </aside>
+        <div class="guide-body">
+<p>A linked list stores each value in a separate node, and each node holds the address of the next one. Unlike an array, it can grow and shrink while the program runs, and inserting at the front does not move any other element. This is one of the most common experiments in a data structures lab.</p>
+<h2 id="the-node">The node</h2>
+<figure class="guide-code"><figcaption><span>C</span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-key">struct</span> Node {
+    <span class="tk-key">int</span> data;             <span class="tk-com">/* the value */</span>
+    <span class="tk-key">struct</span> Node *next;    <span class="tk-com">/* address of the next node, or NULL */</span>
+};</code></pre></figure>
+<p>The list itself is just one pointer, <code>head</code>, which holds the address of the first node. An empty list has <code>head = NULL</code>.</p>
+<figure class="guide-figure">
+<svg viewBox="0 0 640 96" role="img" aria-label="Linked list with nodes 10, 20 and 30. Head points to 10, and the last node points to NULL." font-family="Inter, system-ui, sans-serif" font-size="15">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#92400E"/></marker></defs>
+  <g fill="#2C2C2C" text-anchor="middle">
+    <text x="32" y="53" font-weight="600">head</text>
+    <g fill="#FFFDF8" stroke="#D9A441" stroke-width="1.5"><rect x="92" y="26" width="116" height="44" rx="6"/><rect x="260" y="26" width="116" height="44" rx="6"/><rect x="428" y="26" width="116" height="44" rx="6"/><path d="M152 26v44M320 26v44M488 26v44"/></g>
+    <text x="122" y="53">10</text><text x="290" y="53">20</text><text x="458" y="53">30</text>
+    <text x="180" y="53" font-size="12" fill="#6B6B6B">next</text><text x="348" y="53" font-size="12" fill="#6B6B6B">next</text><text x="516" y="53" font-size="12" fill="#6B6B6B">next</text>
+    <text x="610" y="53" font-weight="600">NULL</text>
+  </g>
+  <g stroke="#92400E" stroke-width="1.6" fill="none" marker-end="url(#arr)"><path d="M54 48h36"/><path d="M208 48h50"/><path d="M376 48h50"/><path d="M544 48h40"/></g>
+</svg>
+</figure>
+<h2 id="algorithms">Algorithms</h2>
+<h3>Insert at the front</h3>
+<ol>
+  <li>Create a new node and store the value.</li>
+  <li>Point its <code>next</code> to the current head.</li>
+  <li>Make the new node the head.</li>
+</ol>
+<h3>Insert at the end</h3>
+<ol>
+  <li>Create a new node with <code>next = NULL</code>.</li>
+  <li>If the list is empty, make it the head and stop.</li>
+  <li>Otherwise move to the last node and point its <code>next</code> to the new node.</li>
+</ol>
+<h3>Delete a value</h3>
+<ol>
+  <li>Move through the list, remembering the previous node.</li>
+  <li>If the value is not found, stop.</li>
+  <li>If it is the first node, move the head to the next node.</li>
+  <li>Otherwise point the previous node's <code>next</code> past it.</li>
+  <li>Free the removed node.</li>
+</ol>
+<h2 id="complete-program">Complete program</h2>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">linked_list.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#include &lt;stdlib.h&gt;</span>
+
+<span class="tk-key">struct</span> Node {
+    <span class="tk-key">int</span> data;
+    <span class="tk-key">struct</span> Node *next;
+};
+
+<span class="tk-key">struct</span> Node *createNode(<span class="tk-key">int</span> value) {
+    <span class="tk-key">struct</span> Node *n = malloc(<span class="tk-key">sizeof</span> *n);
+    <span class="tk-key">if</span> (n == <span class="tk-key">NULL</span>) { printf(<span class="tk-str">"Out of memory\n"</span>); exit(<span class="tk-num">1</span>); }
+    n-&gt;data = value;
+    n-&gt;next = <span class="tk-key">NULL</span>;
+    <span class="tk-key">return</span> n;
+}
+
+<span class="tk-key">void</span> insertFront(<span class="tk-key">struct</span> Node **head, <span class="tk-key">int</span> value) {
+    <span class="tk-key">struct</span> Node *n = createNode(value);
+    n-&gt;next = *head;
+    *head = n;
+}
+
+<span class="tk-key">void</span> insertEnd(<span class="tk-key">struct</span> Node **head, <span class="tk-key">int</span> value) {
+    <span class="tk-key">struct</span> Node *n = createNode(value);
+    <span class="tk-key">if</span> (*head == <span class="tk-key">NULL</span>) { *head = n; <span class="tk-key">return</span>; }
+    <span class="tk-key">struct</span> Node *cur = *head;
+    <span class="tk-key">while</span> (cur-&gt;next != <span class="tk-key">NULL</span>) cur = cur-&gt;next;
+    cur-&gt;next = n;
+}
+
+<span class="tk-com">/* Returns 1 if the value was found and deleted. */</span>
+<span class="tk-key">int</span> deleteValue(<span class="tk-key">struct</span> Node **head, <span class="tk-key">int</span> value) {
+    <span class="tk-key">struct</span> Node *cur = *head, *prev = <span class="tk-key">NULL</span>;
+    <span class="tk-key">while</span> (cur != <span class="tk-key">NULL</span> &amp;&amp; cur-&gt;data != value) {
+        prev = cur;
+        cur = cur-&gt;next;
+    }
+    <span class="tk-key">if</span> (cur == <span class="tk-key">NULL</span>) <span class="tk-key">return</span> <span class="tk-num">0</span>;
+    <span class="tk-key">if</span> (prev == <span class="tk-key">NULL</span>) *head = cur-&gt;next;   <span class="tk-com">/* deleting the first node */</span>
+    <span class="tk-key">else</span> prev-&gt;next = cur-&gt;next;
+    free(cur);
+    <span class="tk-key">return</span> <span class="tk-num">1</span>;
+}
+
+<span class="tk-key">void</span> reverseList(<span class="tk-key">struct</span> Node **head) {
+    <span class="tk-key">struct</span> Node *prev = <span class="tk-key">NULL</span>, *cur = *head;
+    <span class="tk-key">while</span> (cur != <span class="tk-key">NULL</span>) {
+        <span class="tk-key">struct</span> Node *next = cur-&gt;next;
+        cur-&gt;next = prev;
+        prev = cur;
+        cur = next;
+    }
+    *head = prev;
+}
+
+<span class="tk-key">void</span> display(<span class="tk-key">const</span> <span class="tk-key">char</span> *label, <span class="tk-key">struct</span> Node *head) {
+    printf(<span class="tk-str">"%-22s: "</span>, label);
+    <span class="tk-key">for</span> (; head != <span class="tk-key">NULL</span>; head = head-&gt;next) printf(<span class="tk-str">"%d -&gt; "</span>, head-&gt;data);
+    printf(<span class="tk-str">"NULL\n"</span>);
+}
+
+<span class="tk-key">void</span> freeList(<span class="tk-key">struct</span> Node **head) {
+    <span class="tk-key">while</span> (*head != <span class="tk-key">NULL</span>) {
+        <span class="tk-key">struct</span> Node *next = (*head)-&gt;next;
+        free(*head);
+        *head = next;
+    }
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">struct</span> Node *head = <span class="tk-key">NULL</span>;
+    display(<span class="tk-str">"Empty list"</span>, head);
+
+    insertEnd(&amp;head, <span class="tk-num">20</span>);
+    insertEnd(&amp;head, <span class="tk-num">30</span>);
+    insertFront(&amp;head, <span class="tk-num">10</span>);
+    insertEnd(&amp;head, <span class="tk-num">40</span>);
+    display(<span class="tk-str">"After four insertions"</span>, head);
+
+    deleteValue(&amp;head, <span class="tk-num">10</span>);
+    display(<span class="tk-str">"Delete first (10)"</span>, head);
+    deleteValue(&amp;head, <span class="tk-num">30</span>);
+    display(<span class="tk-str">"Delete middle (30)"</span>, head);
+    printf(<span class="tk-str">"%-22s: %s\n"</span>, <span class="tk-str">"Delete missing (99)"</span>,
+           deleteValue(&amp;head, <span class="tk-num">99</span>) ? <span class="tk-str">"deleted"</span> : <span class="tk-str">"value not found"</span>);
+
+    insertEnd(&amp;head, <span class="tk-num">50</span>);
+    display(<span class="tk-str">"Insert 50 at end"</span>, head);
+    reverseList(&amp;head);
+    display(<span class="tk-str">"Reversed"</span>, head);
+
+    freeList(&amp;head);
+    display(<span class="tk-str">"After freeing"</span>, head);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<h2 id="output">Output</h2>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>Empty list            : NULL
+After four insertions : 10 -&gt; 20 -&gt; 30 -&gt; 40 -&gt; NULL
+Delete first (10)     : 20 -&gt; 30 -&gt; 40 -&gt; NULL
+Delete middle (30)    : 20 -&gt; 40 -&gt; NULL
+Delete missing (99)   : value not found
+Insert 50 at end      : 20 -&gt; 40 -&gt; 50 -&gt; NULL
+Reversed              : 50 -&gt; 40 -&gt; 20 -&gt; NULL
+After freeing         : NULL</samp></pre></figure>
+<p>The test covers the cases an examiner will ask about: an empty list, deleting the first node, deleting a middle node, and deleting a value that does not exist.</p>
+<h2 id="why-struct-node-head">Why <code>struct Node **head</code>?</h2>
+<p>C passes copies. If <code>insertFront</code> received a plain <code>struct Node *head</code>, it would change only its own copy, and the list in <code>main</code> would stay the same. Passing the address of <code>head</code> lets the function update the original. This is the question asked most often about this program.</p>
+<h2 id="how-the-reversal-works">How the reversal works</h2>
+<p>The function walks the list once and turns each arrow around. It needs three pointers, because changing <code>cur-&gt;next</code> would otherwise lose the rest of the list.</p>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>After step</th><th>prev</th><th>cur</th><th>Reversed part</th></tr></thead>
+  <tbody>
+    <tr><td>Start</td><td>NULL</td><td>20</td><td>empty</td></tr>
+    <tr><td>1</td><td>20</td><td>40</td><td>20 → NULL</td></tr>
+    <tr><td>2</td><td>40</td><td>50</td><td>40 → 20 → NULL</td></tr>
+    <tr><td>3</td><td>50</td><td>NULL</td><td>50 → 40 → 20 → NULL</td></tr>
+  </tbody>
+</table></div>
+<h2 id="time-complexity">Time complexity</h2>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>Operation</th><th>Linked list</th><th>Array</th></tr></thead>
+  <tbody>
+    <tr><td>Insert at front</td><td>O(1)</td><td>O(n), elements must shift</td></tr>
+    <tr><td>Insert at end</td><td>O(n), or O(1) with a tail pointer</td><td>O(1) if there is space</td></tr>
+    <tr><td>Delete a value</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Read the k-th element</td><td>O(k)</td><td>O(1)</td></tr>
+    <tr><td>Reverse</td><td>O(n)</td><td>O(n)</td></tr>
+  </tbody>
+</table></div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><strong>Losing the list:</strong> moving <code>head</code> itself while displaying. Use a separate pointer.</li>
+  <li><strong>Wrong order when inserting:</strong> setting <code>*head = n</code> before <code>n-&gt;next = *head</code> makes the node point to itself.</li>
+  <li><strong>Reading a node after <code>free</code>:</strong> save its <code>next</code> first, as <code>freeList</code> does.</li>
+  <li><strong>Forgetting the empty list:</strong> <code>insertEnd</code> crashes without the <code>*head == NULL</code> check.</li>
+</ul>
+<h2 id="viva-questions">Viva questions</h2>
+<h3>When is an array better than a linked list?</h3>
+<p>When you need direct access by index, know the size in advance, or want less memory use. A linked list needs extra space for a pointer in every node.</p>
+<h3>How do you find the middle node in one pass?</h3>
+<p>Move one pointer by one node and another by two. When the fast pointer reaches the end, the slow one is at the middle.</p>
+<h3>How do you detect a loop in a linked list?</h3>
+<p>Use the same slow and fast pointers. If they ever meet, the list has a loop. This is Floyd's cycle detection algorithm.</p>
+<h3>What is the difference between singly, doubly and circular lists?</h3>
+<p>A singly linked node stores the next address. A doubly linked node stores the previous and next addresses, so it can be read in both directions. In a circular list the last node points back to the first.</p>
+<h3>What happens if you do not free the nodes?</h3>
+<p>The program leaks memory while it runs. The operating system takes the memory back when the program ends, but a long-running program would keep growing.</p>
+        </div>
+        <div class="guide-more">
+          <h2>Related guides</h2>
+          <div class="guide-list">
+          <a class="guide-item" href="/guides/stack-and-queue-programs-in-c.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span>
+            <h3>Stack and Queue Programs in C</h3>
+            <p>Array versions with overflow checks, plus a bracket checker.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          <a class="guide-item" href="/guides/data-structures-viva-questions.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+            <h3>Data Structures Viva Questions and Answers</h3>
+            <p>28 short answers, grouped by experiment.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+          </a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.9" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/guide-page.js?v=1" defer></script>
+</body>
+</html>
+

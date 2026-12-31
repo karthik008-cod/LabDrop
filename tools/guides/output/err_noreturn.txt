@@ -1,0 +1,7 @@
+noreturn.c: In function 'add':
+noreturn.c:4:9: warning: unused variable 'sum' [-Wunused-variable]
+     int sum = a + b;
+         ^~~
+noreturn.c:5:1: warning: control reaches end of non-void function [-Wreturn-type]
+ }
+ ^

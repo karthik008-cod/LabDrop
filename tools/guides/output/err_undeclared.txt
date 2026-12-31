@@ -1,0 +1,8 @@
+undeclared.c: In function 'main':
+undeclared.c:5:20: error: 'Count' undeclared (first use in this function)
+     printf("%d\n", Count);
+                    ^~~~~
+undeclared.c:5:20: note: each undeclared identifier is reported only once for each function it appears in
+undeclared.c:4:9: warning: unused variable 'count' [-Wunused-variable]
+     int count = 5;
+         ^~~~~

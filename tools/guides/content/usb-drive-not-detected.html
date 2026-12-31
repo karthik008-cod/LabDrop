@@ -1,0 +1,77 @@
+title: USB Drive Not Detected on a PC: What to Try
+seo: USB Drive Not Detected on a Windows PC: Safe Fixes to Try
+short: Safe checks first, and when to stop.
+desc: USB drive not showing up on a college or home PC? Safe checks in order, how to protect your files, and other ways to move them today.
+section: share
+order: 9
+date: 2026-12-31
+updated: 2026-12-31
+related: share-files-without-internet, stay-safe-on-shared-lab-computers
+---
+<p>You plug in a pen drive and nothing happens. The cause is usually simple: a loose connection, a tired port, a missing drive letter, or a lab that blocks USB storage. Work through these checks in order. The safest ones come first.</p>
+<div class="guide-tip"><p><strong>Don't format the drive.</strong> If Windows says "You need to format the disk before you can use it", click <strong>Cancel</strong>. Formatting erases your files.</p></div>
+<h2>Quick checks</h2>
+<ol>
+  <li>Remove the drive, wait a few seconds, and plug it in firmly.</li>
+  <li>Try another USB port. On a desktop, use one at the back.</li>
+  <li>Connect it directly, not through a hub or a front panel.</li>
+  <li>Look at the drive. No light and no warmth can mean it gets no power, though some drives have no light.</li>
+  <li>Restart the PC with the drive removed, then plug it in.</li>
+</ol>
+<h2>Is it the drive or the PC?</h2>
+<p>Try the drive on another computer. This one test tells you where to look.</p>
+<table>
+  <thead><tr><th>Result</th><th>Likely cause</th><th>Next step</th></tr></thead>
+  <tbody>
+    <tr><td>Works on another PC</td><td>The first PC's port, settings or rules</td><td>Tell the lab staff, or check the settings below</td></tr>
+    <tr><td>Fails on every PC</td><td>The drive itself</td><td>Stop using it, and see "If the drive has failed"</td></tr>
+    <tr><td>Other drives also fail on this PC</td><td>The PC blocks USB, or the port is faulty</td><td>Use another way to move the file</td></tr>
+  </tbody>
+</table>
+<h2>On a college lab PC</h2>
+<p>Many labs turn off USB storage on purpose to stop viruses. A keyboard and mouse still work, but drives don't appear. This is a rule, not a fault, so don't try to get around it. Ask the lab staff, or move the file another way:</p>
+<ul>
+  <li><strong>With internet:</strong> <a href="/guides/lab-pc-to-phone-without-usb.html">send it to your phone with a code</a>, with no sign-in.</li>
+  <li><strong>Without internet:</strong> <a href="/guides/share-files-without-internet.html">share it over your phone's hotspot</a>, if the lab allows it.</li>
+</ul>
+<h2>On your own PC</h2>
+<h3>Check Disk Management</h3>
+<ol>
+  <li>Right-click the Start button and choose <strong>Disk Management</strong>.</li>
+  <li>Look for the drive at the bottom, listed as removable.</li>
+</ol>
+<table>
+  <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>Drive with no letter</td><td>Right-click it, choose <strong>Change Drive Letter and Paths</strong>, then <strong>Add</strong>. Your files are not affected.</td></tr>
+    <tr><td>RAW or Unallocated</td><td>Windows can't read the contents. Don't format it or create a new volume if you need the files.</td></tr>
+    <tr><td>No Media</td><td>The drive's memory is not responding. It has probably failed.</td></tr>
+    <tr><td>Not listed</td><td>Windows doesn't see the drive at all. Check the port and the driver.</td></tr>
+  </tbody>
+</table>
+<h3>Reload the driver</h3>
+<ol>
+  <li>Right-click the Start button and choose <strong>Device Manager</strong>.</li>
+  <li>Open <strong>Disk drives</strong> and find the USB drive.</li>
+  <li>Right-click it and choose <strong>Uninstall device</strong>. Be sure it is the USB drive, not the PC's own disk.</li>
+  <li>Remove the drive, restart the PC, and plug it in again.</li>
+</ol>
+<h2>The drive works, but a file won't copy</h2>
+<ul>
+  <li><strong>"The file is too large":</strong> drives formatted as FAT32 can't hold a single file over 4 GB, even with free space. exFAT and NTFS can, but changing the format erases the drive.</li>
+  <li><strong>"Write protected":</strong> look for a small lock switch on the drive or card adapter.</li>
+  <li><strong>Folders became shortcuts:</strong> this is a sign of a virus. Don't open them. Scan the drive with an antivirus on a PC you trust.</li>
+</ul>
+<h2>If the drive has failed</h2>
+<p>Stop plugging it in, because each attempt can make things worse. If the files matter, ask a data recovery service before trying repair tools. If you have a copy elsewhere, replace the drive.</p>
+<h2>Avoid it next time</h2>
+<ul>
+  <li>Use <strong>Safely Remove Hardware</strong> before you pull the drive out.</li>
+  <li>Never keep the only copy of your work on a pen drive. They are small, easy to lose, and can fail without warning.</li>
+  <li>Keep a second copy on your laptop or in cloud storage.</li>
+</ul>
+<h2>Official help pages</h2>
+<ul>
+  <li><a href="https://support.microsoft.com/en-us/windows/hardware/drivers/error-codes-in-device-manager-in-windows" rel="noopener">Microsoft: Error codes in Device Manager</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison" rel="noopener">Microsoft: File system comparison, including file size limits</a></li>
+</ul>

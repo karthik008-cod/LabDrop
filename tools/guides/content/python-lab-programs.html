@@ -1,0 +1,74 @@
+title: Python Lab Programs, with Output
+seo: Python Lab Programs with Output and Explanation
+short: Lists, dictionaries, files, exceptions and classes in five programs.
+desc: Five Python lab programs with real output: lists, dictionaries, word count, file handling with exceptions, and classes with inheritance.
+section: py
+order: 1
+date: 2026-12-31
+updated: 2026-12-31
+related: common-python-errors, programming-lab-viva-questions
+---
+<p>Python labs usually move from lists and dictionaries to files, exceptions and classes. These five programs cover that path. Each was run with Python 3.12, and the output is copied from that run.</p>
+<h2>How to run a program</h2>
+```text
+python marks.py        (Windows)
+python3 marks.py       (Linux and macOS)
+```
+<h2>1. List operations</h2>
+<p><strong>Aim:</strong> remove duplicates, build a list with a condition, and find the second largest value.</p>
+{{code python lists.py}}
+{{out lists}}
+<p>A <code>set</code> also removes duplicates but does not promise the original order. <code>dict.fromkeys</code> keeps it, because dictionaries remember insertion order. The second largest is taken from the unique list, so a repeated largest value does not give a wrong answer.</p>
+<p><strong>List comprehension:</strong> <code>[n * n for n in unique if n % 2 == 0]</code> means "the square of each n, for every n in unique, if n is even".</p>
+<h2>2. Student marks with a dictionary</h2>
+<p><strong>Aim:</strong> store marks by name, then print the total, average and grade.</p>
+{{code python marks.py}}
+{{out marks}}
+<p>In the f-string, <code>{name:&lt;8}</code> aligns text to the left in 8 spaces, and <code>{average:&gt;9.2f}</code> prints a number to the right with 2 decimals. Neat columns make a better output screenshot for the record.</p>
+<p>The conditions run from highest to lowest. If you checked <code>&gt;= 50</code> first, every passing student would get a C.</p>
+<h2>3. Word frequency</h2>
+<p><strong>Aim:</strong> count how often each word appears in a sentence.</p>
+{{code python wordcount.py}}
+{{out wordcount}}
+<p><code>counts.get(word, 0)</code> returns 0 the first time a word is seen, so there is no <code>KeyError</code>. The sort key <code>(-item[1], item[0])</code> puts the highest count first and breaks ties alphabetically.</p>
+<p>The standard library can do the counting for you with <code>collections.Counter</code>. In a lab exam, ask whether it is allowed.</p>
+<h2>4. File handling with exceptions</h2>
+<p><strong>Aim:</strong> read numbers from a file, skip invalid lines and find the average.</p>
+{{code python files.py}}
+{{out files}}
+<p><code>with open(...)</code> closes the file automatically, even if an error occurs inside the block. The <code>try</code> block is kept small, so it catches only the conversion error and does not hide other bugs.</p>
+<table>
+  <thead><tr><th>Mode</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>"r"</code></td><td>Read. This is the default. The file must exist.</td></tr>
+    <tr><td><code>"w"</code></td><td>Write. Clears an existing file.</td></tr>
+    <tr><td><code>"a"</code></td><td>Append at the end.</td></tr>
+    <tr><td><code>"x"</code></td><td>Create. Fails if the file already exists.</td></tr>
+  </tbody>
+</table>
+<h2>5. Classes and inheritance</h2>
+<p><strong>Aim:</strong> model a bank account, then extend it with interest.</p>
+{{code python account.py}}
+{{out account}}
+<p>1000 plus 500 is 1500, and 4% interest adds 60, giving 1560. <code>super().__init__()</code> runs the parent's setup, so the child class does not repeat it. The withdrawal is refused with an exception instead of letting the balance go negative.</p>
+<h2>Choosing the right collection</h2>
+<table>
+  <thead><tr><th>Type</th><th>Ordered</th><th>Can change</th><th>Duplicates</th><th>Use it for</th></tr></thead>
+  <tbody>
+    <tr><td><code>list</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>A sequence of items</td></tr>
+    <tr><td><code>tuple</code></td><td>Yes</td><td>No</td><td>Yes</td><td>Fixed groups, such as coordinates</td></tr>
+    <tr><td><code>set</code></td><td>No</td><td>Yes</td><td>No</td><td>Unique items and quick membership checks</td></tr>
+    <tr><td><code>dict</code></td><td>Yes, by insertion</td><td>Yes</td><td>Keys: no</td><td>Looking up a value by key</td></tr>
+  </tbody>
+</table>
+<h2>Viva questions</h2>
+<h3>What does <code>self</code> refer to?</h3>
+<p>The object the method was called on. In <code>account.deposit(500)</code>, <code>self</code> is <code>account</code>.</p>
+<h3>What is the difference between <code>append</code> and <code>extend</code>?</h3>
+<p><code>append</code> adds one item, even if that item is a list. <code>extend</code> adds each item of another list separately.</p>
+<h3>Is Python call by value or call by reference?</h3>
+<p>Neither exactly. The function receives a reference to the same object. Changing a list inside a function affects the caller, but assigning a new value to the parameter does not.</p>
+<h3>Why should you avoid a list as a default argument?</h3>
+<p>The default is created once, when the function is defined, so every call shares the same list. Use <code>None</code> and create the list inside.</p>
+<h3>What does <code>if __name__ == "__main__":</code> do?</h3>
+<p>The code under it runs only when the file is run directly, not when it is imported by another file.</p>

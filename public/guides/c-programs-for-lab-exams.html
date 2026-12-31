@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>C Programs for Lab Exams with Output and Explanation | LabDrop Guides</title>
+  
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="C Programs for Lab Exams with Output and Explanation | LabDrop Guides" />
+  <meta name="description" content="Five C programs asked often in lab exams, with real output, the logic behind each, time complexity and the mistakes examiners look for." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://labdrop.online/guides/c-programs-for-lab-exams.html" />
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6259663778050569" crossorigin="anonymous"></script>
+
+  <!-- Google Chrome & Mobile Web App Meta -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Guides" />
+  <meta name="application-name" content="LabDrop" />
+
+  <!-- Resource Preconnect Hints -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LabDrop" />
+  <meta property="og:url" content="https://labdrop.online/guides/c-programs-for-lab-exams.html" />
+  <meta property="og:title" content="C Programs for Lab Exams, with Output" />
+  <meta property="og:description" content="Five C programs asked often in lab exams, with real output, the logic behind each, time complexity and the mistakes examiners look for." />
+  <meta property="og:image" content="https://labdrop.online/labdroplogo.png" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Favicons and Manifest -->
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Stylesheets -->
+  <!-- Zero-FOUC Render Guard & Preloads -->
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut {
+      display: none !important;
+    }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn {
+      display: flex !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      try {
+        var rem = false;
+        try { rem = localStorage.getItem('labdrop_remember_device') === '1'; } catch (_) {}
+        if (!isApp && !rem) {
+          try { localStorage.removeItem('labdrop_token'); localStorage.removeItem('labdrop_user_email'); } catch (_) {}
+        }
+        var tok = (isApp && window.AndroidBridge && window.AndroidBridge.getAuthToken && window.AndroidBridge.getAuthToken()) ||
+          sessionStorage.getItem('labdrop_token') ||
+          ((isApp || rem) ? localStorage.getItem('labdrop_token') : '');
+        if (tok) root.classList.add('has-cached-auth');
+      } catch (_) {}
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        clearPreload();
+      } else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        window.addEventListener('load', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="preload" as="style" href="/css/style.css?v=12.0" />
+  <link rel="preload" as="image" href="/LabDropTextLogoNoBG.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="/css/style.css?v=12.0" />
+  <script src="/js/site-config.js" defer></script>
+  <link rel="stylesheet" href="/css/guides.css?v=3" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "C Programs for Lab Exams, with Output", "description": "Five C programs asked often in lab exams, with real output, the logic behind each, time complexity and the mistakes examiners look for.", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "author": {"@type": "Person", "name": "Yuvaan Kaarthikeyaa Adulapuram", "url": "https://labdrop.online/about.html"}, "publisher": {"@type": "Organization", "name": "LabDrop", "logo": {"@type": "ImageObject", "url": "https://labdrop.online/labdroplogo.png"}}, "mainEntityOfPage": "https://labdrop.online/guides/c-programs-for-lab-exams.html", "image": "https://labdrop.online/labdroplogo.png", "articleSection": "C Programming"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Guides", "item": "https://labdrop.online/guides/"}, {"@type": "ListItem", "position": 2, "name": "C Programming", "item": "https://labdrop.online/guides/#c"}, {"@type": "ListItem", "position": 3, "name": "C Programs for Lab Exams, with Output"}]}</script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- Header -->
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+                <a href="/link.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Linked Computers</span>
+                    <span class="dropdown-item-subtitle">Logged in with your phone</span>
+                  </div>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/pair.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect></svg>
+            <span>Pair Devices</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <a href="/link.html" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>Linked computers</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
+
+  <div class="page-wrapper">
+    <main class="main-area guide-container guide-container--article">
+      <article class="guide-card">
+        <nav class="guide-crumbs" aria-label="Breadcrumb"><a href="/guides/">Guides</a><span aria-hidden="true">/</span><a href="/guides/#c">C Programming</a></nav>
+        <h1>C Programs for Lab Exams, with Output</h1>
+        <div class="guide-subtitle">Prime, palindrome, Fibonacci, matrix and string programs, explained.</div>
+        <div class="guide-meta">
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><a href="/about.html">Yuvaan Kaarthikeyaa Adulapuram</a></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Updated <time datetime="2026-12-31">31 Dec 2026</time></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>6 min read</span>
+        </div>
+        <aside class="guide-side">
+          <details class="guide-toc">
+            <summary>On this page</summary>
+            <ul>
+            <li><a href="#how-to-compile-and-run">How to compile and run</a></li>
+            <li><a href="#1-prime-number">1. Prime number</a></li>
+            <li><a href="#2-palindrome-number">2. Palindrome number</a></li>
+            <li><a href="#3-fibonacci-series-loop-and-recursion">3. Fibonacci series: loop and recursion</a></li>
+            <li><a href="#4-matrix-multiplication">4. Matrix multiplication</a></li>
+            <li><a href="#5-reverse-a-string-and-count-vowels">5. Reverse a string and count vowels</a></li>
+            <li><a href="#viva-questions-on-these-programs">Viva questions on these programs</a></li>
+            <li><a href="#practice-changes">Practice changes</a></li>
+            </ul>
+          </details>
+        </aside>
+        <div class="guide-body">
+<p>First-year C labs return to the same small set of problems, because each one tests a different skill: loops, digit handling, recursion, two-dimensional arrays and strings. This page covers five of them. Every program was compiled with GCC using <code>-Wall -Wextra</code>, and the output shown is from that run.</p>
+<h2 id="how-to-compile-and-run">How to compile and run</h2>
+<p>Save the program as <code>prime.c</code>, then run these in a terminal. <code>-Wall</code> turns on warnings, which catch many mistakes before you run anything.</p>
+<figure class="guide-code"><figcaption><span>Text</span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code>gcc -std=c99 -Wall prime.c -o prime
+./prime          (Linux)
+prime            (Windows Command Prompt)</code></pre></figure>
+<h2 id="1-prime-number">1. Prime number</h2>
+<p>A prime is divisible only by 1 and itself. It is enough to test divisors up to the square root: if <code>n = a × b</code>, one of the two factors is never larger than √n.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">prime.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+
+<span class="tk-com">/* Returns 1 if n is prime, otherwise 0. */</span>
+<span class="tk-key">int</span> isPrime(<span class="tk-key">int</span> n) {
+    <span class="tk-key">if</span> (n &lt; <span class="tk-num">2</span>) <span class="tk-key">return</span> <span class="tk-num">0</span>;
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">2</span>; i &lt;= n / i; i++)   <span class="tk-com">/* same as i * i &lt;= n, without overflow */</span>
+        <span class="tk-key">if</span> (n % i == <span class="tk-num">0</span>) <span class="tk-key">return</span> <span class="tk-num">0</span>;
+    <span class="tk-key">return</span> <span class="tk-num">1</span>;
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> tests[] = {<span class="tk-num">0</span>, <span class="tk-num">1</span>, <span class="tk-num">2</span>, <span class="tk-num">9</span>, <span class="tk-num">29</span>, <span class="tk-num">97</span>, <span class="tk-num">100</span>};
+    <span class="tk-key">int</span> count = <span class="tk-key">sizeof</span> tests / <span class="tk-key">sizeof</span> tests[<span class="tk-num">0</span>];
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; count; i++)
+        printf(<span class="tk-str">"%3d is %s\n"</span>, tests[i], isPrime(tests[i]) ? <span class="tk-str">"prime"</span> : <span class="tk-str">"not prime"</span>);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>  0 is not prime
+  1 is not prime
+  2 is prime
+  9 is not prime
+ 29 is prime
+ 97 is prime
+100 is not prime</samp></pre></figure>
+<p><strong>Complexity:</strong> O(√n) time, O(1) space.</p>
+<p><strong>Common mistakes:</strong> treating 0 and 1 as prime, and looping all the way to <code>n</code>, which always finds <code>n</code> itself as a divisor.</p>
+<h2 id="2-palindrome-number">2. Palindrome number</h2>
+<p>Reverse the digits and compare with the original. <code>n % 10</code> gives the last digit and <code>n / 10</code> removes it.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">palindrome.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+
+<span class="tk-key">int</span> reverseNumber(<span class="tk-key">int</span> n) {
+    <span class="tk-key">int</span> rev = <span class="tk-num">0</span>;
+    <span class="tk-key">while</span> (n &gt; <span class="tk-num">0</span>) {
+        rev = rev * <span class="tk-num">10</span> + n % <span class="tk-num">10</span>;   <span class="tk-com">/* append the last digit of n */</span>
+        n /= <span class="tk-num">10</span>;                   <span class="tk-com">/* drop that digit */</span>
+    }
+    <span class="tk-key">return</span> rev;
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> tests[] = {<span class="tk-num">7</span>, <span class="tk-num">121</span>, <span class="tk-num">1200</span>, <span class="tk-num">1331</span>, <span class="tk-num">12345</span>};
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">5</span>; i++) {
+        <span class="tk-key">int</span> rev = reverseNumber(tests[i]);
+        printf(<span class="tk-str">"%5d reversed is %5d : %s\n"</span>, tests[i], rev,
+               rev == tests[i] ? <span class="tk-str">"palindrome"</span> : <span class="tk-str">"not a palindrome"</span>);
+    }
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>    7 reversed is     7 : palindrome
+  121 reversed is   121 : palindrome
+ 1200 reversed is    21 : not a palindrome
+ 1331 reversed is  1331 : palindrome
+12345 reversed is 54321 : not a palindrome</samp></pre></figure>
+<p>Look at 1200. Its reverse prints as 21, because leading zeros disappear in an integer. The result is still correct, since 21 is not equal to 1200.</p>
+<p><strong>Trace for 121:</strong></p>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th>Step</th><th>n</th><th>n % 10</th><th>rev after step</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>121</td><td>1</td><td>1</td></tr>
+    <tr><td>2</td><td>12</td><td>2</td><td>12</td></tr>
+    <tr><td>3</td><td>1</td><td>1</td><td>121</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Common mistake:</strong> comparing <code>rev</code> with <code>n</code> after the loop. By then <code>n</code> is 0. Keep a copy of the original, or do the reversal in a function as above.</p>
+<h2 id="3-fibonacci-series-loop-and-recursion">3. Fibonacci series: loop and recursion</h2>
+<p>Each term is the sum of the previous two. Examiners often ask for both versions and then ask which is better. This program counts the recursive calls so you can answer with numbers.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">fibonacci.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+
+<span class="tk-key">long</span> calls = <span class="tk-num">0</span>;
+
+<span class="tk-key">int</span> fibRecursive(<span class="tk-key">int</span> n) {
+    calls++;
+    <span class="tk-key">if</span> (n &lt; <span class="tk-num">2</span>) <span class="tk-key">return</span> n;
+    <span class="tk-key">return</span> fibRecursive(n - <span class="tk-num">1</span>) + fibRecursive(n - <span class="tk-num">2</span>);
+}
+
+<span class="tk-key">int</span> fibIterative(<span class="tk-key">int</span> n) {
+    <span class="tk-key">int</span> a = <span class="tk-num">0</span>, b = <span class="tk-num">1</span>;
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; n; i++) {
+        <span class="tk-key">int</span> next = a + b;
+        a = b;
+        b = next;
+    }
+    <span class="tk-key">return</span> a;
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    printf(<span class="tk-str">"First 10 terms: "</span>);
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">10</span>; i++) printf(<span class="tk-str">"%d "</span>, fibIterative(i));
+    printf(<span class="tk-str">"\n\n  n   fib(n)   recursive calls\n"</span>);
+
+    <span class="tk-key">int</span> sizes[] = {<span class="tk-num">5</span>, <span class="tk-num">10</span>, <span class="tk-num">20</span>, <span class="tk-num">30</span>};
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">4</span>; i++) {
+        calls = <span class="tk-num">0</span>;
+        <span class="tk-key">int</span> value = fibRecursive(sizes[i]);
+        printf(<span class="tk-str">"%3d %8d %17ld\n"</span>, sizes[i], value, calls);
+    }
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>First 10 terms: 0 1 1 2 3 5 8 13 21 34
+
+  n   fib(n)   recursive calls
+  5        5                15
+ 10       55               177
+ 20     6765             21891
+ 30   832040           2692537</samp></pre></figure>
+<p>To find the 30th term, recursion makes about 2.7 million calls, while the loop runs 30 times. The recursive version solves the same smaller problems again and again.</p>
+<div class="guide-table-wrap"><table>
+  <thead><tr><th></th><th>Loop</th><th>Simple recursion</th></tr></thead>
+  <tbody>
+    <tr><td>Time</td><td>O(n)</td><td>Exponential</td></tr>
+    <tr><td>Extra space</td><td>O(1)</td><td>O(n), for the call stack</td></tr>
+  </tbody>
+</table></div>
+<h2 id="4-matrix-multiplication">4. Matrix multiplication</h2>
+<p>An R1 × C1 matrix can be multiplied by an R2 × C2 matrix only when <strong>C1 equals R2</strong>. The result is R1 × C2. Each cell is a row of the first matrix multiplied by a column of the second.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">matrix.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#define R1 2</span>
+<span class="tk-pre">#define C1 3</span>
+<span class="tk-pre">#define C2 2</span>
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">int</span> a[R1][C1] = {{<span class="tk-num">1</span>, <span class="tk-num">2</span>, <span class="tk-num">3</span>}, {<span class="tk-num">4</span>, <span class="tk-num">5</span>, <span class="tk-num">6</span>}};
+    <span class="tk-key">int</span> b[C1][C2] = {{<span class="tk-num">7</span>, <span class="tk-num">8</span>}, {<span class="tk-num">9</span>, <span class="tk-num">10</span>}, {<span class="tk-num">11</span>, <span class="tk-num">12</span>}};
+    <span class="tk-key">int</span> c[R1][C2] = {{<span class="tk-num">0</span>}};             <span class="tk-com">/* every element starts at 0 */</span>
+
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; R1; i++)
+        <span class="tk-key">for</span> (<span class="tk-key">int</span> j = <span class="tk-num">0</span>; j &lt; C2; j++)
+            <span class="tk-key">for</span> (<span class="tk-key">int</span> k = <span class="tk-num">0</span>; k &lt; C1; k++)
+                c[i][j] += a[i][k] * b[k][j];
+
+    printf(<span class="tk-str">"Product (%d x %d):\n"</span>, R1, C2);
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; i &lt; R1; i++) {
+        <span class="tk-key">for</span> (<span class="tk-key">int</span> j = <span class="tk-num">0</span>; j &lt; C2; j++) printf(<span class="tk-str">"%5d"</span>, c[i][j]);
+        printf(<span class="tk-str">"\n"</span>);
+    }
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>Product (2 x 2):
+   58   64
+  139  154</samp></pre></figure>
+<p><strong>Check one cell by hand:</strong> the first cell is 1×7 + 2×9 + 3×11 = 7 + 18 + 33 = 58. Writing one such check in your record shows you understand the method.</p>
+<p><strong>Complexity:</strong> O(n³) for two n × n matrices, from the three nested loops.</p>
+<p><strong>Common mistake:</strong> not setting the result matrix to 0. Local arrays in C hold leftover values, so <code>+=</code> adds to garbage.</p>
+<h2 id="5-reverse-a-string-and-count-vowels">5. Reverse a string and count vowels</h2>
+<p>A C string is a character array that ends with <code>'\0'</code>. The two-index method swaps characters from both ends until the indexes meet, so no second array is needed.</p>
+<figure class="guide-code"><figcaption><span>C<span class="guide-code__file">strings.c</span></span><button type="button" class="guide-copy" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button></figcaption><pre tabindex="0"><code><span class="tk-pre">#include &lt;stdio.h&gt;</span>
+<span class="tk-pre">#include &lt;string.h&gt;</span>
+<span class="tk-pre">#include &lt;ctype.h&gt;</span>
+
+<span class="tk-key">void</span> reverse(<span class="tk-key">char</span> s[]) {
+    <span class="tk-key">int</span> left = <span class="tk-num">0</span>, right = (<span class="tk-key">int</span>)strlen(s) - <span class="tk-num">1</span>;
+    <span class="tk-key">while</span> (left &lt; right) {
+        <span class="tk-key">char</span> temp = s[left];
+        s[left++] = s[right];
+        s[right--] = temp;
+    }
+}
+
+<span class="tk-key">int</span> countVowels(<span class="tk-key">const</span> <span class="tk-key">char</span> s[]) {
+    <span class="tk-key">int</span> count = <span class="tk-num">0</span>;
+    <span class="tk-key">for</span> (<span class="tk-key">int</span> i = <span class="tk-num">0</span>; s[i] != <span class="tk-str">'\0'</span>; i++)
+        <span class="tk-key">if</span> (strchr(<span class="tk-str">"aeiou"</span>, tolower((<span class="tk-key">unsigned</span> <span class="tk-key">char</span>)s[i]))) count++;
+    <span class="tk-key">return</span> count;
+}
+
+<span class="tk-key">int</span> main(<span class="tk-key">void</span>) {
+    <span class="tk-key">char</span> text[] = <span class="tk-str">"Data Structures"</span>;
+    printf(<span class="tk-str">"Original : %s\n"</span>, text);
+    printf(<span class="tk-str">"Vowels   : %d\n"</span>, countVowels(text));
+    reverse(text);
+    printf(<span class="tk-str">"Reversed : %s\n"</span>, text);
+    <span class="tk-key">return</span> <span class="tk-num">0</span>;
+}</code></pre></figure>
+<figure class="guide-code guide-code--out"><figcaption><span>Output</span></figcaption><pre tabindex="0"><samp>Original : Data Structures
+Vowels   : 5
+Reversed : serutcurtS ataD</samp></pre></figure>
+<p><strong>Complexity:</strong> O(n) time, O(1) extra space.</p>
+<p><strong>Common mistake:</strong> starting <code>right</code> at <code>strlen(s)</code>. That is the position of <code>'\0'</code>. Swapping it to the front makes the string look empty.</p>
+<h2 id="viva-questions-on-these-programs">Viva questions on these programs</h2>
+<h3>Why does the prime loop use <code>i &lt;= n / i</code> instead of <code>i * i &lt;= n</code>?</h3>
+<p>They mean the same thing, but <code>i * i</code> can go past the largest <code>int</code> for big values of <code>n</code>. Division cannot overflow here.</p>
+<h3>What is the base case in the Fibonacci function?</h3>
+<p><code>if (n &lt; 2) return n;</code>. It stops the recursion for 0 and 1. Without it, the calls never end and the program crashes with a stack overflow.</p>
+<h3>Can a function return an array in C?</h3>
+<p>Not directly. Pass the array as an argument, since the function receives a pointer to the original, or return a pointer to memory from <code>malloc()</code>.</p>
+<h3>What is the difference between <code>'a'</code> and <code>"a"</code>?</h3>
+<p><code>'a'</code> is one character. <code>"a"</code> is a string of two characters, <code>'a'</code> and <code>'\0'</code>.</p>
+<h2 id="practice-changes">Practice changes</h2>
+<p>Examiners often ask for a small change on the spot. Try these without looking at a solution:</p>
+<ul>
+  <li>Print all primes between two numbers.</li>
+  <li>Check whether a string is a palindrome, ignoring upper and lower case.</li>
+  <li>Print the transpose of a matrix.</li>
+  <li>Find the sum of the digits of a number.</li>
+</ul>
+        </div>
+        <div class="guide-more">
+          <h2>Related guides</h2>
+          <div class="guide-list">
+          <a class="guide-item" href="/guides/c-pointers-explained.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>
+            <h3>Pointers in C, Explained with Programs</h3>
+            <p>Addresses, swap, arrays and dynamic memory, one step at a time.</p>
+            <span class="guide-item__read">4 min read</span>
+          </a>
+          <a class="guide-item" href="/guides/common-c-compiler-errors.html">
+            <span class="guide-item__icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>
+            <h3>Common C Compiler Errors and How to Fix Them</h3>
+            <p>Real GCC messages, what they mean, and the fix for each.</p>
+            <span class="guide-item__read">5 min read</span>
+          </a>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>About
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Security
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Guides
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Terms
+          </a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L1 7"></path></svg>Contact
+          </a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Feedback
+          </a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=1.9" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/guide-page.js?v=1" defer></script>
+</body>
+</html>
+

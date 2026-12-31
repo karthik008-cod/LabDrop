@@ -1,0 +1,3 @@
+Line 3 skipped: 'error' is not a number
+Readings : [12.5, 13.1, 12.9]
+Average  : 12.83

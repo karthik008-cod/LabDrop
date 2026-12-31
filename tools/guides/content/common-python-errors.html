@@ -1,0 +1,90 @@
+title: Common Python Errors and How to Fix Them
+seo: Common Python Errors and How to Fix Them (with Examples)
+short: Eight real error messages, their cause and the fix.
+desc: IndentationError, NameError, TypeError, IndexError, KeyError and more. Real Python 3.12 messages with the cause and fix for each.
+section: py
+order: 2
+date: 2026-12-31
+updated: 2026-12-31
+related: python-lab-programs, common-c-compiler-errors
+---
+<p>Python tells you what went wrong and exactly where. The messages below come from running each small program with Python 3.12. Older versions show the same error names with less detail.</p>
+<h2>How to read a traceback</h2>
+<ol>
+  <li><strong>Read the last line first.</strong> It gives the error type and the reason.</li>
+  <li><strong>Then look at the line number just above it.</strong> That is where the program stopped.</li>
+  <li>If there are several entries, the top is where the call started and the bottom is where it failed.</li>
+</ol>
+<h2>IndentationError</h2>
+{{code python pyerrors/indentation.py}}
+{{out pyerr_indentation}}
+<p><strong>Cause:</strong> the line after <code>for</code>, <code>if</code>, <code>def</code> or <code>while</code> must be indented.</p>
+<p><strong>Fix:</strong> indent the block by 4 spaces. If the message mentions <code>TabError</code> or "inconsistent use of tabs", the file mixes tabs and spaces. Set your editor to insert spaces.</p>
+<h2>NameError</h2>
+{{code python pyerrors/name.py}}
+{{out pyerr_name}}
+<p><strong>Cause:</strong> the name does not exist, usually because of a typo, different capital letters, or using a variable before giving it a value.</p>
+<p><strong>Fix:</strong> correct the spelling. Recent versions even suggest the likely name.</p>
+<h2>TypeError</h2>
+<h3>Mixing text and numbers</h3>
+{{code python pyerrors/type.py}}
+{{out pyerr_type}}
+<p><strong>Cause:</strong> <code>input()</code> always returns text, so this appears in almost every first program that reads a number.</p>
+<p><strong>Fix:</strong> convert it: <code>age = int(input("Age: "))</code>.</p>
+<h3>'NoneType' object is not subscriptable</h3>
+{{code python pyerrors/none.py}}
+{{out pyerr_none}}
+<p><strong>Cause:</strong> <code>numbers.sort()</code> sorts the list in place and returns <code>None</code>. The assignment then replaces your list with <code>None</code>.</p>
+<p><strong>Fix:</strong> write <code>numbers.sort()</code> on its own line, or use <code>numbers = sorted(numbers)</code>.</p>
+<h2>ValueError</h2>
+{{code python pyerrors/value.py}}
+{{out pyerr_value}}
+<p><strong>Cause:</strong> the type is right, since it is text, but the content cannot be converted. <code>int()</code> does not accept a decimal point in text.</p>
+<p><strong>Fix:</strong> use <code>float("12.5")</code>. If a user types the value, handle bad input:</p>
+```python
+while True:
+    try:
+        number = float(input("Enter a number: "))
+        break
+    except ValueError:
+        print("That is not a number. Try again.")
+```
+<h2>IndexError</h2>
+{{code python pyerrors/index.py}}
+{{out pyerr_index}}
+<p><strong>Cause:</strong> indexes start at 0, so a list of 3 items has indexes 0, 1 and 2.</p>
+<p><strong>Fix:</strong> use <code>marks[-1]</code> for the last item. When looping, prefer <code>for mark in marks</code> to counting indexes yourself.</p>
+<h2>KeyError</h2>
+{{code python pyerrors/key.py}}
+{{out pyerr_key}}
+<p><strong>Cause:</strong> the dictionary has no such key.</p>
+<p><strong>Fix:</strong> use <code>student.get("marks", 0)</code> to supply a default, or check with <code>if "marks" in student</code>.</p>
+<h2>ZeroDivisionError</h2>
+{{code python pyerrors/zero.py}}
+{{out pyerr_zero}}
+<p><strong>Cause:</strong> the list is empty, so its length is 0. The traceback has two entries: the call on line 5, and the division on line 2 where it failed.</p>
+<p><strong>Fix:</strong> check for the empty case before dividing, for example <code>if not values: return 0</code>.</p>
+<h2>Quick reference</h2>
+<table>
+  <thead><tr><th>Error</th><th>Usual cause</th><th>First thing to check</th></tr></thead>
+  <tbody>
+    <tr><td><code>SyntaxError</code></td><td>Missing colon, bracket or quote</td><td>The marked line and the one above</td></tr>
+    <tr><td><code>IndentationError</code></td><td>Block not indented</td><td>Spaces and tabs</td></tr>
+    <tr><td><code>NameError</code></td><td>Typo or undefined name</td><td>Spelling and capitals</td></tr>
+    <tr><td><code>TypeError</code></td><td>Wrong data type</td><td><code>type(x)</code> of each value</td></tr>
+    <tr><td><code>ValueError</code></td><td>Right type, bad content</td><td>The input text</td></tr>
+    <tr><td><code>IndexError</code></td><td>Index too large</td><td><code>len()</code> of the list</td></tr>
+    <tr><td><code>KeyError</code></td><td>Missing key</td><td>The dictionary's keys</td></tr>
+    <tr><td><code>AttributeError</code></td><td>No such method or attribute</td><td>The object's type, often <code>None</code></td></tr>
+    <tr><td><code>ModuleNotFoundError</code></td><td>Package not installed, or a wrong name</td><td><code>pip install</code> and spelling</td></tr>
+  </tbody>
+</table>
+<div class="guide-tip"><p><strong>Do not name your file after a module.</strong> A file called <code>random.py</code> or <code>math.py</code> in your folder can be imported instead of the real one, which causes confusing errors.</p></div>
+<h2>When the program runs but the answer is wrong</h2>
+<p>There is no message for a logic error. Work through it in order:</p>
+<ol>
+  <li>Test with a small input whose answer you know.</li>
+  <li>Print the important variables inside the loop.</li>
+  <li>Check the edges: empty input, one item, negative numbers.</li>
+  <li>Explain the code aloud, line by line. The wrong line often stands out.</li>
+</ol>

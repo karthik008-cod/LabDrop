@@ -1,0 +1,5 @@
+    7 reversed is     7 : palindrome
+  121 reversed is   121 : palindrome
+ 1200 reversed is    21 : not a palindrome
+ 1331 reversed is  1331 : palindrome
+12345 reversed is 54321 : not a palindrome

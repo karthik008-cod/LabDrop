@@ -1,0 +1,3 @@
+List (keeps duplicates): [Ravi, Asha, Ravi, Meena]
+TreeSet (unique, sorted): [Asha, Meena, Ravi]
+Map (name to count): {Ravi=2, Asha=1, Meena=1}

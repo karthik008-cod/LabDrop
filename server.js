@@ -20,6 +20,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const storage = require('./storage');
+const { hashPin, checkPin, needsRehash } = require('./pin-hash');
 const mongoose = require('mongoose');
 const aiService = require('./ai-service');
 const hubHealth = require('./hub-health');
@@ -206,10 +207,6 @@ function getFileCategory(filename) {
 // Utility: Security & PIN Handling
 // ============================================================
 
-function hashPin(pin) {
-  return crypto.createHash('sha256').update(pin).digest('hex');
-}
-
 function generatePin() {
   // 6 digit random PIN
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -229,7 +226,7 @@ function verifyPin(req, res, transfer) {
     return false;
   }
 
-  if (hashPin(providedPin) !== transfer.pinHash) {
+  if (!checkPin(providedPin, transfer.pinHash)) {
     transfer.failedPinAttempts++;
     res.status(401).json({ error: 'Incorrect PIN', requirePin: true });
     return false;
@@ -4254,6 +4251,8 @@ const hubModule = createHubModule({
   isSessionUsableSync: (decoded) => linkService.isSessionUsableSync(decoded),
   checkSlidingIpLimit,
   hashPin,
+  checkPin,
+  needsRehash,
   getFileCategory,
   sanitizeFilename,
   BLOCKED_EXTENSIONS,

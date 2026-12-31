@@ -31,8 +31,11 @@ function between(src, from, to, label) {
   return src.slice(a, b + to.length);
 }
 
+// Git on Windows checks files out with CRLF; work in LF and write back what the file had.
+const toLf = (s) => s.replace(/\r\n/g, '\n');
+
 function buildBlock() {
-  const home = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+  const home = toLf(fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'));
   const header = between(home, '<header class="header">', '</header>', 'header');
 
   // Phone menu: the home sidebar's drawer header + menu list.
@@ -103,7 +106,8 @@ function main() {
   for (const rel of listPages()) {
     const file = path.join(PUB, rel);
     const html = fs.readFileSync(file, 'utf8');
-    const next = applyTo(html, block, rel);
+    const lf = applyTo(toLf(html), block, rel);
+    const next = html.includes('\r\n') ? lf.replace(/\n/g, '\r\n') : lf;
     if (next === html) continue;
     stale.push(rel);
     if (CHECK) continue;

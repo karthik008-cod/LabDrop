@@ -1,0 +1,81 @@
+title: C Programs for Lab Exams, with Output
+seo: C Programs for Lab Exams with Output and Explanation
+short: Prime, palindrome, Fibonacci, matrix and string programs, explained.
+desc: Five C programs asked often in lab exams, with real output, the logic behind each, time complexity and the mistakes examiners look for.
+section: c
+order: 1
+date: 2026-12-31
+updated: 2026-12-31
+related: c-pointers-explained, common-c-compiler-errors
+---
+<p>First-year C labs return to the same small set of problems, because each one tests a different skill: loops, digit handling, recursion, two-dimensional arrays and strings. This page covers five of them. Every program was compiled with GCC using <code>-Wall -Wextra</code>, and the output shown is from that run.</p>
+<h2>How to compile and run</h2>
+<p>Save the program as <code>prime.c</code>, then run these in a terminal. <code>-Wall</code> turns on warnings, which catch many mistakes before you run anything.</p>
+```text
+gcc -std=c99 -Wall prime.c -o prime
+./prime          (Linux)
+prime            (Windows Command Prompt)
+```
+<h2>1. Prime number</h2>
+<p>A prime is divisible only by 1 and itself. It is enough to test divisors up to the square root: if <code>n = a × b</code>, one of the two factors is never larger than √n.</p>
+{{code c prime.c}}
+{{out prime}}
+<p><strong>Complexity:</strong> O(√n) time, O(1) space.</p>
+<p><strong>Common mistakes:</strong> treating 0 and 1 as prime, and looping all the way to <code>n</code>, which always finds <code>n</code> itself as a divisor.</p>
+<h2>2. Palindrome number</h2>
+<p>Reverse the digits and compare with the original. <code>n % 10</code> gives the last digit and <code>n / 10</code> removes it.</p>
+{{code c palindrome.c}}
+{{out palindrome}}
+<p>Look at 1200. Its reverse prints as 21, because leading zeros disappear in an integer. The result is still correct, since 21 is not equal to 1200.</p>
+<p><strong>Trace for 121:</strong></p>
+<table>
+  <thead><tr><th>Step</th><th>n</th><th>n % 10</th><th>rev after step</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>121</td><td>1</td><td>1</td></tr>
+    <tr><td>2</td><td>12</td><td>2</td><td>12</td></tr>
+    <tr><td>3</td><td>1</td><td>1</td><td>121</td></tr>
+  </tbody>
+</table>
+<p><strong>Common mistake:</strong> comparing <code>rev</code> with <code>n</code> after the loop. By then <code>n</code> is 0. Keep a copy of the original, or do the reversal in a function as above.</p>
+<h2>3. Fibonacci series: loop and recursion</h2>
+<p>Each term is the sum of the previous two. Examiners often ask for both versions and then ask which is better. This program counts the recursive calls so you can answer with numbers.</p>
+{{code c fibonacci.c}}
+{{out fibonacci}}
+<p>To find the 30th term, recursion makes about 2.7 million calls, while the loop runs 30 times. The recursive version solves the same smaller problems again and again.</p>
+<table>
+  <thead><tr><th></th><th>Loop</th><th>Simple recursion</th></tr></thead>
+  <tbody>
+    <tr><td>Time</td><td>O(n)</td><td>Exponential</td></tr>
+    <tr><td>Extra space</td><td>O(1)</td><td>O(n), for the call stack</td></tr>
+  </tbody>
+</table>
+<h2>4. Matrix multiplication</h2>
+<p>An R1 × C1 matrix can be multiplied by an R2 × C2 matrix only when <strong>C1 equals R2</strong>. The result is R1 × C2. Each cell is a row of the first matrix multiplied by a column of the second.</p>
+{{code c matrix.c}}
+{{out matrix}}
+<p><strong>Check one cell by hand:</strong> the first cell is 1×7 + 2×9 + 3×11 = 7 + 18 + 33 = 58. Writing one such check in your record shows you understand the method.</p>
+<p><strong>Complexity:</strong> O(n³) for two n × n matrices, from the three nested loops.</p>
+<p><strong>Common mistake:</strong> not setting the result matrix to 0. Local arrays in C hold leftover values, so <code>+=</code> adds to garbage.</p>
+<h2>5. Reverse a string and count vowels</h2>
+<p>A C string is a character array that ends with <code>'\0'</code>. The two-index method swaps characters from both ends until the indexes meet, so no second array is needed.</p>
+{{code c strings.c}}
+{{out strings}}
+<p><strong>Complexity:</strong> O(n) time, O(1) extra space.</p>
+<p><strong>Common mistake:</strong> starting <code>right</code> at <code>strlen(s)</code>. That is the position of <code>'\0'</code>. Swapping it to the front makes the string look empty.</p>
+<h2>Viva questions on these programs</h2>
+<h3>Why does the prime loop use <code>i &lt;= n / i</code> instead of <code>i * i &lt;= n</code>?</h3>
+<p>They mean the same thing, but <code>i * i</code> can go past the largest <code>int</code> for big values of <code>n</code>. Division cannot overflow here.</p>
+<h3>What is the base case in the Fibonacci function?</h3>
+<p><code>if (n &lt; 2) return n;</code>. It stops the recursion for 0 and 1. Without it, the calls never end and the program crashes with a stack overflow.</p>
+<h3>Can a function return an array in C?</h3>
+<p>Not directly. Pass the array as an argument, since the function receives a pointer to the original, or return a pointer to memory from <code>malloc()</code>.</p>
+<h3>What is the difference between <code>'a'</code> and <code>"a"</code>?</h3>
+<p><code>'a'</code> is one character. <code>"a"</code> is a string of two characters, <code>'a'</code> and <code>'\0'</code>.</p>
+<h2>Practice changes</h2>
+<p>Examiners often ask for a small change on the spot. Try these without looking at a solution:</p>
+<ul>
+  <li>Print all primes between two numbers.</li>
+  <li>Check whether a string is a palindrome, ignoring upper and lower case.</li>
+  <li>Print the transpose of a matrix.</li>
+  <li>Find the sum of the digits of a number.</li>
+</ul>

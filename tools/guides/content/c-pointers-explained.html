@@ -1,0 +1,82 @@
+title: Pointers in C, Explained with Programs
+seo: Pointers in C Explained with Programs and Output
+short: Addresses, swap, arrays and dynamic memory, one step at a time.
+desc: Understand C pointers through short tested programs: call by reference, pointers and arrays, malloc and realloc, plus common pointer mistakes.
+section: c
+order: 2
+date: 2026-12-31
+updated: 2026-12-31
+related: linked-list-program-in-c, c-programs-for-lab-exams
+---
+<p>A pointer is a variable that stores a memory address. That one idea is behind call by reference, arrays in functions, dynamic memory and linked lists. This guide builds it up with three short programs, each compiled and run with GCC.</p>
+<h2>The two operators</h2>
+<table>
+  <thead><tr><th>Operator</th><th>Read it as</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><code>&amp;</code></td><td>address of</td><td><code>int *p = &amp;x;</code> stores the address of <code>x</code> in <code>p</code></td></tr>
+    <tr><td><code>*</code></td><td>value at</td><td><code>*p = 5;</code> changes <code>x</code> to 5</td></tr>
+  </tbody>
+</table>
+<p>The star has two jobs. In a declaration, <code>int *p</code> says that <code>p</code> is a pointer. In an expression, <code>*p</code> goes to the address and uses the value there.</p>
+<h2>Call by value and call by reference</h2>
+<p>C always passes copies. A function that must change the caller's variables needs their addresses. The swap program shows the difference.</p>
+{{code c swap.c}}
+{{out swap}}
+<p><code>swapByValue</code> swapped its own copies, which were discarded when it returned. <code>swapByPointer</code> received the addresses of <code>x</code> and <code>y</code>, so it changed the originals. This is also why <code>scanf</code> needs <code>&amp;</code>: it must write into your variable.</p>
+<h2>Pointers and arrays</h2>
+<p>In most expressions, an array name becomes the address of its first element. So <code>marks[i]</code> and <code>*(marks + i)</code> mean the same thing.</p>
+{{code c ptr_array.c}}
+{{out ptr_array}}
+<p>Two things to notice:</p>
+<ul>
+  <li><strong>Pointer arithmetic moves by elements, not bytes.</strong> Adding 1 to an <code>int *</code> moved 4 bytes here, the size of one <code>int</code>.</li>
+  <li><strong>A function receives a pointer, not the array.</strong> In <code>main</code> the size is 16 bytes. Inside <code>show</code> it is only the size of a pointer: 4 bytes on this 32-bit compiler, and 8 on a 64-bit one. That is why array functions need a separate length argument.</li>
+</ul>
+<h2>Dynamic memory</h2>
+<p>Use <code>malloc</code> when the size is known only while the program runs. The memory stays reserved until you call <code>free</code>.</p>
+{{code c dynamic.c}}
+{{out dynamic}}
+<table>
+  <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>malloc(size)</code></td><td>Reserves memory. The contents are not set.</td></tr>
+    <tr><td><code>calloc(n, size)</code></td><td>Reserves memory for <code>n</code> items and sets every byte to 0.</td></tr>
+    <tr><td><code>realloc(p, size)</code></td><td>Changes the size and keeps the existing values. The block may move.</td></tr>
+    <tr><td><code>free(p)</code></td><td>Gives the memory back.</td></tr>
+  </tbody>
+</table>
+<p>Writing <code>squares = realloc(squares, ...)</code> is a common mistake. If <code>realloc</code> fails it returns <code>NULL</code>, and you lose the only pointer to the old block. Use a second pointer, as in the program.</p>
+<h2>Common pointer mistakes</h2>
+<h3>Using a pointer before setting it</h3>
+```c
+int *p;
+*p = 10;        /* p points to an unknown address */
+```
+<p>This is a <strong>wild pointer</strong>. Set it to a valid address, or to <code>NULL</code>, when you declare it.</p>
+<h3>Using memory after <code>free</code></h3>
+```c
+free(p);
+printf("%d", *p);   /* p is now a dangling pointer */
+```
+<p>It may appear to work in one run and crash in the next. Set <code>p = NULL</code> after <code>free(p)</code>.</p>
+<h3>Returning the address of a local variable</h3>
+```c
+int *getValue(void) {
+    int x = 5;
+    return &x;      /* x no longer exists after the return */
+}
+```
+<p>Return the value itself, or use memory from <code>malloc</code>.</p>
+<h3>Forgetting <code>free</code></h3>
+<p>Memory that is never released is a <strong>memory leak</strong>. Each <code>malloc</code> needs one matching <code>free</code>.</p>
+<h2>Viva questions</h2>
+<h3>What is a NULL pointer?</h3>
+<p>A pointer that deliberately points to nothing. Checking <code>if (p == NULL)</code> is safe; reading <code>*p</code> when it is <code>NULL</code> is an error that usually crashes the program.</p>
+<h3>What is a void pointer?</h3>
+<p>A pointer that can hold the address of any data type. It must be converted to a specific type before you use <code>*</code>. <code>malloc</code> returns a <code>void *</code>.</p>
+<h3>What is a pointer to a pointer?</h3>
+<p>A variable that stores the address of another pointer, written <code>int **pp</code>. Linked list functions use it to change the head of the list.</p>
+<h3>Is an array the same as a pointer?</h3>
+<p>No. An array is a block of elements with a fixed address, and <code>sizeof</code> gives its full size. A pointer is one variable that can be pointed somewhere else.</p>
+<h3>Why does the size of a pointer not depend on the type?</h3>
+<p>On ordinary PCs every data pointer stores the same kind of thing, an address. The type only tells the compiler how to read the value there and how far to move in pointer arithmetic.</p>

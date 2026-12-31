@@ -1,0 +1,6 @@
+roll_no  name   marks
+-------  -----  -----
+101      Asha   91   
+106      Arjun  82   
+103      Meena  78   
+102      Ravi   67   

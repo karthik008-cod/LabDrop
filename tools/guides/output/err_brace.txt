@@ -1,0 +1,4 @@
+brace.c: In function 'main':
+brace.c:7:1: error: expected declaration or statement at end of input
+ }
+ ^
