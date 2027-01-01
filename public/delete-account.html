@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Delete Account &amp; Data — LabDrop | labdrop.online</title>
+
+  <meta name="title" content="Delete Account &amp; Data — LabDrop | labdrop.online" />
+  <meta name="description" content="Permanently delete your LabDrop account, saved 7-day transfers, private class memberships, linked sessions, and push notification tokens." />
+  <meta name="author" content="Yuvaan Kaarthikeyaa Adulapuram" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://labdrop.online/delete-account.html" />
+
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LabDrop Delete Account" />
+  <meta name="application-name" content="LabDrop" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'" />
+
+  <link rel="icon" type="image/png" href="/labdroplogo.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/labdroplogo.png" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <style>
+    html { background: #FAF5E8; }
+    html.ui-preload *, html.ui-preload *::before, html.ui-preload *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html.is-android-app .nav-get-app-link { display: none !important; }
+    html.has-cached-auth #authLoggedOut,
+    html.has-cached-auth #drawerAuthLoggedOut { display: none !important; }
+    html.has-cached-auth #authLoggedIn,
+    html.has-cached-auth #drawerAuthLoggedIn { display: flex !important; }
+
+    .del-card {
+      max-width: 680px;
+      margin: 28px auto 0;
+      background: #FFFDF8;
+      border: 1.5px solid #E2D6B8;
+      border-top: 4px solid #DC2626;
+      border-radius: 16px;
+      padding: 28px 26px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+    }
+    .del-card h1 {
+      font-size: 1.65rem;
+      color: #1F2937;
+      margin-bottom: 8px;
+    }
+    .del-sub {
+      color: #4B5563;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      margin-bottom: 20px;
+    }
+    .del-box {
+      background: #FAF5E8;
+      border: 1px solid #E2D6B8;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .del-box h2 {
+      font-size: 1rem;
+      color: #1F2937;
+      margin-bottom: 8px;
+    }
+    .del-box ul {
+      margin: 0 0 0 18px;
+      color: #374151;
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+    .del-field {
+      margin-bottom: 14px;
+    }
+    .del-field label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1F2937;
+      margin-bottom: 6px;
+    }
+    .del-field input[type="email"],
+    .del-field input[type="password"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid #D1C4A5;
+      border-radius: 10px;
+      background: #FFFFFF;
+      font-size: 0.95rem;
+      color: #1F2937;
+      font-family: inherit;
+    }
+    .del-field input:focus {
+      outline: none;
+      border-color: #DC2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+    .del-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 16px 0 18px;
+      font-size: 0.9rem;
+      color: #374151;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .del-check input {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: #DC2626;
+      flex-shrink: 0;
+    }
+    .del-status {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .del-status.is-error {
+      display: block;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+    }
+    .del-status.is-success {
+      display: block;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #065F46;
+    }
+    .del-btn {
+      width: 100%;
+      background: #DC2626;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+    .del-btn:hover { background: #B91C1C; }
+    .del-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .del-signed-in-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #78350F;
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+    .del-note {
+      margin-top: 16px;
+      font-size: 0.86rem;
+      color: #6B7280;
+      line-height: 1.5;
+    }
+    .del-note a { color: #B45309; font-weight: 600; }
+    @media (max-width: 600px) {
+      .del-card { margin-top: 16px; padding: 20px 16px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('ui-preload');
+      var isApp = Boolean(
+        window.AndroidBridge ||
+        ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8080')
+      );
+      if (isApp) root.classList.add('is-android-app');
+      var clearPreload = function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('ui-preload');
+            try {
+              if (window.AndroidBridge && window.AndroidBridge.notifyUiReady) {
+                window.AndroidBridge.notifyUiReady();
+              }
+            } catch (_) {}
+          });
+        });
+      };
+      if (document.readyState === 'interactive' || document.readyState === 'complete') clearPreload();
+      else {
+        document.addEventListener('DOMContentLoaded', clearPreload, { once: true });
+        setTimeout(clearPreload, 1000);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/style.css?v=12.0" />
+  <script src="/js/site-config.js" defer></script>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <!-- SITE-HEADER:START -->
+<script>(function(){try{var r=document.documentElement,b=window.AndroidBridge,h=location.hostname,app=Boolean(b||((h==='127.0.0.1'||h==='localhost')&&location.port==='8080'));if(app)r.classList.add('is-android-app');var rem=localStorage.getItem('labdrop_remember_device')==='1',t=(app&&b&&b.getAuthToken&&b.getAuthToken())||sessionStorage.getItem('labdrop_token')||((app||rem)?localStorage.getItem('labdrop_token'):'');if(t)r.classList.add('has-cached-auth');}catch(e){}})();</script>
+<header class="header">
+  <div class="header__container">
+      <a href="/" class="header__brand" aria-label="LabDrop Home" style="text-decoration: none; color: inherit;">
+        <picture>
+          <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+          <img class="brand__header-logo" src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="115" height="46" loading="eager" fetchpriority="high" decoding="sync" />
+        </picture>
+      </a>
+      
+      <!-- Auth Navigation (Desktop) -->
+      <nav class="header__nav header__nav--desktop" id="authNav">
+        <div id="authLoggedOut" style="display: flex; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <button class="nav-link" id="navLoginBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+            <span>Login</span>
+          </button>
+          <button class="nav-link" id="navSignupBtn" style="background:none;border:none;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <span>Sign Up</span>
+          </button>
+        </div>
+        <div id="authLoggedIn" style="display: none; gap: var(--space-md); align-items: center;">
+          <a href="/whats-new.html" class="nav-whats-new-btn nav-whats-new-link" title="See what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span>What's New</span>
+          </a>
+          <a href="/how-to-use.html" class="nav-link" style="text-decoration: none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="nav-link nav-get-app-btn nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span>Get App</span>
+          </a>
+          <div class="user-menu-wrapper" id="userMenuWrapper">
+            <button type="button" class="user-profile-trigger" id="userMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="User Account Menu">
+              <div class="user-avatar-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <span class="user-trigger-email" id="navUserEmail">Account</span>
+              <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+              <div class="dropdown-user-header">
+                <div class="dropdown-user-avatar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="dropdown-user-info">
+                  <div class="dropdown-user-email" id="dropdownUserEmail">Account</div>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-menu-list">
+                <a href="/my-classes.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">My Classes</span>
+                    <span class="dropdown-item-subtitle">Joined friend &amp; batch spaces</span>
+                  </div>
+                </a>
+                <a href="/my-files.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Saved Transfers</span>
+                    <span class="dropdown-item-subtitle">7-day active transfers &amp; codes</span>
+                  </div>
+                  <span class="dropdown-badge-pill">7d</span>
+                </a>
+                <a href="/link.html" class="dropdown-item">
+                  <div class="dropdown-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+                  </div>
+                  <div class="dropdown-item-content">
+                    <span class="dropdown-item-title">Linked Computers</span>
+                    <span class="dropdown-item-subtitle">Logged in with your phone</span>
+                  </div>
+                </a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <a href="/delete-account.html" class="dropdown-item dropdown-item--danger" id="navDeleteAccountLink">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Delete Account</span>
+                </div>
+              </a>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="navLogoutBtn">
+                <div class="dropdown-item-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </div>
+                <div class="dropdown-item-content">
+                  <span class="dropdown-item-title">Log Out</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-header-actions" style="display: flex; align-items: center; gap: 4px;">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" style="display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      </div>
+</header>
+<div id="siteDrawerOverlay" class="site-drawer-overlay"></div>
+<aside id="siteDrawer" class="site-drawer" aria-label="Menu">
+        <div class="drawer-header">
+          <a href="/" class="drawer-brand" aria-label="LabDrop Home">
+            <picture>
+              <source srcset="/LabDropTextLogoNoBG.webp" type="image/webp" />
+              <img src="/LabDropTextLogoNoBG.png" alt="LabDrop Logo" width="108" height="43" loading="lazy" decoding="async" style="max-height: 38px; width: auto;" />
+            </picture>
+          </a>
+          <button type="button" class="drawer-close-btn" id="mobileDrawerCloseBtn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav" id="drawerNav">
+          <div class="sidebar__title">MENU</div>
+          <a href="/" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Home</span>
+          </a>
+          <a href="/whats-new.html" class="drawer-nav-item drawer-nav-item--whats-new" title="Discover what's new in LabDrop">
+            <svg class="nav-sparkle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/></svg>
+            <span style="font-weight: 700; color: #92400E;">What's New</span>
+            <span style="margin-left: auto; background: #D97706; color: #ffffff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">New</span>
+          </a>
+          <a href="/community.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Lab Hub (Community)</span>
+          </a>
+          <a href="/my-classes.html" class="drawer-nav-item" id="drawerMyClassesLink">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>My Classes</span>
+            <span class="home-hub-topbar__chip" id="drawerMyClassesChip" style="display: none; margin-left: auto;">0</span>
+          </a>
+          <a href="/my-files.html" class="drawer-nav-item" id="drawerSavedTransfersLink" style="display: none; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>
+            <span>Saved Transfers (7 Days)</span>
+          </a>
+          <a href="/pair.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect></svg>
+            <span>Pair Devices</span>
+          </a>
+          <a href="/features.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>Features &amp; Guide</span>
+          </a>
+          <a href="/how-to-use.html" class="drawer-nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            <span>How to Use</span>
+          </a>
+          <a href="/app.html" class="drawer-nav-item drawer-nav-item--get-app nav-get-app-link" title="Download LabDrop Android App for offline lab transfers">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span style="font-weight: 700; color: #065F46;">Get Android App</span>
+            <span style="margin-left: auto; background: #059669; color: #ffffff; font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px;">APK</span>
+          </a>
+          <div id="drawerAuthLoggedOut">
+            <button type="button" class="btn btn--outline btn--sm" id="drawerNavLoginBtn">Login</button>
+            <button type="button" class="btn btn--primary btn--sm" id="drawerNavSignupBtn">Sign Up</button>
+          </div>
+          <div id="drawerAuthLoggedIn" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div class="drawer-auth-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span id="drawerUserEmail"></span>
+            </div>
+            <a href="/link.html" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>Linked computers</a>
+            <a href="/delete-account.html" class="btn btn--outline btn--sm" id="drawerDeleteAccountLink" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: #B91C1C; border-color: #FECACA;">Delete Account</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="drawerNavLogoutBtn">Logout</button>
+          </div>
+          <hr class="drawer-divider" />
+        </div>
+</aside>
+<!-- SITE-HEADER:END -->
+
+  <div class="page-wrapper">
+    <main class="main-area" style="padding: 0 12px 24px;">
+      <section class="del-card" aria-labelledby="deleteAccountHeading">
+        <h1 id="deleteAccountHeading">Delete Your LabDrop Account</h1>
+        <p class="del-sub">
+          You can permanently delete your LabDrop account and associated personal data directly from here, whether you are inside the LabDrop Android app or in a web browser. This action cannot be undone.
+        </p>
+
+        <div class="del-box">
+          <h2>What is permanently deleted immediately</h2>
+          <ul>
+            <li>Your account email and password hash</li>
+            <li>All <strong>7-day Saved Transfers</strong> and their uploaded files in storage</li>
+            <li>Your <strong>Private Class</strong> memberships and linked QR-login sessions</li>
+            <li>Push notification tokens, web push subscriptions, alert preferences, and inbox notifications</li>
+            <li>Any pending password reset OTP codes</li>
+          </ul>
+        </div>
+
+        <div class="del-box">
+          <h2>What stays anonymized</h2>
+          <ul>
+            <li>Public or class Lab Hub packs and requests you contributed remain available to classmates with your account identifier removed and author label changed to <strong>Deleted User</strong>.</li>
+            <li>Class spaces you created stay active for remaining members with your creator email and user ID cleared.</li>
+            <li>Guest Quick Transfers (created without logging in) automatically expire and delete within 30 minutes.</li>
+          </ul>
+        </div>
+
+        <div id="deleteStatus" class="del-status" role="alert"></div>
+
+        <form id="deleteAccountForm" novalidate>
+          <div id="deleteSignedInPill" class="del-signed-in-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>Signed in as <strong id="deleteSignedInEmail"></strong></span>
+          </div>
+
+          <div class="del-field" id="deleteEmailGroup">
+            <label for="deleteEmailInput">Registered Email Address</label>
+            <input type="email" id="deleteEmailInput" name="email" autocomplete="email" placeholder="you@college.edu" required />
+          </div>
+
+          <div class="del-field">
+            <label for="deletePasswordInput">Confirm Your Password</label>
+            <input type="password" id="deletePasswordInput" name="password" autocomplete="current-password" placeholder="Enter your account password" required />
+          </div>
+
+          <label class="del-check" for="deleteConfirmCheck">
+            <input type="checkbox" id="deleteConfirmCheck" required />
+            <span>I understand that deleting my account permanently removes my login, saved transfers, and private class memberships and cannot be undone.</span>
+          </label>
+
+          <button type="submit" class="del-btn" id="deleteAccountSubmitBtn">Permanently Delete Account</button>
+        </form>
+
+        <p class="del-note">
+          Forgot your password or unable to access your account? Email <a href="mailto:yuvaan.creates@gmail.com?subject=LabDrop%20Account%20Deletion%20Request">yuvaan.creates@gmail.com</a> from your registered address and we will verify and remove your account manually. See our <a href="/privacy.html">Privacy Policy</a> for details.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer" style="margin-top: auto; padding-top: var(--space-2xl); padding-bottom: var(--space-md); text-align: left; color: #4b5563; font-size: 0.85rem;">
+    <div class="footer-modern-wrap">
+      <nav class="footer-grouped-nav" aria-label="Footer Navigation">
+        <div class="footer-pill-group">
+          <a href="/about.html" class="footer-pill-link">About</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/security.html" class="footer-pill-link">Security</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/guides/" class="footer-pill-link">Guides</a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/privacy.html" class="footer-pill-link">Privacy</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/terms.html" class="footer-pill-link">Terms</a>
+        </div>
+        <div class="footer-pill-group">
+          <a href="/contact.html" class="footer-pill-link">Contact</a>
+          <span class="footer-pill-dot" aria-hidden="true">&bull;</span>
+          <a href="/feedback.html" class="footer-pill-link">Feedback</a>
+        </div>
+      </nav>
+      <div class="footer-copy">&copy; 2026 Yuvaan Kaarthikeyaa Adulapuram &bull; <a href="https://labdrop.online">labdrop.online</a> &bull; All Rights Reserved.</div>
+    </div>
+  </footer>
+
+  <script src="/js/dialogs.js?v=2.0" defer></script>
+  <script src="/js/site-header.js?v=1" defer></script>
+  <script src="/js/delete-account.js?v=1" defer></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 {
   "available": true,
-  "version": "1.3.9",
-  "versionCode": 27,
+  "version": "1.4.0",
+  "versionCode": 28,
   "minSupportedVersionCode": 1,
-  "releaseNotes": "Pair Phone: link your phone and computer once to share any number of files and notes both ways live.",
-  "sizeBytes": 5888382,
-  "sha256": "dd02270a08b12d288827c5dfd6614f2f5f3ac2b36303b4fd0df67a04e35b3fdc",
+  "releaseNotes": "Android 16 support, Play Store compliance updates, and self-service account deletion.",
+  "sizeBytes": 6134400,
+  "sha256": "0ecae58dd3b2973c593401f16ce04da2dca042b41e146c6c174779eb7068df7e",
   "downloadUrl": "/download/LabDrop.apk",
   "apkUrl": "https://labdrop.online/download/LabDrop.apk"
 }

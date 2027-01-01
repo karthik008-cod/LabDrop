@@ -1449,7 +1449,14 @@ class MainActivity : AppCompatActivity() {
             return JSONObject().apply {
                 put("versionName", verName)
                 put("versionCode", verCode)
+                put("isPlayStoreBuild", BuildConfig.IS_PLAY_STORE_BUILD)
+                put("selfUpdateEnabled", BuildConfig.ENABLE_SELF_UPDATE)
             }.toString()
+        }
+
+        @JavascriptInterface
+        fun isPlayStoreBuild(): Boolean {
+            return BuildConfig.IS_PLAY_STORE_BUILD
         }
 
         @JavascriptInterface

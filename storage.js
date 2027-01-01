@@ -420,6 +420,17 @@ module.exports = {
       }
       const result = await User.updateOne({ email }, { $set: { passwordHash } });
       return Boolean(result && result.matchedCount > 0);
+    },
+    deleteById: async (id) => {
+      if (!id) return false;
+      const ready = await ensureDbConnected(6000);
+      if (!ready) {
+        const err = new Error('Database temporarily unavailable.');
+        err.code = 'ERR_DB_UNAVAILABLE';
+        throw err;
+      }
+      const result = await User.deleteOne({ id });
+      return Boolean(result && result.deletedCount > 0);
     }
   },
   passwordResets: {
@@ -898,6 +909,26 @@ module.exports = {
           await LabSpace.deleteOne({ spaceCode: normalized });
         } catch (_) {}
       }
+    },
+    scrubUser: async (userId, email) => {
+      const actorKey = userId ? `u:${userId}` : '';
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      for (const s of memoryLabSpaces.values()) {
+        if ((actorKey && s.creatorKey === actorKey) || (cleanEmail && String(s.creatorEmail || '').toLowerCase() === cleanEmail)) {
+          s.creatorKey = '';
+          s.creatorEmail = '';
+        }
+      }
+      if (isDbConnected()) {
+        const or = [];
+        if (actorKey) or.push({ creatorKey: actorKey });
+        if (cleanEmail) or.push({ creatorEmail: cleanEmail });
+        if (or.length > 0) {
+          try {
+            await LabSpace.updateMany({ $or: or }, { $set: { creatorKey: '', creatorEmail: '' } });
+          } catch (_) {}
+        }
+      }
     }
   },
   labRequests: {
@@ -1108,6 +1139,22 @@ module.exports = {
           await LabRequest.deleteOne({ id });
         } catch (_) {}
       }
+    },
+    scrubUser: async (userId) => {
+      const actorKey = userId ? `u:${userId}` : '';
+      if (!actorKey) return;
+      for (const r of memoryLabRequests.values()) {
+        if (r.requesterKey === actorKey) r.requesterKey = '';
+        if (Array.isArray(r.waitingKeys)) r.waitingKeys = r.waitingKeys.filter(k => k !== actorKey);
+        if (Array.isArray(r.watcherKeys)) r.watcherKeys = r.watcherKeys.filter(k => k !== actorKey);
+      }
+      if (isDbConnected()) {
+        try {
+          await LabRequest.updateMany({ requesterKey: actorKey }, { $set: { requesterKey: '' } });
+          await LabRequest.updateMany({ waitingKeys: actorKey }, { $pull: { waitingKeys: actorKey } });
+          await LabRequest.updateMany({ watcherKeys: actorKey }, { $pull: { watcherKeys: actorKey } });
+        } catch (_) {}
+      }
     }
   },
   hubPacks: {
@@ -1142,6 +1189,25 @@ module.exports = {
       if (isDbConnected()) {
         try {
           await HubPack.deleteOne({ id });
+        } catch (_) {}
+      }
+    },
+    scrubUser: async (userId) => {
+      const actorKey = userId ? `u:${userId}` : '';
+      if (!actorKey) return;
+      for (const p of memoryHubPacks.values()) {
+        if (p.authorKey === actorKey) {
+          p.authorKey = '';
+          p.isAnonymous = true;
+          p.displayAuthor = 'Deleted User';
+        }
+      }
+      if (isDbConnected()) {
+        try {
+          await HubPack.updateMany(
+            { authorKey: actorKey },
+            { $set: { authorKey: '', isAnonymous: true, displayAuthor: 'Deleted User' } }
+          );
         } catch (_) {}
       }
     },
@@ -1325,6 +1391,17 @@ module.exports = {
           await SpaceMembership.deleteMany({ spaceCode: code });
         } catch (_) {}
       }
+    },
+    deleteByUser: async (userId) => {
+      if (!userId) return;
+      for (const [k, v] of memorySpaceMemberships.entries()) {
+        if (v.userId === userId) memorySpaceMemberships.delete(k);
+      }
+      if (isDbConnected()) {
+        try {
+          await SpaceMembership.deleteMany({ userId });
+        } catch (_) {}
+      }
     }
   },
   // Read-only snapshot of every Lab Hub collection for the admin dashboard (small, projected fields only).
@@ -1441,6 +1518,17 @@ module.exports = {
           await HubNotification.deleteMany({ expiresAt: { $lte: now } });
         } catch (_) {}
       }
+    },
+    deleteByKey: async (recipientKey) => {
+      if (!recipientKey) return;
+      for (const [id, n] of memoryHubNotifications.entries()) {
+        if (n.recipientKey === recipientKey) memoryHubNotifications.delete(id);
+      }
+      if (isDbConnected()) {
+        try {
+          await HubNotification.deleteMany({ recipientKey });
+        } catch (_) {}
+      }
     }
   },
   pushSubscriptions: {
@@ -1491,6 +1579,17 @@ module.exports = {
           await PushSubscription.deleteMany({ endpoint });
         } catch (_) {}
       }
+    },
+    deleteByKey: async (recipientKey) => {
+      if (!recipientKey) return;
+      for (const [k, s] of memoryPushSubscriptions.entries()) {
+        if (s.recipientKey === recipientKey) memoryPushSubscriptions.delete(k);
+      }
+      if (isDbConnected()) {
+        try {
+          await PushSubscription.deleteMany({ recipientKey });
+        } catch (_) {}
+      }
     }
   },
   devicePushTokens: {
@@ -1539,6 +1638,17 @@ module.exports = {
       if (isDbConnected()) {
         try {
           await DevicePushToken.deleteMany({ token });
+        } catch (_) {}
+      }
+    },
+    deleteByKey: async (recipientKey) => {
+      if (!recipientKey) return;
+      for (const [k, t] of memoryDevicePushTokens.entries()) {
+        if (t.recipientKey === recipientKey) memoryDevicePushTokens.delete(k);
+      }
+      if (isDbConnected()) {
+        try {
+          await DevicePushToken.deleteMany({ recipientKey });
         } catch (_) {}
       }
     }
@@ -1601,6 +1711,15 @@ module.exports = {
       return new Set(Array.from(memoryNotifyPrefs.values())
         .filter(d => code ? (d.mutedSpaces || []).includes(code) : d.publicRequests === false)
         .map(d => d.recipientKey));
+    },
+    deleteByKey: async (recipientKey) => {
+      if (!recipientKey) return;
+      memoryNotifyPrefs.delete(recipientKey);
+      if (isDbConnected()) {
+        try {
+          await NotifyPref.deleteOne({ recipientKey });
+        } catch (_) {}
+      }
     }
   },
   linkedSessions: {
@@ -1652,6 +1771,17 @@ module.exports = {
         } catch (_) {}
       }
       return Boolean(cached);
+    },
+    deleteByUser: async (userId) => {
+      if (!userId) return;
+      for (const [sid, d] of memoryLinkedSessions.entries()) {
+        if (d.userId === userId) memoryLinkedSessions.delete(sid);
+      }
+      if (isDbConnected()) {
+        try {
+          await LinkedSession.deleteMany({ userId });
+        } catch (_) {}
+      }
     }
   }
 };

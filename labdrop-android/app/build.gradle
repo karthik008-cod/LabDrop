@@ -12,17 +12,31 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace 'online.labdrop.app'
-    compileSdk 35
-    buildToolsVersion "35.0.0"
+    compileSdk 36
+    buildToolsVersion "36.1.0"
 
     defaultConfig {
         applicationId "online.labdrop.app"
         minSdk 26
-        targetSdk 35
-        versionCode 27
-        versionName "1.3.9"
+        targetSdk 36
+        versionCode 28
+        versionName "1.4.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions "dist"
+    productFlavors {
+        sideload {
+            dimension "dist"
+            buildConfigField "boolean", "ENABLE_SELF_UPDATE", "true"
+            buildConfigField "boolean", "IS_PLAY_STORE_BUILD", "false"
+        }
+        play {
+            dimension "dist"
+            buildConfigField "boolean", "ENABLE_SELF_UPDATE", "false"
+            buildConfigField "boolean", "IS_PLAY_STORE_BUILD", "true"
+        }
     }
 
     signingConfigs {
@@ -58,6 +72,7 @@ android {
     }
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 

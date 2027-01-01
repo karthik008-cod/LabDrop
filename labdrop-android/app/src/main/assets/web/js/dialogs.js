@@ -1552,6 +1552,18 @@ window.LabAppUpdater = (function() {
     let drawerHooked = false;
     let focusBound = false;
 
+    function isSelfUpdateDisabled() {
+        if (window.AndroidBridge && typeof window.AndroidBridge.isPlayStoreBuild === 'function') {
+            try {
+                if (window.AndroidBridge.isPlayStoreBuild()) return true;
+            } catch (_) {}
+        }
+        const cfg = window.LABDROP_CONFIG || {};
+        if (cfg.isPlayStoreBuild === true || cfg.selfUpdateEnabled === false) return true;
+        const inst = getInstalledVersion();
+        return Boolean(inst && (inst.isPlayStoreBuild === true || inst.selfUpdateEnabled === false));
+    }
+
     function isAndroidApp() {
         return Boolean(
             window.AndroidBridge ||
@@ -1575,7 +1587,9 @@ window.LabAppUpdater = (function() {
                 if (parsed && (parsed.versionName || parsed.versionCode)) {
                     return {
                         versionName: String(parsed.versionName || '').trim(),
-                        versionCode: Number(parsed.versionCode || 0) || 0
+                        versionCode: Number(parsed.versionCode || 0) || 0,
+                        isPlayStoreBuild: parsed.isPlayStoreBuild === true,
+                        selfUpdateEnabled: typeof parsed.selfUpdateEnabled === 'boolean' ? parsed.selfUpdateEnabled : true
                     };
                 }
             } catch (_) {}
@@ -1776,7 +1790,7 @@ window.LabAppUpdater = (function() {
     }
 
     function ensureDrawerUpdateMenuItem(info) {
-        if (!isAndroidApp() || typeof document.getElementById !== 'function') return;
+        if (!isAndroidApp() || isSelfUpdateDisabled() || typeof document.getElementById !== 'function') return;
         const drawerNav = document.getElementById('drawerNav');
         if (!drawerNav) return;
 
@@ -1831,7 +1845,7 @@ window.LabAppUpdater = (function() {
     }
 
     function renderHeaderUpdateBadge(info) {
-        if (!isAndroidApp() || !info || typeof document.querySelector !== 'function') return;
+        if (!isAndroidApp() || isSelfUpdateDisabled() || !info || typeof document.querySelector !== 'function') return;
         document.documentElement.classList.add('is-android-app');
         ensureDrawerUpdateMenuItem(info);
 
@@ -1882,6 +1896,7 @@ window.LabAppUpdater = (function() {
 
     window.__onNativeAppUpdateInfo = function(rawInfo) {
         try {
+            if (isSelfUpdateDisabled()) return;
             const parsed = typeof rawInfo === 'string' ? JSON.parse(rawInfo) : rawInfo;
             if (!parsed || !parsed.available) return;
             const installed = getInstalledVersion();
@@ -1925,6 +1940,7 @@ window.LabAppUpdater = (function() {
 
     async function checkNow(force = false) {
         if (!isAndroidApp()) return { available: false, reason: 'not_android_app' };
+        if (isSelfUpdateDisabled()) return { available: false, reason: 'play_store_managed' };
         const installed = getInstalledVersion();
         if (!installed || (!installed.versionCode && !installed.versionName)) {
             return { available: false, reason: 'no_installed_version' };
@@ -1961,6 +1977,7 @@ window.LabAppUpdater = (function() {
     function initUpdater() {
         if (!isAndroidApp()) return;
         document.documentElement.classList.add('is-android-app');
+        if (isSelfUpdateDisabled()) return;
         ensureDrawerUpdateMenuItem(null);
         if (window.AndroidBridge && typeof window.AndroidBridge.getAvailableAppUpdate === 'function') {
             try {

@@ -127,12 +127,17 @@ class AppUpdateManager(
     }
 
     fun getAvailableUpdateJson(): String {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return ""
         val upd = latestUpdate ?: return ""
         val (instName, instCode) = getEffectiveInstalledVersion()
         return if (isRemoteNewer(instCode, instName, upd)) upd.toJson().toString() else ""
     }
 
     fun onSplashSettled() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            pendingAutoDialog = null
+            return
+        }
         val pending = pendingAutoDialog ?: return
         pendingAutoDialog = null
         mainHandler.post {
@@ -143,6 +148,7 @@ class AppUpdateManager(
     }
 
     fun onResumeCheck() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val now = System.currentTimeMillis()
         if (now - lastAutoCheckAtMs >= AUTO_RECHECK_INTERVAL_MS && activeDialog?.isShowing != true && !downloadInFlight) {
             checkForUpdates(force = false, showFeedbackIfCurrent = false)
@@ -150,6 +156,16 @@ class AppUpdateManager(
     }
 
     fun checkForUpdates(force: Boolean = false, showFeedbackIfCurrent: Boolean = false) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            if (showFeedbackIfCurrent) {
+                mainHandler.post {
+                    if (isActivityAlive()) {
+                        Toast.makeText(activity, "Updates are delivered through Google Play.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            return
+        }
         if (!force && activeDialog?.isShowing == true) return
         if (checkInFlight) return
         val now = System.currentTimeMillis()
@@ -214,6 +230,10 @@ class AppUpdateManager(
     }
 
     fun startDownloadAndInstallFromBridge(apkUrl: String?, expectedSha256: String?) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            openDownloadPageInBrowser()
+            return
+        }
         val current = latestUpdate
         val target = RemoteAppVersion(
             version = current?.version ?: "",
@@ -227,6 +247,7 @@ class AppUpdateManager(
     }
 
     fun retryPendingInstall(): Boolean {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return false
         val apkFile = pendingInstallApk ?: return false
         if (!apkFile.exists()) {
             pendingInstallApk = null
@@ -249,6 +270,10 @@ class AppUpdateManager(
     }
 
     fun handleUnknownSourcesSettingsReturn() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            pendingInstallApk = null
+            return
+        }
         val apkFile = pendingInstallApk ?: return
         if (!apkFile.exists()) {
             pendingInstallApk = null
@@ -274,10 +299,14 @@ class AppUpdateManager(
     }
 
     fun openDownloadPageInBrowser() {
-        val base = getUpdateBaseOrigin()
+        val targetUrl = if (BuildConfig.IS_PLAY_STORE_BUILD) {
+            "https://play.google.com/store/apps/details?id=${activity.packageName}"
+        } else {
+            "${getUpdateBaseOrigin()}/app.html"
+        }
         mainHandler.post {
             try {
-                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$base/app.html")))
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
             } catch (e: Exception) {
                 Toast.makeText(activity, "Could not open browser: ${e.message}", Toast.LENGTH_SHORT).show()
             }

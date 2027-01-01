@@ -84,7 +84,7 @@ class LabDropServer(
 
     companion object {
         const val SITE_CONFIG_JS =
-            "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, onlineApiBase: 'https://labdrop.online', onlineProxyBase: '/online-proxy' };"
+            "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, isPlayStoreBuild: ${BuildConfig.IS_PLAY_STORE_BUILD}, selfUpdateEnabled: ${BuildConfig.ENABLE_SELF_UPDATE}, onlineApiBase: 'https://labdrop.online', onlineProxyBase: '/online-proxy' };"
 
         @Volatile
         private var instance: LabDropServer? = null
@@ -625,7 +625,7 @@ class LabDropServer(
             val safeVer = JSONObject.quote(appVer)
             val safeOnline = JSONObject.quote(onlineBase)
             val dynamicConfigJs = if (isLocalWebViewHost) {
-                "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, appVersion: $safeVer, appVersionCode: $appVerCode, onlineApiBase: $safeOnline, onlineProxyBase: '/online-proxy' };"
+                "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: true, isPlayStoreBuild: ${BuildConfig.IS_PLAY_STORE_BUILD}, selfUpdateEnabled: ${BuildConfig.ENABLE_SELF_UPDATE}, appVersion: $safeVer, appVersionCode: $appVerCode, onlineApiBase: $safeOnline, onlineProxyBase: '/online-proxy' };"
             } else {
                 "window.LABDROP_CONFIG = { contactEmail: 'yuvaan.creates@gmail.com', portfolioUrl: '', isAndroidApp: false };"
             }
@@ -641,6 +641,8 @@ class LabDropServer(
                 put("portfolioUrl", "")
                 put("isAndroidApp", isLocalWebViewHost)
                 if (isLocalWebViewHost) {
+                    put("isPlayStoreBuild", BuildConfig.IS_PLAY_STORE_BUILD)
+                    put("selfUpdateEnabled", BuildConfig.ENABLE_SELF_UPDATE)
                     put("appVersion", appVer)
                     put("appVersionCode", appVerCode)
                     put("onlineApiBase", onlineBase)

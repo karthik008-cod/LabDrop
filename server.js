@@ -496,10 +496,10 @@ app.get('/api/config', (req, res) => {
 
 let cachedApkMeta = null;
 const APP_RELEASE = {
-  version: '1.3.9',
-  versionCode: 27,
+  version: '1.4.0',
+  versionCode: 28,
   minSupportedVersionCode: 1,
-  releaseNotes: 'Pair Phone: link your phone and computer once to share any number of files and notes both ways live.'
+  releaseNotes: 'Android 16 support, Play Store compliance updates, and self-service account deletion.'
 };
 
 function buildAppReleasePayload(req) {
@@ -1748,12 +1748,136 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-app.get('/api/me', optionalAuth, (req, res) => {
+app.get('/api/me', optionalAuth, async (req, res) => {
   if (!req.user) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
+  try {
+    const existing = await storage.users.findOne({ id: req.user.userId });
+    if (!existing) {
+      return res.status(401).json({ error: 'Account no longer exists.' });
+    }
+  } catch (err) {
+    if (!(err && err.code === 'ERR_DB_UNAVAILABLE')) {
+      return res.status(500).json({ error: 'Could not verify session.' });
+    }
+  }
   res.json({ user: req.user });
 });
+
+// --- Account Deletion (In-app & public web URL required by Google Play) ---
+const accountDeleteAttempts = new Map();
+function allowAccountDeleteAttempt(ip) {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const key = String(ip || 'unknown');
+  if (accountDeleteAttempts.size > 500) {
+    for (const [k, entry] of accountDeleteAttempts.entries()) {
+      if (now - entry.resetAt > 0) accountDeleteAttempts.delete(k);
+    }
+  }
+  const cur = accountDeleteAttempts.get(key);
+  if (!cur || now > cur.resetAt) {
+    accountDeleteAttempts.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (cur.count >= 10) return false;
+  cur.count++;
+  return true;
+}
+
+async function handleDeleteAccount(req, res) {
+  if (!allowAccountDeleteAttempt(req.ip)) {
+    return res.status(429).json({ error: 'Too many account deletion attempts. Please try again in 15 minutes.' });
+  }
+  try {
+    const body = req.body || {};
+    const password = typeof body.password === 'string' ? body.password : '';
+    const confirmed = body.confirm === true || body.confirm === 'true';
+    if (!confirmed) {
+      return res.status(400).json({ error: 'Please confirm that you want to permanently delete your account.' });
+    }
+    if (!password) {
+      return res.status(400).json({ error: 'Password is required to delete your account.' });
+    }
+
+    let user = null;
+    if (req.user && req.user.userId) {
+      const requestedEmail = body.email ? normalizeAuthEmail(body.email) : '';
+      if (requestedEmail && requestedEmail !== normalizeAuthEmail(req.user.email)) {
+        return res.status(400).json({ error: 'Email does not match the signed-in account.' });
+      }
+      user = await storage.users.findOne({ id: req.user.userId });
+    } else {
+      const email = normalizeAuthEmail(body.email);
+      if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+        return res.status(400).json({ error: 'Please enter a valid registered email address.' });
+      }
+      user = await storage.users.findOne({ email });
+    }
+
+    if (!user) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Incorrect password.' });
+    }
+
+    const userTransfers = await storage.transfers.find({ userId: user.id });
+    let deletedTransfers = 0;
+    for (const transfer of (userTransfers || [])) {
+      try {
+        if (S3_BUCKET_NAME && !transfer.isOffline) {
+          await deleteTransferS3ObjectsPermanently(transfer.id);
+        }
+        const localDir = path.join(CONFIG.UPLOAD_DIR, transfer.id);
+        if (fs.existsSync(localDir)) {
+          fs.rmSync(localDir, { recursive: true, force: true });
+        }
+      } catch (err) {
+        console.warn('[Account Delete] Failed to delete files for transfer', transfer.id, err && err.message);
+      }
+      await storage.transfers.delete(transfer.id);
+      deletedTransfers++;
+    }
+
+    const actorKey = `u:${user.id}`;
+    await Promise.all([
+      storage.passwordResets.delete(user.email),
+      storage.spaceMemberships.deleteByUser(user.id),
+      storage.linkedSessions.deleteByUser(user.id),
+      storage.pushSubscriptions.deleteByKey(actorKey),
+      storage.devicePushTokens.deleteByKey(actorKey),
+      storage.notifyPrefs.deleteByKey(actorKey),
+      storage.hubNotifications.deleteByKey(actorKey),
+      storage.labSpaces.scrubUser(user.id, user.email),
+      storage.labRequests.scrubUser(user.id),
+      storage.hubPacks.scrubUser(user.id)
+    ]);
+
+    const removed = await storage.users.deleteById(user.id);
+    if (!removed) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    res.json({
+      success: true,
+      deletedTransfers,
+      message: 'Your LabDrop account and saved data have been permanently deleted.'
+    });
+  } catch (err) {
+    console.error('[Account Delete] Error:', err);
+    if (err && err.code === 'ERR_DB_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Database temporarily unavailable. Please try again in a few seconds.' });
+    }
+    res.status(500).json({ error: 'Could not delete account right now.' });
+  }
+}
+
+app.post('/api/account/delete', optionalAuth, handleDeleteAccount);
+app.delete('/api/account', optionalAuth, handleDeleteAccount);
 
 // --- User's Saved Transfers ---
 app.get('/api/my-transfers', optionalAuth, async (req, res) => {
